@@ -1,0 +1,77 @@
+.home-page-letter-editor {
+    display: flex;
+    align-items:center;
+    justify-content: center;
+}
+
+.editor-container {
+    display: inline-block;
+    padding: 10px 50px;
+}
+
+.editor-text-area {
+    height: 65vh;
+    min-width: 55vh;
+    outline: none;
+    border-radius: 15px;
+    padding: 31px;
+    font-size: 1.5em;
+    font-family: Trebuchet MS, sans-serif;
+}
+
+.preview-container {
+    display: inline-block;
+    padding: 10px 50px;
+    font-size: 1.3em;
+    white-space: pre-line;
+}
+
+.preview-background-image {
+    display: inline-block;
+    border-radius: 15px;
+    height: 60vh;
+    width: 55vh;
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+}
+
+.letter-preview-content {
+    padding: 35px 35px;
+    text-align: left;
+}
+
+.stationary-selection-window {
+    padding: 5px 0;
+}
+
+.stationary-selection-item {
+    display: inline-block;
+    padding: 10px;
+}
+
+.stationary-select-img {
+    height: 20px;
+    width: 20px;
+}
+
+.stationary-selection-item-selected {
+    display: inline-block;
+    padding: 10px;
+    border: 1px solid blue;
+}
+
+.font-family-selection-window {
+    float: right;
+    font-size: 10px;
+}
+
+.font-selection-item {
+    display: inline-block;
+    padding: 10px;
+}
+
+.font-selection-item-selected {
+    display: inline-block;
+    padding: 10px;
+    border: 1px solid blue;
+}

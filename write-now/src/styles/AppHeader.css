@@ -1,0 +1,51 @@
+.app-header {
+    background-color: #0D67B4;
+    margin-bottom: 10px;
+    display: flex;
+    align-items:center;
+    justify-content: center;
+    font-family: "proxima-nova-regular";
+    position: sticky; 
+    top: 0;
+}
+
+.menu-button-container {
+    display: inline-block;
+    padding: 0 15px;
+}
+
+.app-logo-container {
+    display: inline-block;
+}
+
+.app-logo {
+    height: 150px;
+    width: auto;
+}
+
+.menu-button {
+    display: inline-block;
+    position: relative;
+    color: white;
+    background-color: #0D67B4;
+    border: none;
+    font-size: 25px;
+}
+  
+.menu-button::after {
+    content: '';
+    position: absolute;
+    width: 100%;
+    transform: scaleX(0);
+    height: 2px;
+    bottom: 0;
+    left: 0;
+    background-color: #0087ca;
+    transform-origin: bottom right;
+    transition: transform 0.25s ease-out;
+}
+
+.menu-button:hover::after {
+    transform: scaleX(1);
+    transform-origin: bottom left;
+}
