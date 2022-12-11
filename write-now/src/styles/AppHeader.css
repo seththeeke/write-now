@@ -3,15 +3,18 @@
     margin-bottom: 10px;
     display: flex;
     align-items:center;
-    justify-content: center;
     font-family: "proxima-nova-regular";
     position: sticky; 
     top: 0;
 }
 
-.menu-button-container {
-    display: inline-block;
-    padding: 0 15px;
+.account-container {
+    margin-left: auto;
+    height: 15vh;
+    width: 15vh;
+    background-color: #86B3DA;
+    border-radius: 40px;
+    margin-right: 20px;
 }
 
 .app-logo-container {
@@ -21,108 +24,4 @@
 .app-logo {
     height: 150px;
     width: auto;
-}
-
-.menu-button {
-    display: inline-block;
-    position: relative;
-    color: white;
-    background-color: #0D67B4;
-    border: none;
-    font-size: 25px;
-}
-  
-.menu-button::after {
-    content: '';
-    position: absolute;
-    width: 100%;
-    transform: scaleX(0);
-    height: 2px;
-    bottom: 0;
-    left: 0;
-    background-color: #0087ca;
-    transform-origin: bottom right;
-    transition: transform 0.25s ease-out;
-}
-
-.menu-button:hover::after {
-    transform: scaleX(1);
-    transform-origin: bottom left;
-}
-
-.login-modal-wrapper {
-    position: absolute; 
-    left: 0; 
-    right: 0; 
-    margin-left: auto; 
-    margin-right: auto; 
-    background-color: white;
-    outline: none;
-    width: 40%;
-    text-align: left;
-}
-
-.login-modal-header {
-    text-align: center;
-}
-
-.sign-in-header {
-    display: inline-block;
-    width: 30%;
-    font-size: 1.2em;
-    padding: 4vh;
-    margin: 1vh;
-}
-
-.sign-in-header:hover {
-    cursor: pointer;
-}
-
-.signin-wrapper {
-    text-align: center;
-}
-
-.input-container{
-	position:relative;
-	margin-bottom:25px;
-}
-.input-container input{ 
-    border:0;
-    border-bottom:1px solid #555;  
-    background:transparent;
-    padding:8px 0 5px 0;
-    font-size:16px;
-    width: 60%;
-}
-.input-container input:focus{ 
-    border:none;	
-    outline:none;
-    border-bottom:1px solid #0D67B4;	
-}
-
-.login-button {
-	background-color:#e74c3c;
-	outline: none;
-    border: 0;
-    color: #fff;
-	padding:10px 20px;
-	text-transform:uppercase;
-	border-radius:2px;
-	cursor:pointer;
-}
-
-.password-requirements-container {
-    display: inline-block;
-    text-align: left;
-    width: 60%;
-    padding-bottom: 10px;
-}
-
-.password-requirement-checklist {
-    color: #33cc33;
-    font-family: "proxima-nova-regular";
-}
-
-.criteria-not-met {
-    color: #e74c3c;
 }

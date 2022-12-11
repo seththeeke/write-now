@@ -7,7 +7,10 @@ import { Amplify, Auth } from 'aws-amplify';
 import awsconfig from './aws-exports';
 import ReactDOM from "react-dom/client";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import UserHomePage from './pages/UserHomePage';
+import LetterPage from './pages/LetterPage';
+import RemindersPage from './pages/RemindersPage';
+import StorePage from './pages/StorePage';
+import AppHeader from './components/AppHeader';
 
 Amplify.configure(awsconfig);
 
@@ -61,12 +64,10 @@ class App extends React.Component {
           <BrowserRouter>
             <Routes>
               <Route path="/" element={<PublicHomePage />} />
-              <Route path="/profile" element={<UserHomePage />}>
-                <Route index element={<UserHomePage />} />
-                <Route path="letters" element={<UserHomePage />} />
-                <Route path="notifications" element={<UserHomePage />} />
-                <Route path="store" element={<UserHomePage />} />
-              </Route>
+              <Route path="/profile" element={<LetterPage />}></Route>
+              <Route path="/profile/letters" element={<LetterPage />} />
+              <Route path="/profile/reminders" element={<RemindersPage />} />
+              <Route path="/profile/store" element={<StorePage />} />
               {/* <Route path="*" element={<NoPage />} /> */}
             </Routes>
           </BrowserRouter>

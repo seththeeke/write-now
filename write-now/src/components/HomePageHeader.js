@@ -1,5 +1,5 @@
 import React from 'react';
-import './../styles/AppHeader.css';
+import './../styles/HomePageHeader.css';
 import './../App.css';
 import Modal from '@material-ui/core/Modal';
 import Backdrop from '@material-ui/core/Backdrop';
@@ -179,7 +179,7 @@ class HomePageHeader extends React.Component {
 
     render() {
         return (
-            <div className="app-header">
+            <div className="home-page-header">
                 <div className="menu-button-container">
                     <button className="menu-button">Home</button>
                 </div>
