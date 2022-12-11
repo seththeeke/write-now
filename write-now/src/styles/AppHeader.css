@@ -87,17 +87,17 @@
 	margin-bottom:25px;
 }
 .input-container input{ 
-  border:0;
-  border-bottom:1px solid #555;  
-  background:transparent;
-  padding:8px 0 5px 0;
-  font-size:16px;
-  width: 60%;
+    border:0;
+    border-bottom:1px solid #555;  
+    background:transparent;
+    padding:8px 0 5px 0;
+    font-size:16px;
+    width: 60%;
 }
 .input-container input:focus{ 
- border:none;	
- outline:none;
- border-bottom:1px solid #0D67B4;	
+    border:none;	
+    outline:none;
+    border-bottom:1px solid #0D67B4;	
 }
 
 .login-button {
@@ -109,4 +109,20 @@
 	text-transform:uppercase;
 	border-radius:2px;
 	cursor:pointer;
+}
+
+.password-requirements-container {
+    display: inline-block;
+    text-align: left;
+    width: 60%;
+    padding-bottom: 10px;
+}
+
+.password-requirement-checklist {
+    color: #33cc33;
+    font-family: "proxima-nova-regular";
+}
+
+.criteria-not-met {
+    color: #e74c3c;
 }
