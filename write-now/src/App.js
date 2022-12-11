@@ -1,13 +1,13 @@
 import React from 'react';
 import {userContext} from './userContext';
 import './App.css';
-import AppHeader from './components/AppHeader';
-import HomePageLetterEditor from './components/HomePageLetterEditor';
-import HowItWorksSection from './components/HowItWorksSection';
 import AppFooter from './components/AppFooter';
-import StationaryCarousel from './components/StationaryCarousel';
+import PublicHomePage from './pages/PublicHomePage';
 import { Amplify, Auth } from 'aws-amplify';
 import awsconfig from './aws-exports';
+import ReactDOM from "react-dom/client";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import UserHomePage from './pages/UserHomePage';
 
 Amplify.configure(awsconfig);
 
@@ -58,16 +58,22 @@ class App extends React.Component {
     return (
       <userContext.Provider value={contextValue}>
         <div className="App">
-          <AppHeader></AppHeader>
-          <HomePageLetterEditor></HomePageLetterEditor>
-          <HowItWorksSection></HowItWorksSection>
-          <StationaryCarousel></StationaryCarousel>
+          <BrowserRouter>
+            <Routes>
+              <Route path="/" element={<PublicHomePage />} />
+              <Route path="/profile" element={<UserHomePage />}>
+                <Route index element={<UserHomePage />} />
+                <Route path="letters" element={<UserHomePage />} />
+                <Route path="notifications" element={<UserHomePage />} />
+                <Route path="store" element={<UserHomePage />} />
+              </Route>
+              {/* <Route path="*" element={<NoPage />} /> */}
+            </Routes>
+          </BrowserRouter>
           <AppFooter></AppFooter>
         </div>
       </userContext.Provider>
     );
   }
-
 }
-
 export default App;

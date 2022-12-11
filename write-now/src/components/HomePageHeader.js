@@ -6,10 +6,11 @@ import Backdrop from '@material-ui/core/Backdrop';
 import Fade from '@material-ui/core/Fade';
 import appLogo from "../img/WriteNow-logos.jpeg";
 import { Auth } from 'aws-amplify';
+import { Link } from "react-router-dom";
 
 import {userContext} from './../userContext';
 
-class AppHeader extends React.Component {
+class HomePageHeader extends React.Component {
     constructor(props){
         super(props);
 
@@ -87,7 +88,7 @@ class AppHeader extends React.Component {
         console.log(this.context);
     }
 
-    componentDidUpdate() {
+    componentDidUpdate(props) {
         console.log("Component Did Update");
         if (this.state.userDetails !== this.context.user) {
             // user has signed in, set the user and then close login modal
@@ -96,7 +97,7 @@ class AppHeader extends React.Component {
                 showSignIn: true,
                 userDetails: this.context.user
             });
-            // re-route user to logged in user page
+            document.getElementById("linkToProfilePage").click();
         }
     }
 
@@ -271,6 +272,7 @@ class AppHeader extends React.Component {
                                             </div>
                                         </div>
                                         <button onClick={logoutUser}>Sign Out</button>
+                                        <Link id="linkToProfilePage" to="/profile"></Link>
                                     </div>
                                 </Fade>
                             </Modal>
@@ -281,5 +283,5 @@ class AppHeader extends React.Component {
         );
     }
 }
-AppHeader.contextType = userContext;
-export default AppHeader;
+HomePageHeader.contextType = userContext;
+export default HomePageHeader;
