@@ -49,3 +49,64 @@
     transform: scaleX(1);
     transform-origin: bottom left;
 }
+
+.login-modal-wrapper {
+    position: absolute; 
+    left: 0; 
+    right: 0; 
+    margin-left: auto; 
+    margin-right: auto; 
+    background-color: white;
+    outline: none;
+    width: 40%;
+    text-align: left;
+}
+
+.login-modal-header {
+    text-align: center;
+}
+
+.sign-in-header {
+    display: inline-block;
+    width: 30%;
+    font-size: 1.2em;
+    padding: 4vh;
+    margin: 1vh;
+}
+
+.sign-in-header:hover {
+    cursor: pointer;
+}
+
+.signin-wrapper {
+    text-align: center;
+}
+
+.input-container{
+	position:relative;
+	margin-bottom:25px;
+}
+.input-container input{ 
+  border:0;
+  border-bottom:1px solid #555;  
+  background:transparent;
+  padding:8px 0 5px 0;
+  font-size:16px;
+  width: 60%;
+}
+.input-container input:focus{ 
+ border:none;	
+ outline:none;
+ border-bottom:1px solid #0D67B4;	
+}
+
+.login-button {
+	background-color:#e74c3c;
+	outline: none;
+    border: 0;
+    color: #fff;
+	padding:10px 20px;
+	text-transform:uppercase;
+	border-radius:2px;
+	cursor:pointer;
+}
