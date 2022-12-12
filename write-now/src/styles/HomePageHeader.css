@@ -28,7 +28,7 @@
     outline: none;
     width: 40%;
     text-align: left;
-    top: 30%;
+    top: 15%;
 }
 
 .login-modal-header {
@@ -109,4 +109,9 @@
 
 .sign-in-selected {
     border-bottom: 1px solid black;
+}
+
+a {
+    text-decoration: none;
+    color: white;
 }

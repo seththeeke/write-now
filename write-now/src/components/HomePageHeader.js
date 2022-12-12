@@ -189,10 +189,10 @@ class HomePageHeader extends React.Component {
         return (
             <div className="home-page-header">
                 <div className="menu-button-container">
-                    <button className="menu-button">Home</button>
+                    <button className="menu-button"><a href="#top">Home</a></button>
                 </div>
                 <div className="menu-button-container">
-                    <button className="menu-button">How it Works</button>
+                    <button className="menu-button"><a href="#howItWorksSection">How it Works</a></button>
                 </div>
                 <div className="app-logo-container">
                     <img src={appLogo} className="app-logo" alt="app-logo"></img>
