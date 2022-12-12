@@ -114,11 +114,19 @@ class HomePageHeader extends React.Component {
     }
 
     showSignIn() {
-        this.setState({showSignIn: true});
+        if (this.state.showSignIn === false) {
+            document.getElementById("signinDiv").classList.add("sign-in-selected");
+            document.getElementById("signupDiv").classList.remove("sign-in-selected");
+            this.setState({showSignIn: true});
+        }
     }
 
     showSignUp() {
-        this.setState({showSignIn: false});
+        if (this.state.showSignIn) {
+            document.getElementById("signinDiv").classList.remove("sign-in-selected");
+            document.getElementById("signupDiv").classList.add("sign-in-selected");
+            this.setState({showSignIn: false});
+        }
     }
 
     validateSignupEmail() {
@@ -212,10 +220,10 @@ class HomePageHeader extends React.Component {
                                 <Fade in={this.state.loginModalOpen}>
                                     <div className="login-modal-wrapper">
                                         <div className="login-modal-header">
-                                            <div className="sign-in-header" onClick={this.showSignIn}>
+                                            <div id="signinDiv" className="sign-in-header sign-in-selected" onClick={this.showSignIn}>
                                                 Sign In
                                             </div>
-                                            <div className="sign-in-header sign-up-header" onClick={this.showSignUp}>
+                                            <div id="signupDiv" className="sign-in-header sign-up-header" onClick={this.showSignUp}>
                                                 Create an Account
                                             </div>
                                         </div>
@@ -229,7 +237,7 @@ class HomePageHeader extends React.Component {
                                             <div className="input-container">
                                                 <input className="login-input" id="passwordInput" type="password" placeholder="Password"></input>
                                             </div>
-                                            <div>
+                                            <div className="login-button-wrapper">
                                                 <button className="login-button" onClick={loginUser}>Sign In</button>
                                             </div>
                                         </div>
@@ -247,15 +255,16 @@ class HomePageHeader extends React.Component {
                                                 </div>
                                                 <div className="password-requirements-wrapper">
                                                     <div className="password-requirements-container">
+                                                        <div className="password-requirements-header">Password Requirements</div>
                                                         <div id="passwordLengthCriteria" className="password-requirement-checklist criteria-not-met">At least 8 characters</div>
                                                         <div id="upperCaseCharacterCriteria" className="password-requirement-checklist criteria-not-met">At least 1 upper case character</div>
                                                         <div id="lowerCaseCharacterCriteria" className="password-requirement-checklist criteria-not-met">At least 1 lower case character</div>
                                                         <div id="numberCriteria" className="password-requirement-checklist criteria-not-met">At least 1 number</div>
-                                                        <div id="specialCharacterCriteria" className="password-requirement-checklist criteria-not-met">At least one special character</div>
+                                                        <div id="specialCharacterCriteria" className="password-requirement-checklist criteria-not-met">At least 1 special character</div>
                                                         <div id="passwordMatchingCriteria" className="password-requirement-checklist criteria-not-met">Passwords matching</div>
                                                     </div>
                                                 </div>
-                                                <div>
+                                                <div className="login-button-wrapper">
                                                     <button className="login-button" onClick={this.signup}>Sign Up</button>
                                                 </div>
                                             </div>
@@ -266,7 +275,7 @@ class HomePageHeader extends React.Component {
                                                 <div className="input-container">
                                                     <input className="login-input" id="verificationCodeInput" type="text" placeholder="Verification Code"></input>
                                                 </div>
-                                                <div>
+                                                <div className="login-button-wrapper">
                                                     <button className="login-button" onClick={this.verifySignup}>Verify  Account</button>
                                                 </div>
                                             </div>
