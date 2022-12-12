@@ -7,6 +7,7 @@
     font-family: "proxima-nova-regular";
     position: sticky; 
     top: 0;
+    z-index: 1;
 }
 
 .app-logo-container {

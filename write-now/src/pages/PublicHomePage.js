@@ -3,8 +3,8 @@ import './../styles/PublicHomePage.css';
 import './../App.css';
 import HomePageLetterEditor from './../components/HomePageLetterEditor';
 import HowItWorksSection from './../components/HowItWorksSection';
-import StationaryCarousel from './../components/StationaryCarousel';
 import HomePageHeader from './../components/HomePageHeader';
+import CarouselHomePageSection from '../components/CarouselHomePageSection';
 
 class PublicHomePage extends React.Component {
     render() {
@@ -13,7 +13,7 @@ class PublicHomePage extends React.Component {
                 <HomePageHeader></HomePageHeader>
                 <HomePageLetterEditor></HomePageLetterEditor>
                 <HowItWorksSection></HowItWorksSection>
-                <StationaryCarousel></StationaryCarousel>
+                <CarouselHomePageSection></CarouselHomePageSection>
             </div>
         )
     }
