@@ -10,11 +10,6 @@ import pumpkinStationary from "../img/pumpkin-stationery.jpeg";
 import vintageBirds from "../img/vintage-bird-roses-stationary.jpeg";
 
 class StationaryCarousel extends React.Component {
-
-    constructor(props){
-        super(props);
-    }
-
     render() {
         let responsive = {
             superLargeDesktop: {
@@ -40,8 +35,6 @@ class StationaryCarousel extends React.Component {
                 <Carousel responsive={responsive}
                     swipeable={false}
                     draggable={false}
-                    responsive={responsive}
-                    // ssr={true} // means to render carousel on server-side.
                     infinite={true}
                     autoPlay={this.props.deviceType !== "mobile" ? true : false}
                     autoPlaySpeed={1000}

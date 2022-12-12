@@ -2,13 +2,7 @@ import React from 'react';
 import './../styles/AppHeader.css';
 import './../App.css';
 import appLogo from "../img/WriteNow-logos.jpeg";
-import { Auth } from 'aws-amplify';
 import { Link } from "react-router-dom";
-import Paper from '@mui/material/Paper';
-import Popper from '@mui/material/Popper';
-import MenuItem from '@mui/material/MenuItem';
-import MenuList from '@mui/material/MenuList';
-import Stack from '@mui/material/Stack';
 
 import {userContext} from './../userContext';
 

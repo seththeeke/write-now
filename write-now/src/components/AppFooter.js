@@ -3,11 +3,6 @@ import './../styles/AppFooter.css';
 import './../App.css';
 
 class AppFooter extends React.Component {
-
-    constructor(props){
-        super(props);
-    }
-
     render() {
         return (<div className="app-footer-container">
                     <div className="app-footer-body-wrapper">

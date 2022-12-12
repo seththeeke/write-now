@@ -5,11 +5,6 @@ import Carousel from "react-multi-carousel";
 import "react-multi-carousel/lib/styles.css";
 
 class FontCarousel extends React.Component {
-
-    constructor(props){
-        super(props);
-    }
-
     render() {
         let fontFamiliesArray = ["Luminari, fantasy", "Snell Roundhand, cursive", "Chalkduster, fantasy", "fantasy", "URW Chancery L, cursive"];
         let fontFamiliesItems = [];
@@ -47,7 +42,6 @@ class FontCarousel extends React.Component {
                 <Carousel responsive={responsive}
                     swipeable={false}
                     draggable={false}
-                    responsive={responsive}
                     ssr={true} // means to render carousel on server-side.
                     infinite={true}
                     autoPlay={this.props.deviceType !== "mobile" ? true : false}

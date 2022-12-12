@@ -4,11 +4,6 @@ import './../App.css';
 import LetterListItem from '../components/LetterListItem';
 
 class LetterDisplayView extends React.Component {
-
-    constructor(props){
-        super(props);
-    }
-
     render() {
         let letterObjects = [];
         for (let i in this.props.letters) {

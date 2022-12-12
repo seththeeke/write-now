@@ -5,12 +5,10 @@ import AppFooter from './components/AppFooter';
 import PublicHomePage from './pages/PublicHomePage';
 import { Amplify, Auth } from 'aws-amplify';
 import awsconfig from './aws-exports';
-import ReactDOM from "react-dom/client";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import LetterPage from './pages/LetterPage';
 import RemindersPage from './pages/RemindersPage';
 import StorePage from './pages/StorePage';
-import AppHeader from './components/AppHeader';
 import { Link } from "react-router-dom";
 
 Amplify.configure(awsconfig);
