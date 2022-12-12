@@ -4,12 +4,22 @@ import './../App.css';
 import appLogo from "../img/WriteNow-logos.jpeg";
 import { Auth } from 'aws-amplify';
 import { Link } from "react-router-dom";
+import Paper from '@mui/material/Paper';
+import Popper from '@mui/material/Popper';
+import MenuItem from '@mui/material/MenuItem';
+import MenuList from '@mui/material/MenuList';
+import Stack from '@mui/material/Stack';
 
 import {userContext} from './../userContext';
 
 class AppHeader extends React.Component {
     constructor(props){
         super(props);
+        this.state = {
+            dropdownOpen: false
+        }
+
+        this.toggleAccountDropdown = this.toggleAccountDropdown.bind(this);
     }
 
     componentDidMount() {
@@ -20,6 +30,10 @@ class AppHeader extends React.Component {
     componentDidUpdate(props) {
         console.log("Component Did Update App Header");
         console.log(this.context);
+    }
+
+    toggleAccountDropdown() {
+        this.setState({dropdownOpen: !this.state.dropdownOpen});
     }
 
     render() {
@@ -46,9 +60,13 @@ class AppHeader extends React.Component {
                                     <button className="menu-button">Store</button>
                                 </Link>
                             </div>
-                            <div className="account-container">
+                            <div className="account-container" onClick={this.toggleAccountDropdown}>
                                 <div className="profile-avatar">
                                     ST
+                                </div>
+                                <div className="account-dropdown-menu" hidden={!this.state.dropdownOpen}>
+                                    <div className="account-dropdown-menu-item">My Account</div>
+                                    <div className="account-dropdown-menu-item" onClick={logoutUser}>Sign Out</div>
                                 </div>
                             </div>
                         </div>

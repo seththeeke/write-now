@@ -271,7 +271,7 @@ class HomePageHeader extends React.Component {
                                                 </div>
                                             </div>
                                         </div>
-                                        <button onClick={logoutUser}>Sign Out</button>
+                                        {/* I use this Link as a hack to navigate to the profile upon successful signin */}
                                         <Link id="linkToProfilePage" to="/profile"></Link>
                                     </div>
                                 </Fade>

@@ -9,7 +9,7 @@ class LetterPage extends React.Component {
             <div>
                 <AppHeader></AppHeader>
                 <div>
-                    
+                    this is the letter page
                 </div>
             </div>
         )

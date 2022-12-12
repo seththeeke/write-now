@@ -11,6 +11,7 @@ import LetterPage from './pages/LetterPage';
 import RemindersPage from './pages/RemindersPage';
 import StorePage from './pages/StorePage';
 import AppHeader from './components/AppHeader';
+import { Link } from "react-router-dom";
 
 Amplify.configure(awsconfig);
 
@@ -31,6 +32,7 @@ class App extends React.Component {
       this.setState({
         user: ""
       });
+      document.getElementById("linkHome").click();
     } catch (error) {
       console.log('error signing out: ', error);
     }
@@ -70,6 +72,7 @@ class App extends React.Component {
               <Route path="/profile/store" element={<StorePage />} />
               {/* <Route path="*" element={<NoPage />} /> */}
             </Routes>
+            <Link id="linkHome" to="/"></Link>
           </BrowserRouter>
           <AppFooter></AppFooter>
         </div>
