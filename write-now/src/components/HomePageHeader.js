@@ -10,17 +10,23 @@ import { Link } from "react-router-dom";
 
 import {userContext} from './../userContext';
 
+var SIGN_IN = "SIGN_IN";
+var CREATE_ACCOUNT = "CREATE_ACCOUNT";
+var FORGOT_PASSWORD = "FORGOT_PASSWORD";
+var RESET_PASSWORD = "RESET_PASSWORD";
+var CODE_VERIFICATION_FLOW = "CODE_VERIFICATION_FLOW";
+
 class HomePageHeader extends React.Component {
+
     constructor(props){
         super(props);
 
         this.state = {
             loginModalOpen: false,
-            showSignIn: true,
             userDetails: "",
-            isCodeVerificationFlow: false,
             validEmailForSignup: true,
-            newUserVerification: false
+            newUserVerification: false,
+            signinModalView: SIGN_IN
         }
 
         this.signup = this.signup.bind(this);
@@ -33,6 +39,9 @@ class HomePageHeader extends React.Component {
         this.validateSignupEmail = this.validateSignupEmail.bind(this);
         this.validatePasswords = this.validatePasswords.bind(this);
         this.createValidationMap = this.createValidationMap.bind(this);
+        this.showForgotPassword = this.showForgotPassword.bind(this);
+        this.sendVerificationCode = this.sendVerificationCode.bind(this);
+        this.saveForgotPassword = this.saveForgotPassword.bind(this);
     }
 
     async signup(){
@@ -44,10 +53,10 @@ class HomePageHeader extends React.Component {
             }
         }
         if (passedValidation) {
-            let email = document.getElementById("emailSignupInput").value;
+            let email = document.getElementById("emailInput").value;
             let nameReplace = email.replace(/@.*$/,"");
             let username = nameReplace!==email ? nameReplace : null;
-            let password = document.getElementById("setUpPasswordInput").value;
+            let password = document.getElementById("passwordInputPrimary").value;
             try {
                 const { user } = await Auth.signUp({
                     username,
@@ -59,7 +68,8 @@ class HomePageHeader extends React.Component {
                         enabled: true,
                     }
                 });
-                this.setState({isCodeVerificationFlow: true});
+                this.setState({signinModalView: CODE_VERIFICATION_FLOW});
+                this.clearInputs();
             } catch (error) {
                 console.log('error signing up:', error);
             }
@@ -67,34 +77,24 @@ class HomePageHeader extends React.Component {
     }
 
     async verifySignup(){
-        let email = document.getElementById("emailSignupInput").value;
+        let email = document.getElementById("emailInput").value;
         let nameReplace = email.replace(/@.*$/,"");
         let username = nameReplace!==email ? nameReplace : null;
         let code = document.getElementById("verificationCodeInput").value;
         try {
             await Auth.confirmSignUp(username, code);
-            this.setState({
-                showSignIn: true,
-                isCodeVerificationFlow: false,
-                newUserVerification: true
-            })
+            this.setState({newUserVerification: true});
+            this.showSignIn();
         } catch (error) {
             console.log('error confirming sign up', error);
         }
     }
 
-    componentDidMount() {
-        console.log("Component Did Mount");
-        console.log(this.context);
-    }
-
     componentDidUpdate(props) {
-        console.log("Component Did Update");
         if (this.state.userDetails !== this.context.user) {
             // user has signed in, set the user and then close login modal
             this.setState({
                 loginModalOpen: false,
-                showSignIn: true,
                 userDetails: this.context.user
             });
             document.getElementById("linkToProfilePage").click();
@@ -106,7 +106,8 @@ class HomePageHeader extends React.Component {
     }
 
     openLoginModal() {
-        this.setState({loginModalOpen: true});
+        this.setState({loginModalOpen: true, signinModalView: SIGN_IN});
+        this.clearInputs();
     }
 
     closeLoginModal() {
@@ -114,27 +115,64 @@ class HomePageHeader extends React.Component {
     }
 
     showSignIn() {
-        if (this.state.showSignIn === false) {
+        if (this.state.signinModalView !== SIGN_IN) {
             document.getElementById("signinDiv").classList.add("sign-in-selected");
             document.getElementById("signupDiv").classList.remove("sign-in-selected");
-            this.setState({showSignIn: true});
+            this.setState({signinModalView: SIGN_IN});
         }
     }
 
     showSignUp() {
-        if (this.state.showSignIn) {
+        if (this.state.signinModalView !== CREATE_ACCOUNT) {
             document.getElementById("signinDiv").classList.remove("sign-in-selected");
             document.getElementById("signupDiv").classList.add("sign-in-selected");
-            this.setState({showSignIn: false});
+            this.setState({signinModalView: CREATE_ACCOUNT});
         }
     }
 
+    showForgotPassword() {
+        this.setState({signinModalView: FORGOT_PASSWORD});
+    }
+
+    async saveForgotPassword() {
+        let username = document.getElementById("emailInput").value;
+        let verificationCode = document.getElementById("verificationCodeInput").value;
+        let password = document.getElementById("passwordInputPrimary").value;
+        let confirmPassword = document.getElementById("passwordInputSecondary").value;
+        // need to validate passwords
+        Auth.forgotPasswordSubmit(username, verificationCode, password)
+            .then((data) => console.log(data))
+            .catch((err) => console.log(err));
+        this.showSignIn();
+    }
+
+    async sendVerificationCode() {
+        let username = document.getElementById("emailInput").value;
+        if (username) {
+            Auth.forgotPassword(username)
+                .then((data) => console.log(data))
+                .catch((err) => console.log(err));
+            this.setState({signinModalView: RESET_PASSWORD});
+        } else {
+            console.log("username is undefined, cannot send verification code");
+        }
+    }
+
+    clearInputs() {
+        document.getElementById("emailInput").value = "";
+        document.getElementById("passwordInputPrimary").value = "";
+        document.getElementById("passwordInputSecondary").value = "";
+        document.getElementById("verificationCodeInput").value = "";
+    }
+
     validateSignupEmail() {
-        let email = document.getElementById("emailSignupInput").value;
-        let result = email.match(
-            /^(([^<>()[\]\\.,;:\s@\"]+(\.[^<>()[\]\\.,;:\s@\"]+)*)|(\".+\"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/
-        );
-        this.setState({validEmailForSignup:(result) ? true : false});
+        let email = document.getElementById("emailInput").value;
+        if (email) {
+            let result = email.match(
+                /^(([^<>()[\]\\.,;:\s@\"]+(\.[^<>()[\]\\.,;:\s@\"]+)*)|(\".+\"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/
+            );
+            this.setState({validEmailForSignup:(result) ? true : false});
+        }
     }
 
     validatePasswords() {
@@ -155,8 +193,8 @@ class HomePageHeader extends React.Component {
     }
 
     createValidationMap() {
-        let password = document.getElementById("setUpPasswordInput").value;
-        let confirmationPassword = document.getElementById("confirmPasswordInput").value;
+        let password = document.getElementById("passwordInputPrimary").value;
+        let confirmationPassword = document.getElementById("passwordInputSecondary").value;
         return {
             length: {
                 valid: password.length >= 8,
@@ -227,60 +265,58 @@ class HomePageHeader extends React.Component {
                                                 Create an Account
                                             </div>
                                         </div>
-                                        <div className="signin-wrapper" hidden={!this.state.showSignIn}>
+                                        <div className="signin-wrapper">
                                             <div hidden={!this.state.newUserVerification}>
                                                 You have successfully registered your account, now signin to enter!
                                             </div>
-                                            <div className="input-container">
-                                                <input className="login-input" id="emailInput" type="text" placeholder="Email"></input>
+                                            {/* Inputs */}
+                                            <div className="input-container" hidden={([CODE_VERIFICATION_FLOW].includes(this.state.signinModalView))}>
+                                                <input className="login-input" id="emailInput" type="text" placeholder="Email" onBlur={this.validateSignupEmail}></input>
+                                                <div className="criteria-not-met" hidden={this.state.validEmailForSignup}>Invalid, please use a valid email address, e.g. myname@gmail.com</div>
                                             </div>
-                                            <div className="input-container">
-                                                <input className="login-input" id="passwordInput" type="password" placeholder="Password"></input>
+                                            <div hidden={([SIGN_IN, CREATE_ACCOUNT, FORGOT_PASSWORD].includes(this.state.signinModalView))}>
+                                                You should receive an email verification code, please enter it below to confirm your address
                                             </div>
-                                            <div className="login-button-wrapper">
+                                            <div className="input-container" hidden={([SIGN_IN, CREATE_ACCOUNT, FORGOT_PASSWORD].includes(this.state.signinModalView))}>
+                                                <input className="login-input" id="verificationCodeInput" type="text" placeholder="Verification Code"></input>
+                                            </div>
+                                            <div className="input-container" hidden={([FORGOT_PASSWORD, CODE_VERIFICATION_FLOW].includes(this.state.signinModalView))}>
+                                                <input className="login-input" id="passwordInputPrimary" type="password" placeholder="Password" onKeyUp={this.validatePasswords}></input>
+                                            </div>
+                                            <div className="input-container" hidden={([SIGN_IN, FORGOT_PASSWORD, CODE_VERIFICATION_FLOW].includes(this.state.signinModalView))}>
+                                                <input className="login-input" id="passwordInputSecondary" type="password" placeholder="Confirm New Password" onKeyUp={this.validatePasswords}></input>
+                                            </div>
+                                            {/* Buttons */}
+                                            <div className="login-button-wrapper" hidden={!(this.state.signinModalView === SIGN_IN)}>
                                                 <button className="login-button" onClick={loginUser}>Sign In</button>
                                             </div>
-                                        </div>
-                                        <div className="signin-wrapper"  hidden={this.state.showSignIn}>
-                                            <div hidden={this.state.isCodeVerificationFlow}>
-                                                <div className="input-container">
-                                                    <input className="login-input" id="emailSignupInput" type="text" placeholder="Email" onBlur={this.validateSignupEmail}></input>
-                                                    <div className="criteria-not-met" hidden={this.state.validEmailForSignup}>Invalid, please use a valid email address, e.g. myname@gmail.com</div>
-                                                </div>
-                                                <div className="input-container">
-                                                    <input className="login-input" id="setUpPasswordInput" type="password" placeholder="Password" onKeyUp={this.validatePasswords}></input>
-                                                </div>
-                                                <div className="input-container">
-                                                    <input className="login-input" id="confirmPasswordInput" type="password" placeholder="Confirm Password" onKeyUp={this.validatePasswords}></input>
-                                                </div>
-                                                <div className="password-requirements-wrapper">
-                                                    <div className="password-requirements-container">
-                                                        <div className="password-requirements-header">Password Requirements</div>
-                                                        <div id="passwordLengthCriteria" className="password-requirement-checklist criteria-not-met">At least 8 characters</div>
-                                                        <div id="upperCaseCharacterCriteria" className="password-requirement-checklist criteria-not-met">At least 1 upper case character</div>
-                                                        <div id="lowerCaseCharacterCriteria" className="password-requirement-checklist criteria-not-met">At least 1 lower case character</div>
-                                                        <div id="numberCriteria" className="password-requirement-checklist criteria-not-met">At least 1 number</div>
-                                                        <div id="specialCharacterCriteria" className="password-requirement-checklist criteria-not-met">At least 1 special character</div>
-                                                        <div id="passwordMatchingCriteria" className="password-requirement-checklist criteria-not-met">Passwords matching</div>
-                                                    </div>
-                                                </div>
-                                                <div className="login-button-wrapper">
-                                                    <button className="login-button" onClick={this.signup}>Sign Up</button>
-                                                </div>
+                                            <div className="forget-password-text" hidden={!(this.state.signinModalView === SIGN_IN)}>
+                                                Forgot your password? Click <span className="forget-password-text-link" onClick={this.showForgotPassword}>here</span>
                                             </div>
-                                            <div hidden={!this.state.isCodeVerificationFlow}>
-                                                <div>
-                                                    You should receive an email verification code, please enter it below to confirm your address
-                                                </div>
-                                                <div className="input-container">
-                                                    <input className="login-input" id="verificationCodeInput" type="text" placeholder="Verification Code"></input>
-                                                </div>
-                                                <div className="login-button-wrapper">
-                                                    <button className="login-button" onClick={this.verifySignup}>Verify  Account</button>
+                                            <div className="login-button-wrapper" hidden={([SIGN_IN, CREATE_ACCOUNT, RESET_PASSWORD, CODE_VERIFICATION_FLOW].includes(this.state.signinModalView))}>
+                                                <button className="login-button" onClick={this.sendVerificationCode}>Send Verification Code</button>
+                                            </div>
+                                            <div className="login-button-wrapper" hidden={([SIGN_IN, CREATE_ACCOUNT, FORGOT_PASSWORD, CODE_VERIFICATION_FLOW].includes(this.state.signinModalView))}>
+                                                <button className="login-button" onClick={this.saveForgotPassword}>Save New Password</button>
+                                            </div>
+                                            <div className="login-button-wrapper" hidden={!(this.state.signinModalView === CREATE_ACCOUNT)}>
+                                                <button className="login-button" onClick={this.signup}>Sign Up</button>
+                                            </div>
+                                            <div className="login-button-wrapper" hidden={([SIGN_IN, CREATE_ACCOUNT, FORGOT_PASSWORD, RESET_PASSWORD].includes(this.state.signinModalView))}>
+                                                <button className="login-button" onClick={this.verifySignup}>Verify Account</button>
+                                            </div>
+                                            <div className="password-requirements-wrapper" hidden={([SIGN_IN, FORGOT_PASSWORD, CODE_VERIFICATION_FLOW].includes(this.state.signinModalView))}>
+                                                <div className="password-requirements-container">
+                                                    <div className="password-requirements-header">Password Requirements</div>
+                                                    <div id="passwordLengthCriteria" className="password-requirement-checklist criteria-not-met">At least 8 characters</div>
+                                                    <div id="upperCaseCharacterCriteria" className="password-requirement-checklist criteria-not-met">At least 1 upper case character</div>
+                                                    <div id="lowerCaseCharacterCriteria" className="password-requirement-checklist criteria-not-met">At least 1 lower case character</div>
+                                                    <div id="numberCriteria" className="password-requirement-checklist criteria-not-met">At least 1 number</div>
+                                                    <div id="specialCharacterCriteria" className="password-requirement-checklist criteria-not-met">At least 1 special character</div>
+                                                    <div id="passwordMatchingCriteria" className="password-requirement-checklist criteria-not-met">Passwords matching</div>
                                                 </div>
                                             </div>
                                         </div>
-                                        {/* I use this Link as a hack to navigate to the profile upon successful signin */}
                                         <Link id="linkToProfilePage" to="/profile"></Link>
                                     </div>
                                 </Fade>

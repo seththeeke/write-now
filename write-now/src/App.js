@@ -40,7 +40,7 @@ class App extends React.Component {
     let email = document.getElementById("emailInput").value;
     let nameReplace = email.replace(/@.*$/,"");
     let username = nameReplace!==email ? nameReplace : null;
-    let password = document.getElementById("passwordInput").value;
+    let password = document.getElementById("passwordInputPrimary").value;
     try {
         const user = await Auth.signIn(username, password);
         this.setState({

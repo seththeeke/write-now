@@ -34,6 +34,7 @@
 
 .login-modal-header {
     text-align: center;
+    margin-bottom: 20px;
 }
 
 .sign-in-header {
@@ -115,4 +116,16 @@
 a {
     text-decoration: none;
     color: white;
+}
+
+.forget-password-text {
+    padding: 10px;
+}
+
+.forget-password-text-link {
+    text-decoration: underline;
+}
+
+.forget-password-text-link:hover {
+    cursor: pointer;
 }
