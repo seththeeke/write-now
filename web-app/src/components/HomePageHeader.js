@@ -160,9 +160,18 @@ class HomePageHeader extends React.Component {
     }
 
     clearInputs() {
-        document.getElementById("passwordInputPrimary").value = "";
-        document.getElementById("passwordInputSecondary").value = "";
-        document.getElementById("verificationCodeInput").value = "";
+        let passwordInputPrimary = document.getElementById("passwordInputPrimary");
+        let passwordInputSecondary = document.getElementById("passwordInputSecondary");
+        let verificationCodeInput = document.getElementById("verificationCodeInput");
+        if (passwordInputPrimary) {
+            passwordInputPrimary.value = "";
+        }
+        if (passwordInputSecondary) {
+            passwordInputSecondary.value = "";
+        }
+        if (verificationCodeInput) {
+            verificationCodeInput.value = "";
+        }
     }
 
     checkForEnter(event) {

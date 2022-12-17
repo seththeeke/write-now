@@ -1,0 +1,64 @@
+var AWSXRay = require('aws-xray-sdk');
+var AWS = AWSXRay.captureAWS(require('aws-sdk'));
+AWS.config.update({region: process.env.AWS_REGION});
+var ddb = new AWS.DynamoDB({apiVersion: '2012-08-10'});
+var uuid = require('uuid');
+var metricService = require('./../services/metric-service');
+
+module.exports = {
+    createUser: function(username, email, membershipType, authenticationReferenceId, completedCallback) {
+        let newUserParams = {
+            Item: {
+                "id": {
+                    S: uuid.v4()
+                },
+                "username": {
+                    S: username
+                },
+                "email": {
+                    S: email
+                },
+                "membershipType": {
+                    S: membershipType
+                },
+                "createdTimestamp": {
+                    N: Math.floor(Date.now()).toString()
+                },
+                "authenticationReferenceId": {
+                    S: authenticationReferenceId
+                }
+            },
+            TableName: process.env.ACCOUNT_TABLE_NAME
+        }
+    
+        ddb.putItem(newUserParams, function(err, data){
+            if (err) {
+                metricService.createMetric(metricService.ACCOUNT_CREATION_FAILURE, newUserParams.username.S);
+                console.log("Failed to add user to account table", err);
+            }
+            completedCallback('Completed User Creation');
+        });
+    },
+
+    queryUserByUsername: function(username, completedCallback) {
+        let queryUserParams = {
+            TableName: process.env.ACCOUNT_TABLE_NAME,
+            IndexName: process.env.USERNAME_INDEX_NAME,
+            KeyConditionExpression: 'username = :username',
+            ExpressionAttributeValues: {
+                ':username': { S: username }
+            }
+        }
+        ddb.query(queryUserParams, function(err, data){
+            if (err) {
+                console.log("Failed to find user", err);
+                // log metric for user logged in does not exist exception
+                // create new user in user table
+                // what do I do when user cannot be found?
+                completedCallback({});
+            } else {
+                completedCallback(data.Items[0]);
+            }
+        });
+    }
+}
