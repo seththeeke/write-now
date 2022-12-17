@@ -42,6 +42,7 @@ class HomePageHeader extends React.Component {
         this.showForgotPassword = this.showForgotPassword.bind(this);
         this.sendVerificationCode = this.sendVerificationCode.bind(this);
         this.saveForgotPassword = this.saveForgotPassword.bind(this);
+        this.checkForEnter = this.checkForEnter.bind(this);
     }
 
     async signup(){
@@ -90,7 +91,7 @@ class HomePageHeader extends React.Component {
         }
     }
 
-    componentDidUpdate(props) {
+    componentDidUpdate() {
         if (this.state.userDetails !== this.context.user) {
             // user has signed in, set the user and then close login modal
             this.setState({
@@ -163,6 +164,31 @@ class HomePageHeader extends React.Component {
         document.getElementById("passwordInputPrimary").value = "";
         document.getElementById("passwordInputSecondary").value = "";
         document.getElementById("verificationCodeInput").value = "";
+    }
+
+    checkForEnter(event) {
+        if (event && event.code && event.code === "Enter") {
+            switch(this.state.signinModalView){
+                case SIGN_IN:
+                    document.getElementById("loginButton").click();
+                    break;
+                case CREATE_ACCOUNT:
+                    document.getElementById("createAccountButton").click();
+                    break;
+                case FORGOT_PASSWORD:
+                    document.getElementById("sendVerificationCodeButton").click();
+                    break;
+                case RESET_PASSWORD:
+                    document.getElementById("saveNewPasswordButton").click();
+                    break;
+                case CODE_VERIFICATION_FLOW:
+                    document.getElementById("verifyAccountButton").click();
+                    break;
+                default:
+                    console.log("Not supported sign in modal view: " + this.state.signinModalView);
+                    break;
+            }
+        }
     }
 
     validateSignupEmail() {
@@ -271,39 +297,39 @@ class HomePageHeader extends React.Component {
                                             </div>
                                             {/* Inputs */}
                                             <div className="input-container" hidden={([CODE_VERIFICATION_FLOW].includes(this.state.signinModalView))}>
-                                                <input className="login-input" id="emailInput" type="text" placeholder="Email" onBlur={this.validateSignupEmail}></input>
+                                                <input className="login-input" id="emailInput" type="text" placeholder="Email" onBlur={this.validateSignupEmail} onKeyPress={this.checkForEnter.bind(this)}></input>
                                                 <div className="criteria-not-met" hidden={this.state.validEmailForSignup}>Invalid, please use a valid email address, e.g. myname@gmail.com</div>
                                             </div>
                                             <div hidden={([SIGN_IN, CREATE_ACCOUNT, FORGOT_PASSWORD].includes(this.state.signinModalView))}>
                                                 You should receive an email verification code, please enter it below to confirm your address
                                             </div>
                                             <div className="input-container" hidden={([SIGN_IN, CREATE_ACCOUNT, FORGOT_PASSWORD].includes(this.state.signinModalView))}>
-                                                <input className="login-input" id="verificationCodeInput" type="text" placeholder="Verification Code"></input>
+                                                <input className="login-input" id="verificationCodeInput" type="text" placeholder="Verification Code" onKeyPress={this.checkForEnter.bind(this)}></input>
                                             </div>
                                             <div className="input-container" hidden={([FORGOT_PASSWORD, CODE_VERIFICATION_FLOW].includes(this.state.signinModalView))}>
-                                                <input className="login-input" id="passwordInputPrimary" type="password" placeholder="Password" onKeyUp={this.validatePasswords}></input>
+                                                <input className="login-input" id="passwordInputPrimary" type="password" placeholder="Password" onKeyUp={this.validatePasswords} onKeyPress={this.checkForEnter.bind(this)}></input>
                                             </div>
                                             <div className="input-container" hidden={([SIGN_IN, FORGOT_PASSWORD, CODE_VERIFICATION_FLOW].includes(this.state.signinModalView))}>
-                                                <input className="login-input" id="passwordInputSecondary" type="password" placeholder="Confirm New Password" onKeyUp={this.validatePasswords}></input>
+                                                <input className="login-input" id="passwordInputSecondary" type="password" placeholder="Confirm New Password" onKeyUp={this.validatePasswords} onKeyPress={this.checkForEnter.bind(this)}></input>
                                             </div>
                                             {/* Buttons */}
                                             <div className="login-button-wrapper" hidden={!(this.state.signinModalView === SIGN_IN)}>
-                                                <button className="login-button" onClick={loginUser}>Sign In</button>
+                                                <button id="loginButton" className="login-button" onClick={loginUser}>Sign In</button>
                                             </div>
                                             <div className="forget-password-text" hidden={!(this.state.signinModalView === SIGN_IN)}>
                                                 Forgot your password? Click <span className="forget-password-text-link" onClick={this.showForgotPassword}>here</span>
                                             </div>
                                             <div className="login-button-wrapper" hidden={([SIGN_IN, CREATE_ACCOUNT, RESET_PASSWORD, CODE_VERIFICATION_FLOW].includes(this.state.signinModalView))}>
-                                                <button className="login-button" onClick={this.sendVerificationCode}>Send Verification Code</button>
+                                                <button id="sendVerificationCodeButton" className="login-button" onClick={this.sendVerificationCode}>Send Verification Code</button>
                                             </div>
                                             <div className="login-button-wrapper" hidden={([SIGN_IN, CREATE_ACCOUNT, FORGOT_PASSWORD, CODE_VERIFICATION_FLOW].includes(this.state.signinModalView))}>
-                                                <button className="login-button" onClick={this.saveForgotPassword}>Save New Password</button>
+                                                <button id="saveNewPasswordButton" className="login-button" onClick={this.saveForgotPassword}>Save New Password</button>
                                             </div>
                                             <div className="login-button-wrapper" hidden={!(this.state.signinModalView === CREATE_ACCOUNT)}>
-                                                <button className="login-button" onClick={this.signup}>Sign Up</button>
+                                                <button id="createAccountButton" className="login-button" onClick={this.signup}>Sign Up</button>
                                             </div>
                                             <div className="login-button-wrapper" hidden={([SIGN_IN, CREATE_ACCOUNT, FORGOT_PASSWORD, RESET_PASSWORD].includes(this.state.signinModalView))}>
-                                                <button className="login-button" onClick={this.verifySignup}>Verify Account</button>
+                                                <button id="verifyAccountButton" className="login-button" onClick={this.verifySignup}>Verify Account</button>
                                             </div>
                                             <div className="password-requirements-wrapper" hidden={([SIGN_IN, FORGOT_PASSWORD, CODE_VERIFICATION_FLOW].includes(this.state.signinModalView))}>
                                                 <div className="password-requirements-container">
