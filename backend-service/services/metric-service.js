@@ -1,0 +1,15 @@
+module.exports = {
+
+    USER_LOGIN_METRIC: "USER_LOGIN",
+    FORGOT_PASSWORD: "FORGOT_PASSWORD",
+    NEW_USER_SIGNUP: "NEW_USER_SIGNUP",
+    ACCOUNT_CREATION_FAILURE: "ACCOUNT_CREATION_FAILURE",
+
+    createMetric: function(metricCode, metricBody){
+        if (metricBody) {
+            console.log("Metric:" + metricCode + ":" + metricBody);
+        } else {
+            console.log("Metric:" + metricCode);
+        }
+    }
+}

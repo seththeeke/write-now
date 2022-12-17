@@ -160,7 +160,6 @@ class HomePageHeader extends React.Component {
     }
 
     clearInputs() {
-        document.getElementById("emailInput").value = "";
         document.getElementById("passwordInputPrimary").value = "";
         document.getElementById("passwordInputSecondary").value = "";
         document.getElementById("verificationCodeInput").value = "";

@@ -43,6 +43,8 @@ class App extends React.Component {
     let password = document.getElementById("passwordInputPrimary").value;
     try {
         const user = await Auth.signIn(username, password);
+        console.log(user);
+        // will be in user.signInUserSession.idToken.payload
         this.setState({
           user: user.signInUserSession.accessToken.jwtToken
         });
