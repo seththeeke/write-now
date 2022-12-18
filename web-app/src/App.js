@@ -50,10 +50,11 @@ class App extends React.Component {
     let password = document.getElementById("passwordInputPrimary").value;
     try {
       const user = await Auth.signIn(username, password);
-      // console.log(user);
-      // will be in user.signInUserSession.idToken.payload
       this.setState({
-        user: [user],
+        user: [{
+          idToken: user.signInUserSession.idToken,
+          accessToken: user.signInUserSession.accessToken
+        }],
         isSigninLoading: false,
         signinFailed: false
       });
@@ -69,7 +70,10 @@ class App extends React.Component {
     Auth.currentSession()
       .then(function(data){
         this.setState({
-          user: [data],
+          user: [{
+            idToken: data.idToken,
+            accessToken: data.accessToken
+          }],
         })
       }.bind(this))
       .catch(err => console.log(err));

@@ -359,7 +359,7 @@ class HomePageHeader extends React.Component {
                     <button className="menu-button"><a href="#howItWorksSection">How it Works</a></button>
                 </div>
                 <div className="app-logo-container">
-                    <img src={appLogo} className="app-logo" alt="app-logo"></img>
+                    <img src={appLogo} className="home-page-app-logo" alt="app-logo"></img>
                 </div>
                 <div className="menu-button-container">
                     <button className="menu-button">Contact Us</button>
