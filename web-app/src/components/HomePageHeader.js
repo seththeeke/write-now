@@ -6,7 +6,7 @@ import Backdrop from '@material-ui/core/Backdrop';
 import Fade from '@material-ui/core/Fade';
 import appLogo from "../img/WriteNow-logos.jpeg";
 import { Auth } from 'aws-amplify';
-import { Link } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import CircularProgress from '@mui/material/CircularProgress';
 
 import {userContext} from './../userContext';
@@ -24,7 +24,7 @@ class HomePageHeader extends React.Component {
 
         this.state = {
             loginModalOpen: false,
-            userDetails: "",
+            userDetails: [],
             validEmailForSignup: true,
             showLoginSuccessMessage: false,
             showLoginFailureMessage: false,
@@ -58,7 +58,7 @@ class HomePageHeader extends React.Component {
             let username = nameReplace!==email ? nameReplace : null;
             let password = document.getElementById("passwordInputPrimary").value;
             try {
-                const { user } = await Auth.signUp({
+                await Auth.signUp({
                     username,
                     password,
                     attributes: {
@@ -110,13 +110,12 @@ class HomePageHeader extends React.Component {
     }
 
     componentDidUpdate() {
-        if (this.state.userDetails !== this.context.user) {
+        if (this.context.user.length > 0 && this.state.userDetails.length === 0) {
             // user has signed in, set the user and then close login modal
             this.setState({
                 loginModalOpen: false,
                 userDetails: this.context.user
             });
-            document.getElementById("linkToProfilePage").click();
         }
     }
 
@@ -346,6 +345,11 @@ class HomePageHeader extends React.Component {
     }
 
     render() {
+        if (this.context.user.length > 0) {
+            return (
+                <Navigate to="/profile" />
+            );
+        }
         return (
             <div className="home-page-header">
                 <div className="menu-button-container">
@@ -454,7 +458,6 @@ class HomePageHeader extends React.Component {
                                                 </div>
                                             </div>
                                         </div>
-                                        <Link id="linkToProfilePage" to="/profile"></Link>
                                     </div>
                                 </Fade>
                             </Modal>

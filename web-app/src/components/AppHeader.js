@@ -2,7 +2,7 @@ import React from 'react';
 import './../styles/AppHeader.css';
 import './../App.css';
 import appLogo from "../img/WriteNow-logos.jpeg";
-import { Link } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 
 import {userContext} from './../userContext';
 
@@ -17,13 +17,11 @@ class AppHeader extends React.Component {
     }
 
     componentDidMount() {
-        console.log("Component Did Mount App Header");
-        console.log(this.context);
+        // console.log(this.context);
     }
 
     componentDidUpdate(props) {
-        console.log("Component Did Update App Header");
-        console.log(this.context);
+        // console.log(this.context);
     }
 
     toggleAccountDropdown() {
@@ -31,32 +29,24 @@ class AppHeader extends React.Component {
     }
 
     render() {
+        if (this.context.user.length === 0){
+            return (
+                <Navigate to="/" />
+            );
+        }
         return (
             <userContext.Consumer>
                 {({user, logoutUser, loginUser}) => {
+                    console.log("Render");
+                    console.log(user[0][0]);
                     return (
                         <div className="app-header">
                             <div className="app-logo-container">
                                 <img src={appLogo} className="app-logo" alt="app-logo"></img>
                             </div>
-                            <div className="menu-button-container">
-                                <Link to="/profile/letters">
-                                    <button className="menu-button">Letters</button>
-                                </Link>
-                            </div>
-                            <div className="menu-button-container">
-                                <Link to="/profile/reminders">
-                                    <button className="menu-button">Reminders</button>
-                                </Link>
-                            </div>
-                            <div className="menu-button-container">
-                                <Link to="/profile/store">
-                                    <button className="menu-button">Store</button>
-                                </Link>
-                            </div>
                             <div className="account-container" onClick={this.toggleAccountDropdown}>
                                 <div className="profile-avatar">
-                                    ST
+                                    {user[0][0].idToken.payload["cognito:username"]}
                                 </div>
                                 <div className="account-dropdown-menu" hidden={!this.state.dropdownOpen}>
                                     <div className="account-dropdown-menu-item">My Account</div>

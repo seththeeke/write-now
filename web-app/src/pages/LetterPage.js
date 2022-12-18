@@ -3,6 +3,7 @@ import './../styles/LettersPage.css';
 import './../App.css';
 import AppHeader from './../components/AppHeader';
 import LetterDisplayView from '../components/LetterDisplayView';
+import VerticalMenu from '../components/VerticalMenu';
 
 import {userContext} from './../userContext';
 
@@ -214,16 +215,10 @@ class LetterPage extends React.Component {
 
     render() {
         return (
-            <div>
+            <div className="letters-page-container">
                 <AppHeader></AppHeader>
                 <div className="letter-view-container">
-                    <div className="letters-page-side-toolbar">
-                        <aside>
-                            <div className="toolbar-menu-item selected" onClick={this.loadMyLetters}>My Letters</div>
-                            <div className="toolbar-menu-item" onClick={this.loadMyDrafts}>My Drafts</div>
-                            <div className="toolbar-menu-item" onClick={this.loadLettersReceived}>Letters I've Received</div>
-                        </aside>
-                    </div>
+                    <VerticalMenu></VerticalMenu>
                     <LetterDisplayView letters={this.state.letters}></LetterDisplayView>
                 </div>
             </div>

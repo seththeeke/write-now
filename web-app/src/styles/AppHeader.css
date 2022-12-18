@@ -12,11 +12,10 @@
 }
 
 .profile-avatar {
-    height: 10vh;
-    width: 10vh;
     background-color: #86B3DA;
     border-radius: 40px;
     margin-right: 20px;
+    padding: 10px;
 }
 
 .app-logo-container {
@@ -24,7 +23,7 @@
 }
 
 .app-logo {
-    height: 150px;
+    height: 70px;
     width: auto;
 }
 

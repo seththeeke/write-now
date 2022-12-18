@@ -1,4 +1,5 @@
 .letter-display-view-container {
-    display: inline-flex;
-    width: 70%;
+    display: inline-block;
+    width: 90%;
+    float: right;
 }

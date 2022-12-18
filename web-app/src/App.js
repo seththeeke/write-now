@@ -24,6 +24,12 @@ class App extends React.Component {
     this.login = this.login.bind(this);
   }
 
+  componentDidMount() {
+    if (this.state.user.length === 0){
+      this.setCurrentSession();
+    }
+  }
+
   async logout() {
     try {
       await Auth.signOut();
@@ -44,15 +50,14 @@ class App extends React.Component {
     let password = document.getElementById("passwordInputPrimary").value;
     try {
       const user = await Auth.signIn(username, password);
-      console.log(user);
+      // console.log(user);
       // will be in user.signInUserSession.idToken.payload
       this.setState({
-        user: user.signInUserSession.accessToken.jwtToken,
+        user: [user],
         isSigninLoading: false,
         signinFailed: false
       });
     } catch (error) {
-      console.log('error signing in', error);
       this.setState({
         isSigninLoading: false,
         signinFailed: true
@@ -60,9 +65,20 @@ class App extends React.Component {
     }
   }
 
+  async setCurrentSession() {
+    Auth.currentSession()
+      .then(function(data){
+        this.setState({
+          user: [data],
+        })
+      }.bind(this))
+      .catch(err => console.log(err));
+  }
+
   render() {
+    let userArray = this.state.user ? [this.state.user] : []
     const contextValue = {
-      user: this.state.user,
+      user: userArray,
       logoutUser: this.logout,
       loginUser: this.login,
       isSigninLoading: this.state.isSigninLoading,

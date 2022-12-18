@@ -1,3 +1,6 @@
+.letters-page-container {
+}
+
 .letter-view-container {
     text-align: left;
     height: 41vw;
@@ -7,7 +10,6 @@
     display: inline-flex;
     height: 100%;
     background-color: #041A2D;
-    font-family: "proxima-nova-regular";
     width: 20%;
 }
 
