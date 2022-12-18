@@ -7,6 +7,7 @@ import Fade from '@material-ui/core/Fade';
 import appLogo from "../img/WriteNow-logos.jpeg";
 import { Auth } from 'aws-amplify';
 import { Link } from "react-router-dom";
+import CircularProgress from '@mui/material/CircularProgress';
 
 import {userContext} from './../userContext';
 
@@ -25,8 +26,12 @@ class HomePageHeader extends React.Component {
             loginModalOpen: false,
             userDetails: "",
             validEmailForSignup: true,
-            newUserVerification: false,
-            signinModalView: SIGN_IN
+            showLoginSuccessMessage: false,
+            showLoginFailureMessage: false,
+            signinModalView: SIGN_IN,
+            loginFailureMessage: "",
+            loginSuccessMessage: "",
+            isSigninLoading: false
         }
 
         this.signup = this.signup.bind(this);
@@ -46,14 +51,8 @@ class HomePageHeader extends React.Component {
     }
 
     async signup(){
-        let validationMap = this.createValidationMap();
-        let passedValidation = true;
-        for (let i in validationMap) {
-            if (!validationMap[i].valid) {
-                passedValidation = false;
-            }
-        }
-        if (passedValidation) {
+        let isValidPasswords = this.isValidPasswords();
+        if (isValidPasswords) {
             let email = document.getElementById("emailInput").value;
             let nameReplace = email.replace(/@.*$/,"");
             let username = nameReplace!==email ? nameReplace : null;
@@ -72,7 +71,16 @@ class HomePageHeader extends React.Component {
                 this.setState({signinModalView: CODE_VERIFICATION_FLOW});
                 this.clearInputs();
             } catch (error) {
-                console.log('error signing up:', error);
+                let errorMessage = "An unknown problem occurred, please try again later";
+                if (error.toString().indexOf("UsernameExistsException") > -1) {
+                    errorMessage = "Looks like you already have an account, signin or reset your password!";
+                }
+                this.setState(
+                    {
+                        showLoginFailureMessage: true,
+                        loginFailureMessage: errorMessage
+                    }
+                );
             }
         }
     }
@@ -84,10 +92,20 @@ class HomePageHeader extends React.Component {
         let code = document.getElementById("verificationCodeInput").value;
         try {
             await Auth.confirmSignUp(username, code);
-            this.setState({newUserVerification: true});
+            this.setState({
+                showLoginSuccessMessage: true,
+                loginSuccessMessage: "You have successfully registered your account, now signin to enter!"
+            });
             this.showSignIn();
         } catch (error) {
-            console.log('error confirming sign up', error);
+            let errorMessage = "Something went wrong, please try again";
+            if (error.toString().indexOf("CodeMismatchException") > -1) {
+                errorMessage = "Invalid verification code, double check you're using the correct one";
+            }
+            this.setState({
+                showLoginFailureMessage: true,
+                loginFailureMessage: errorMessage
+            });
         }
     }
 
@@ -107,7 +125,14 @@ class HomePageHeader extends React.Component {
     }
 
     openLoginModal() {
-        this.setState({loginModalOpen: true, signinModalView: SIGN_IN});
+        this.setState({
+            loginModalOpen: true,
+            signinModalView: SIGN_IN,
+            showLoginFailureMessage: false,
+            loginFailureMessage: "",
+            showLoginSuccessMessage: false,
+            loginSuccessMessage: "",
+        });
         this.clearInputs();
     }
 
@@ -119,7 +144,11 @@ class HomePageHeader extends React.Component {
         if (this.state.signinModalView !== SIGN_IN) {
             document.getElementById("signinDiv").classList.add("sign-in-selected");
             document.getElementById("signupDiv").classList.remove("sign-in-selected");
-            this.setState({signinModalView: SIGN_IN});
+            this.setState({
+                signinModalView: SIGN_IN,
+                showLoginFailureMessage: false,
+                loginFailureMessage: ""
+            });
         }
     }
 
@@ -127,35 +156,81 @@ class HomePageHeader extends React.Component {
         if (this.state.signinModalView !== CREATE_ACCOUNT) {
             document.getElementById("signinDiv").classList.remove("sign-in-selected");
             document.getElementById("signupDiv").classList.add("sign-in-selected");
-            this.setState({signinModalView: CREATE_ACCOUNT});
+            this.setState({
+                signinModalView: CREATE_ACCOUNT,
+                showLoginFailureMessage: false,
+                loginFailureMessage: ""
+            });
         }
     }
 
     showForgotPassword() {
-        this.setState({signinModalView: FORGOT_PASSWORD});
+        this.setState({
+            signinModalView: FORGOT_PASSWORD,
+            showLoginFailureMessage: false,
+            loginFailureMessage: ""
+        });
     }
 
     async saveForgotPassword() {
         let username = document.getElementById("emailInput").value;
         let verificationCode = document.getElementById("verificationCodeInput").value;
         let password = document.getElementById("passwordInputPrimary").value;
-        let confirmPassword = document.getElementById("passwordInputSecondary").value;
-        // need to validate passwords
-        Auth.forgotPasswordSubmit(username, verificationCode, password)
-            .then((data) => console.log(data))
-            .catch((err) => console.log(err));
-        this.showSignIn();
+        let isValidPasswords = this.isValidPasswords();
+        if (isValidPasswords) {
+            Auth.forgotPasswordSubmit(username, verificationCode, password)
+                .then(function(data){
+                    this.setState({
+                        showLoginSuccessMessage: true,
+                        loginSuccessMessage: "You have successfully reset your password, now signin to enter!"
+                    });
+                    this.clearInputs();
+                    this.showSignIn();
+                }.bind(this))
+                .catch(function(err){
+                    let errorMessage = "Something went wrong, please try again";
+                    if (err.toString().indexOf("CodeMismatchException") > -1) {
+                        errorMessage = "Invalid verification code, double check you're using the correct one";
+                    }
+                    this.setState({
+                        showLoginFailureMessage: true,
+                        loginFailureMessage: errorMessage
+                    });
+                }.bind(this));
+        } else {
+            this.setState({
+                showLoginFailureMessage: true,
+                loginFailureMessage: "Invalid passwords, make sure you are meeting the criteria below"
+            });
+        }
     }
 
     async sendVerificationCode() {
         let username = document.getElementById("emailInput").value;
         if (username) {
-            Auth.forgotPassword(username)
-                .then((data) => console.log(data))
-                .catch((err) => console.log(err));
-            this.setState({signinModalView: RESET_PASSWORD});
-        } else {
-            console.log("username is undefined, cannot send verification code");
+            if (this.isValidEmail(username)){
+                Auth.forgotPassword(username)
+                    .then(function(data){
+                        this.setState({
+                            signinModalView: RESET_PASSWORD,
+                            showLoginFailureMessage: false,
+                            loginFailureMessage: ""
+                        });
+                    }.bind(this))
+                    .catch(function(err){
+                        this.setState({
+                            showLoginFailureMessage: true,
+                            loginFailureMessage: "Something went wrong, please try again"
+                        });
+                    }.bind(this));
+            } else {
+                this.setState(
+                    {
+                        showLoginFailureMessage: true,
+                        loginFailureMessage: "Please provide a valid email address"
+                    }
+                );
+            }
         }
     }
 
@@ -193,19 +268,32 @@ class HomePageHeader extends React.Component {
                     document.getElementById("verifyAccountButton").click();
                     break;
                 default:
-                    console.log("Not supported sign in modal view: " + this.state.signinModalView);
                     break;
             }
         }
     }
 
+    isValidEmail(email) {
+        return email.match(
+            /^(([^<>()[\]\\.,;:\s@\"]+(\.[^<>()[\]\\.,;:\s@\"]+)*)|(\".+\"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/
+        );
+    }
+
+    isValidPasswords() {
+        let validationMap = this.createValidationMap();
+        for (let i in validationMap) {
+            if (!validationMap[i].valid) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     validateSignupEmail() {
         let email = document.getElementById("emailInput").value;
         if (email) {
-            let result = email.match(
-                /^(([^<>()[\]\\.,;:\s@\"]+(\.[^<>()[\]\\.,;:\s@\"]+)*)|(\".+\"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/
-            );
-            this.setState({validEmailForSignup:(result) ? true : false});
+            let isValidEmail = this.isValidEmail(email);
+            this.setState({validEmailForSignup:(isValidEmail) ? true : false});
         }
     }
 
@@ -276,7 +364,7 @@ class HomePageHeader extends React.Component {
                     <button className="menu-button" onClick={this.openLoginModal}>Login</button>
                 </div>
                 <userContext.Consumer>
-                    {({user, logoutUser, loginUser}) => {
+                    {({user, logoutUser, loginUser, isSigninLoading, signinFailed}) => {
                         return (
                             <Modal
                                 aria-labelledby="transition-modal-title"
@@ -300,8 +388,20 @@ class HomePageHeader extends React.Component {
                                             </div>
                                         </div>
                                         <div className="signin-wrapper">
-                                            <div hidden={!this.state.newUserVerification}>
-                                                You have successfully registered your account, now signin to enter!
+                                            <div hidden={!this.state.showLoginSuccessMessage}>
+                                                <div className="login-message success">
+                                                    {this.state.loginSuccessMessage}
+                                                </div>
+                                            </div>
+                                            <div hidden={!this.state.showLoginFailureMessage}>
+                                                <div className="login-message failure">
+                                                    {this.state.loginFailureMessage}
+                                                </div>
+                                            </div>
+                                            <div hidden={!signinFailed}>
+                                                <div className="login-message failure">
+                                                    Invalid username or password, please try again!
+                                                </div>
                                             </div>
                                             {/* Inputs */}
                                             <div className="input-container" hidden={([CODE_VERIFICATION_FLOW].includes(this.state.signinModalView))}>
@@ -324,9 +424,6 @@ class HomePageHeader extends React.Component {
                                             <div className="login-button-wrapper" hidden={!(this.state.signinModalView === SIGN_IN)}>
                                                 <button id="loginButton" className="login-button" onClick={loginUser}>Sign In</button>
                                             </div>
-                                            <div className="forget-password-text" hidden={!(this.state.signinModalView === SIGN_IN)}>
-                                                Forgot your password? Click <span className="forget-password-text-link" onClick={this.showForgotPassword}>here</span>
-                                            </div>
                                             <div className="login-button-wrapper" hidden={([SIGN_IN, CREATE_ACCOUNT, RESET_PASSWORD, CODE_VERIFICATION_FLOW].includes(this.state.signinModalView))}>
                                                 <button id="sendVerificationCodeButton" className="login-button" onClick={this.sendVerificationCode}>Send Verification Code</button>
                                             </div>
@@ -338,6 +435,12 @@ class HomePageHeader extends React.Component {
                                             </div>
                                             <div className="login-button-wrapper" hidden={([SIGN_IN, CREATE_ACCOUNT, FORGOT_PASSWORD, RESET_PASSWORD].includes(this.state.signinModalView))}>
                                                 <button id="verifyAccountButton" className="login-button" onClick={this.verifySignup}>Verify Account</button>
+                                            </div>
+                                            <div className="loading-spinner-container" hidden={!(this.state.isSigninLoading || isSigninLoading)}>
+                                                <CircularProgress />
+                                            </div>
+                                            <div className="forget-password-text" hidden={!(this.state.signinModalView === SIGN_IN)}>
+                                                Forgot your password? Click <span className="forget-password-text-link" onClick={this.showForgotPassword}>here</span>
                                             </div>
                                             <div className="password-requirements-wrapper" hidden={([SIGN_IN, FORGOT_PASSWORD, CODE_VERIFICATION_FLOW].includes(this.state.signinModalView))}>
                                                 <div className="password-requirements-container">

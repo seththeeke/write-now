@@ -37,19 +37,26 @@ class App extends React.Component {
   }
 
   async login() {
+    this.setState({isSigninLoading: true});
     let email = document.getElementById("emailInput").value;
     let nameReplace = email.replace(/@.*$/,"");
     let username = nameReplace!==email ? nameReplace : null;
     let password = document.getElementById("passwordInputPrimary").value;
     try {
-        const user = await Auth.signIn(username, password);
-        console.log(user);
-        // will be in user.signInUserSession.idToken.payload
-        this.setState({
-          user: user.signInUserSession.accessToken.jwtToken
-        });
+      const user = await Auth.signIn(username, password);
+      console.log(user);
+      // will be in user.signInUserSession.idToken.payload
+      this.setState({
+        user: user.signInUserSession.accessToken.jwtToken,
+        isSigninLoading: false,
+        signinFailed: false
+      });
     } catch (error) {
-        console.log('error signing in', error);
+      console.log('error signing in', error);
+      this.setState({
+        isSigninLoading: false,
+        signinFailed: true
+      });
     }
   }
 
@@ -57,7 +64,9 @@ class App extends React.Component {
     const contextValue = {
       user: this.state.user,
       logoutUser: this.logout,
-      loginUser: this.login
+      loginUser: this.login,
+      isSigninLoading: this.state.isSigninLoading,
+      signinFailed: this.state.signinFailed
     }
 
     return (

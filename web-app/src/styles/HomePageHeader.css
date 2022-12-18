@@ -129,3 +129,24 @@ a {
 .forget-password-text-link:hover {
     cursor: pointer;
 }
+
+.login-message {
+    padding: 5px;
+    border: 1px solid black;
+    font-size: 0.8em;
+    display: inline-block;
+    border-radius: 5px;
+    width: 70%;
+}
+
+.failure {
+    color: red;
+    background-color: lightpink;
+    border-color: red;
+}
+
+.success {
+    color: green;
+    background-color: lightgreen;
+    border-color: green;
+}
