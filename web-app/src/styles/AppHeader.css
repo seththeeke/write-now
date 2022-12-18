@@ -5,6 +5,7 @@
     font-family: "proxima-nova-regular";
     position: sticky; 
     top: 0;
+    z-index: 1;
 }
 
 .account-container {
@@ -29,18 +30,4 @@
 
 .account-container {
     cursor: pointer;
-}
-
-.account-dropdown-menu {
-    background-color: white;
-    text-align: left;
-}
-
-.account-dropdown-menu-item {
-    padding: 10px;
-    cursor: pointer;
-}
-
-.account-dropdown-menu-item:hover {
-    background-color: #E1ECF6;
 }

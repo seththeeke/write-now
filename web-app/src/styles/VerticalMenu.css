@@ -4,8 +4,19 @@
     background-color: #041A2D;
     display: inline-block;
     text-align: center;
+    position: relative;
+    color: white;
 }
 
 .vertical-menu-icon-menu-button {
     padding: 10px;
+}
+
+.logout-button {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    margin: auto;
+    cursor: pointer;
 }

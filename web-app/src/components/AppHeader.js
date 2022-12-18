@@ -9,11 +9,6 @@ import {userContext} from './../userContext';
 class AppHeader extends React.Component {
     constructor(props){
         super(props);
-        this.state = {
-            dropdownOpen: false
-        }
-
-        this.toggleAccountDropdown = this.toggleAccountDropdown.bind(this);
     }
 
     componentDidMount() {
@@ -22,10 +17,6 @@ class AppHeader extends React.Component {
 
     componentDidUpdate(props) {
         // console.log(this.context);
-    }
-
-    toggleAccountDropdown() {
-        this.setState({dropdownOpen: !this.state.dropdownOpen});
     }
 
     render() {
@@ -44,13 +35,9 @@ class AppHeader extends React.Component {
                             <div className="app-logo-container">
                                 <img src={appLogo} className="app-logo" alt="app-logo"></img>
                             </div>
-                            <div className="account-container" onClick={this.toggleAccountDropdown}>
+                            <div className="account-container">
                                 <div className="profile-avatar">
                                     {user[0][0].idToken.payload["cognito:username"]}
-                                </div>
-                                <div className="account-dropdown-menu" hidden={!this.state.dropdownOpen}>
-                                    <div className="account-dropdown-menu-item">My Account</div>
-                                    <div className="account-dropdown-menu-item" onClick={logoutUser}>Sign Out</div>
                                 </div>
                             </div>
                         </div>

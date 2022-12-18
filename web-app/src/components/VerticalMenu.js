@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import EmailIcon from '@mui/icons-material/Email';
 import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
 import StorefrontIcon from '@mui/icons-material/Storefront';
+import ExitToAppIcon from '@mui/icons-material/ExitToApp';
 
 import {userContext} from './../userContext';
 
@@ -49,6 +50,11 @@ class VerticalMenu extends React.Component {
                                         <StorefrontIcon sx={{ fontSize: 30 }}/>
                                     </div>
                                 </Link>
+                            </div>
+                            <div className="vertical-menu-icon-menu-button logout-button">
+                                <div onClick={logoutUser}>
+                                    <ExitToAppIcon sx={{ fontSize: 30 }}/>
+                                </div>
                             </div>
                         </div>
                     );
