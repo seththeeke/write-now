@@ -9,7 +9,6 @@
 }
 
 .account-container {
-    margin-left: auto;
 }
 
 .profile-avatar {
@@ -30,4 +29,10 @@
 
 .account-container {
     cursor: pointer;
+}
+
+.horizontal-menu-icon-button {
+    margin-left: auto;
+    padding: 10px;
+    color: white;
 }

@@ -3,6 +3,7 @@ import './../styles/AppHeader.css';
 import './../App.css';
 import appLogo from "../img/WriteNow-logos.jpeg";
 import { Navigate } from "react-router-dom";
+import NoteAddIcon from '@mui/icons-material/NoteAdd';
 
 import {userContext} from './../userContext';
 
@@ -28,12 +29,13 @@ class AppHeader extends React.Component {
         return (
             <userContext.Consumer>
                 {({user, logoutUser, loginUser}) => {
-                    console.log("Render");
-                    console.log(user[0][0]);
                     return (
                         <div className="app-header">
                             <div className="app-logo-container">
                                 <img src={appLogo} className="app-logo" alt="app-logo"></img>
+                            </div>
+                            <div className="horizontal-menu-icon-button">
+                                <NoteAddIcon sx={{ fontSize: 30 }}/>
                             </div>
                             <div className="account-container">
                                 <div className="profile-avatar">
