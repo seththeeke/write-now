@@ -1,0 +1,27 @@
+.letter-list-item-container {
+    display: inline-block;
+    padding: 10px;
+    height: 11em;
+    width: 8.5em;
+    margin: 35px;
+    box-shadow: 4px 4px 7px rgb(0 0 0 / 59%);
+    cursor: pointer;
+}
+
+.folder {
+    background-color: #FEF1DC;
+    text-align: center;
+    border: 1px solid black;
+}
+
+.list-item-title {
+
+}
+
+.folder-title {
+
+}
+
+.document-title {
+
+}

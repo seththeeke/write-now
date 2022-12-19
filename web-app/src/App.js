@@ -9,6 +9,8 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import LetterPage from './pages/LetterPage';
 import RemindersPage from './pages/RemindersPage';
 import StorePage from './pages/StorePage';
+import SingeLetterViewPage from './pages/SingeLetterViewPage';
+import LetterEditorPage from './pages/LetterEditorPage';
 import { Link } from "react-router-dom";
 
 Amplify.configure(awsconfig);
@@ -99,6 +101,8 @@ class App extends React.Component {
               <Route path="/profile/letters" element={<LetterPage />} />
               <Route path="/profile/reminders" element={<RemindersPage />} />
               <Route path="/profile/store" element={<StorePage />} />
+              <Route path="/letters/*" element={<SingeLetterViewPage />} />
+              <Route path="/edit/*" element={<LetterEditorPage />} />
               {/* <Route path="*" element={<NoPage />} /> */}
             </Routes>
             <Link id="linkHome" to="/"></Link>

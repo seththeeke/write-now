@@ -53,3 +53,9 @@ body {
   display: inline-block;
   padding: 0 15px;
 }
+
+.view-container {
+  display: inline-block;
+  margin-right: auto;
+  overflow-y: scroll;
+}

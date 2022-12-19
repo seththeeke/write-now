@@ -4,12 +4,16 @@ import './../App.css';
 
 class LetterListItem extends React.Component {
     render() {
-        return (<div className="letter-display-view-container">
-                    <div className="letter-container">
-                        This is a letter
-                    </div>
-                    <div>{this.props.letter.subject}</div>
+        if (this.props.letter.type === "FOLDER") {
+            return (
+                <div className="letter-list-item-container folder">
+                    <div className="list-item-title folder-title">{this.props.letter.title}</div>
                 </div>);
+        }
+        return (
+            <div className="letter-list-item-container document">
+                <div className="list-item-title document-title">{this.props.letter.title}</div>
+            </div>);
     }
 }
 

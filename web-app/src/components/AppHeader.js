@@ -2,8 +2,9 @@ import React from 'react';
 import './../styles/AppHeader.css';
 import './../App.css';
 import appLogo from "../img/WriteNow-logos.jpeg";
-import { Navigate } from "react-router-dom";
+import { Navigate, Link } from "react-router-dom";
 import NoteAddIcon from '@mui/icons-material/NoteAdd';
+import Tooltip from '@mui/material/Tooltip';
 
 import {userContext} from './../userContext';
 
@@ -35,7 +36,13 @@ class AppHeader extends React.Component {
                                 <img src={appLogo} className="app-logo" alt="app-logo"></img>
                             </div>
                             <div className="horizontal-menu-icon-button">
-                                <NoteAddIcon sx={{ fontSize: 30 }}/>
+                                <Link to="/edit">
+                                    <div>
+                                        <Tooltip title="Create New Letter">
+                                            <NoteAddIcon sx={{ fontSize: 30 }}/>
+                                        </Tooltip>
+                                    </div>
+                                </Link>
                             </div>
                             <div className="account-container">
                                 <div className="profile-avatar">

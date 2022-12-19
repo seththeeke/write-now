@@ -8,14 +8,12 @@ class LetterDisplayView extends React.Component {
         let letterObjects = [];
         for (let i in this.props.letters) {
             let letter = this.props.letters[i];
+            let key = "letter-list-item-" + letter.id;
             letterObjects.push(
-                <LetterListItem letter={letter}></LetterListItem>
+                <LetterListItem key={key} letter={letter}></LetterListItem>
             )
         }
         return (<div className="letter-display-view-container">
-                    <div className="letter-view-header">
-                        Letter View Header
-                    </div>
                     {letterObjects}
                 </div>);
     }

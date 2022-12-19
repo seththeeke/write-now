@@ -4,34 +4,30 @@
 .letter-view-container {
     text-align: left;
     height: 41vw;
+    display: flex;
 }
 
-.letters-page-side-toolbar {
-    display: inline-flex;
-    height: 100%;
-    background-color: #041A2D;
-    width: 20%;
+.letter-view-header {
+    display: flex;
+    align-items: center;
+    background-color: #ebeef0;
+    padding: 0 10px;
 }
 
-aside {
-    border-right:  1px solid #ededed;
-    flex: 1 0 10%;
-    padding: 1rem;
+.sort-by-text {
+    display: inline-block;
+    padding: 0 5px;
 }
 
-ul {
-    list-style: none;
+.sort-by-option {
+    cursor: pointer; 
 }
 
-.toolbar-menu-item {
-    color: white;
-    font-size: 1.5em;
-    padding: 20px 0;
-    border-bottom: solid 0.01px white;
+.sort-by-header {
+    font-weight: bold;
 }
 
-.toolbar-menu-item:hover {
-    background-color: #E1ECF6;
-    color: black;
-    cursor: pointer;
+.sort-selected {
+    text-decoration: underline;
+    color: #041A2D
 }

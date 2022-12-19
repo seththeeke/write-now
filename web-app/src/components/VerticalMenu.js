@@ -6,6 +6,7 @@ import EmailIcon from '@mui/icons-material/Email';
 import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
 import StorefrontIcon from '@mui/icons-material/Storefront';
 import ExitToAppIcon from '@mui/icons-material/ExitToApp';
+import Tooltip from '@mui/material/Tooltip';
 
 import {userContext} from './../userContext';
 
@@ -33,27 +34,35 @@ class VerticalMenu extends React.Component {
                             <div className="vertical-menu-icon-menu-button">
                                 <Link to="/profile/letters">
                                     <div>
-                                        <EmailIcon sx={{ fontSize: 30 }}/>
+                                        <Tooltip title="Letters">
+                                            <EmailIcon sx={{ fontSize: 30 }}/>
+                                        </Tooltip>
                                     </div>
                                 </Link>
                             </div>
                             <div className="vertical-menu-icon-menu-button">
                                 <Link to="/profile/reminders">
                                     <div>
-                                        <NotificationsActiveIcon sx={{ fontSize: 30 }}/>
+                                        <Tooltip title="Reminders">
+                                            <NotificationsActiveIcon sx={{ fontSize: 30 }}/>
+                                        </Tooltip>
                                     </div>
                                 </Link>
                             </div>
                             <div className="vertical-menu-icon-menu-button">
                                 <Link to="/profile/store">
                                     <div>
-                                        <StorefrontIcon sx={{ fontSize: 30 }}/>
+                                        <Tooltip title="Store">
+                                            <StorefrontIcon sx={{ fontSize: 30 }}/>
+                                        </Tooltip>
                                     </div>
                                 </Link>
                             </div>
                             <div className="vertical-menu-icon-menu-button logout-button">
                                 <div onClick={logoutUser}>
-                                    <ExitToAppIcon sx={{ fontSize: 30 }}/>
+                                    <Tooltip title="Logout">
+                                        <ExitToAppIcon sx={{ fontSize: 30 }}/>
+                                    </Tooltip>
                                 </div>
                             </div>
                         </div>
