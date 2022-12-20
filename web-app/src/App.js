@@ -12,6 +12,8 @@ import StorePage from './pages/StorePage';
 import SingeLetterViewPage from './pages/SingeLetterViewPage';
 import LetterEditorPage from './pages/LetterEditorPage';
 import { Link } from "react-router-dom";
+import DocumentsService from './services/DocumentsService';
+import AmplifyRequestService from './services/AmplifyRequestService.js';
 
 Amplify.configure(awsconfig);
 
@@ -24,6 +26,10 @@ class App extends React.Component {
 
     this.logout = this.logout.bind(this);
     this.login = this.login.bind(this);
+    this.setUpServices = this.setUpServices.bind(this);
+
+    this.backendServiceName = "WriteNowBackend";
+    this.amplifyRequestService = new AmplifyRequestService();
   }
 
   componentDidMount() {
@@ -52,6 +58,7 @@ class App extends React.Component {
     let password = document.getElementById("passwordInputPrimary").value;
     try {
       const user = await Auth.signIn(username, password);
+      this.setUpServices(user.signInUserSession.idToken);
       this.setState({
         user: [{
           idToken: user.signInUserSession.idToken,
@@ -71,6 +78,7 @@ class App extends React.Component {
   async setCurrentSession() {
     Auth.currentSession()
       .then(function(data){
+        this.setUpServices(data.idToken);
         this.setState({
           user: [{
             idToken: data.idToken,
@@ -81,6 +89,11 @@ class App extends React.Component {
       .catch(err => console.log(err));
   }
 
+  setUpServices(idToken){
+    this.amplifyRequestService.setIdToken(idToken);
+    this.documentsService = new DocumentsService(this.amplifyRequestService, this.backendServiceName);
+  }
+
   render() {
     let userArray = this.state.user ? [this.state.user] : []
     const contextValue = {
@@ -88,7 +101,8 @@ class App extends React.Component {
       logoutUser: this.logout,
       loginUser: this.login,
       isSigninLoading: this.state.isSigninLoading,
-      signinFailed: this.state.signinFailed
+      signinFailed: this.state.signinFailed,
+      documentsService: this.documentsService
     }
 
     return (

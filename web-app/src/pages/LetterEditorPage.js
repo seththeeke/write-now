@@ -51,7 +51,7 @@ class LetterEditorPage extends React.Component {
 
     generateFontOptions() {
         // load these from database
-        let fonts = ["Luminari", "fantasy", "Snell Roundhand, cursive", "Chalkduster, fantasy", "fantasy", "URW Chancery L, cursive"];
+        let fonts = ["Luminari, fantasy", "Snell Roundhand, cursive", "Chalkduster, fantasy", "fantasy", "URW Chancery L, cursive", "Helvetica, sans-serif", "Arial, sans-serif", "Arial Black, sans-serif", "Verdana, sans-serif", "Tahoma, sans-serif", "Trebuchet MS, sans-serif", "Impact, sans-serif", "Gill Sans, sans-serif", "Times New Roman, serif", "Georgia, serif", "Palatino, serif", "Baskerville, serif", "Andalé Mono, monospace", "Courier, monospace", "Lucida, monospace", "Monaco, monospace", "Bradley Hand, cursive", "Brush Script MT, cursive", "Comic Sans MS, cursive"];
         let options = [];
         for (let i in fonts){
             let font = fonts[i];

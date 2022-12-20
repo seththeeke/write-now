@@ -3,6 +3,7 @@ import { PostAuthenticationLambda } from './authentication/post-authentication-l
 import { PreTokenGenerationLambda } from './authentication/pre-token-generation-lambda';
 import { PostConfirmationLambda } from './authentication/post-confirmation-handler-lambda';
 import { Storage } from './storage/storage';
+import { AuthorizedApiGateway } from './api/authorized-api-gateway';
 
 export class WriteNowInfraStack extends cdk.Stack {
   constructor(scope: cdk.Construct, id: string, props?: cdk.StackProps) {
@@ -12,5 +13,10 @@ export class WriteNowInfraStack extends cdk.Stack {
     new PostConfirmationLambda(this, "PostConfirmationLambda", {accountTable: tables.accountTable});
     new PostAuthenticationLambda(this, "PostAuthenticationLambda", {accountTable: tables.accountTable});
     new PreTokenGenerationLambda(this, "PreTokenGenerationLambda", {accountTable: tables.accountTable});
+
+    new AuthorizedApiGateway(this, "AuthorizedApiGateway", {
+      documentTable: tables.documentTable,
+      userPoolArn: "arn:aws:cognito-idp:us-east-1:036186083327:userpool/us-east-1_EPB1LcOrg"
+    });
   }
 }

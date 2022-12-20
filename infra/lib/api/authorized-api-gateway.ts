@@ -1,0 +1,47 @@
+import * as cdk from '@aws-cdk/core';
+import * as apigateway from '@aws-cdk/aws-apigateway';
+import * as ddb from '@aws-cdk/aws-dynamodb';
+import { GetDocumentsLambda } from './lambda/get-documents-lambda';
+
+export interface AuthorizedApiGatewayProps {
+    userPoolArn: string;
+    documentTable: ddb.Table
+}
+export class AuthorizedApiGateway extends cdk.Construct {
+    authorizedAPIGateway: apigateway.RestApi;
+
+    constructor(scope: cdk.Construct, id: string, props: AuthorizedApiGatewayProps) {
+        super(scope, id);  
+
+        this.authorizedAPIGateway = new apigateway.RestApi(this, "CognitoProtectedApi", {
+            restApiName: "WriteNowBackendAPI",
+            defaultCorsPreflightOptions: {
+                allowOrigins: ["*"],
+                allowMethods: ["*"],
+                allowHeaders: ["*"],
+                allowCredentials: true
+            }
+        });
+        this.authorizedAPIGateway.root.addMethod('ANY');
+        const documentsResource = this.authorizedAPIGateway.root.addResource('documents');
+
+        const cognitoAuthorizer = new apigateway.CfnAuthorizer(this, 'CognitoAuthorizer', {
+            name: 'CognitoAuthorizer',
+            identitySource: 'method.request.header.Authorization',
+            providerArns: [props.userPoolArn],
+            restApiId: this.authorizedAPIGateway.restApiId,
+            type: apigateway.AuthorizationType.COGNITO,
+        });
+
+        const getDocumentsLambda = new GetDocumentsLambda(this, "GetDocumentsLambda", {
+            documentTable: props.documentTable
+        });
+        const getDocumentsLambdaIntegration = new apigateway.LambdaIntegration(getDocumentsLambda);
+        documentsResource.addMethod('GET', getDocumentsLambdaIntegration, {
+            authorizationType: apigateway.AuthorizationType.COGNITO,
+            authorizer: {
+                authorizerId: cognitoAuthorizer.ref
+            }
+        });
+    }
+}

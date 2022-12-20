@@ -32,14 +32,26 @@ class LetterPage extends React.Component {
 
     componentDidMount() {
         this.loadMyLetters();
+        // if (this.context.user.idToken) {
+        //     this.context.documentsService.getAllDocuments().then(function(response){
+        //         console.log(response);
+        //     });
+        // }
     }
 
-    // componentDidUpdate() {
-        // this.loadMyLetters();
-    // }
+    componentDidUpdate() {
+        if (this.context.documentsService) {
+            this.context.documentsService.getAllDocuments().then(function(response){
+                console.log(response);
+            }, function(error){
+                console.log(error);
+            });
+        }
+    }
 
     loadLetters(searchCriteria) {
         // make network call to fetch letters
+        
         console.log("Calling get letters with search criteria: " + searchCriteria);
         this.setState({
             letters: [

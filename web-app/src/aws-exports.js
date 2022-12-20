@@ -10,24 +10,8 @@ const awsmobile = {
     API: {
         endpoints: [
             {
-                name: "ExerciseInstanceService",
-                endpoint: "https://exercise-instance-api-prod.myworkoutjournals.com"
-            },
-            {
-                name: "WorkoutInstanceService",
-                endpoint: "https://workout-instance-api-prod.myworkoutjournals.com"
-            },
-            {
-                name: "ExerciseDefinitionService",
-                endpoint: "https://exercise-definition-api-prod.myworkoutjournals.com"
-            },
-            {
-                name: "WorkoutDefinitionService",
-                endpoint: "https://workout-definition-api-prod.myworkoutjournals.com"
-            },
-            {
-                name: "ProductStatisticsService",
-                endpoint: "https://product-statistics-api-prod.myworkoutjournals.com"
+                name: "WriteNowBackend",
+                endpoint: "https://72fzus2i23.execute-api.us-east-1.amazonaws.com/prod"
             }
         ]
     }
