@@ -1,11 +1,16 @@
 .letter-list-item-container {
-    display: inline-block;
+    display: inline-flex;
     padding: 10px;
     height: 11em;
     width: 8.5em;
     margin: 35px;
     box-shadow: 4px 4px 7px rgb(0 0 0 / 59%);
+    position: relative;
+}
+
+.letter-list-item-container:hover {
     cursor: pointer;
+    box-shadow: 10px 10px 18px rgb(0 0 0 / 59%);
 }
 
 .folder {
@@ -15,13 +20,26 @@
 }
 
 .list-item-title {
-
 }
 
 .folder-title {
-
 }
 
 .document-title {
+}
 
+.letter-list-item-icon-container {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+}
+
+.list-item-icon {
+    display: inline-flex;
+    padding: 5px;
+}
+
+.truncated-body-text {
+    font-size: 0.8em;
+    padding-top: 10px;
 }
