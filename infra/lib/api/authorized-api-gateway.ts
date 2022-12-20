@@ -2,6 +2,7 @@ import * as cdk from '@aws-cdk/core';
 import * as apigateway from '@aws-cdk/aws-apigateway';
 import * as ddb from '@aws-cdk/aws-dynamodb';
 import { GetDocumentsLambda } from './lambda/get-documents-lambda';
+import { SaveDocumentLambda } from './lambda/save-document-lambda';
 
 export interface AuthorizedApiGatewayProps {
     userPoolArn: string;
@@ -38,6 +39,17 @@ export class AuthorizedApiGateway extends cdk.Construct {
         });
         const getDocumentsLambdaIntegration = new apigateway.LambdaIntegration(getDocumentsLambda);
         documentsResource.addMethod('GET', getDocumentsLambdaIntegration, {
+            authorizationType: apigateway.AuthorizationType.COGNITO,
+            authorizer: {
+                authorizerId: cognitoAuthorizer.ref
+            }
+        });
+
+        const saveDocumentLambda = new SaveDocumentLambda(this, "SaveDocumentLambda", {
+            documentTable: props.documentTable
+        });
+        const saveDocumentLambdaIntegration = new apigateway.LambdaIntegration(saveDocumentLambda);
+        documentsResource.addMethod('POST', saveDocumentLambdaIntegration, {
             authorizationType: apigateway.AuthorizationType.COGNITO,
             authorizer: {
                 authorizerId: cognitoAuthorizer.ref

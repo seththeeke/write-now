@@ -3,6 +3,7 @@ class DocumentsService {
       this.amplifyRequestService = amplifyRequestService;
       this.apiName = apiName;
       this.documentsCache = undefined;
+      this.singleDocumentCache = {};
     }
   
     getAllDocuments() {
@@ -11,6 +12,26 @@ class DocumentsService {
       }
       this.documentsCache = this.amplifyRequestService.requestWithAmplifyToken(this.apiName, '/documents', "GET");
       return this.documentsCache;
+    }
+
+    saveDocument(document) {
+      let request = {
+        body: document
+      }
+      return this.amplifyRequestService.requestWithAmplifyToken(this.apiName, '/documents', "POST", request);
+    }
+
+    getDocumentById(id) {
+      if (this.singleDocumentCache[id]){
+        return this.singleDocumentCache[id];
+      }
+      let queryParams = {
+        queryStringParameters: {
+          documentId: [id]
+        }
+      }
+      this.singleDocumentCache[id] = this.amplifyRequestService.requestWithAmplifyToken(this.apiName, '/documents', "GET", queryParams);
+      return this.singleDocumentCache[id];
     }
   
   }

@@ -14,11 +14,9 @@ class AppHeader extends React.Component {
     }
 
     componentDidMount() {
-        // console.log(this.context);
     }
 
     componentDidUpdate(props) {
-        // console.log(this.context);
     }
 
     render() {

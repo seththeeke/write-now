@@ -2,7 +2,6 @@ var authenticationService = require('./../services/authentication-service');
 var metricService = require('./../services/metric-service');
 
 exports.postConfirmationHandler = (event, context, callback) => {
-    console.log(event);
     if (event.triggerSource === "PostConfirmation_ConfirmForgotPassword") {
         metricService.createMetric(metricService.FORGOT_PASSWORD, event.userName);
         // send email stating their password has been reset
@@ -26,7 +25,6 @@ exports.postAuthenticationHandler = (event, context, callback) => {
 };
 
 exports.preTokenGenerationHandler = (event, context, callback) => {
-    console.log(event);
     authenticationService.getUserClaimsOverrides(event.userName, function(overrides) {
         event.response = {
             "claimsOverrideDetails": {

@@ -4,6 +4,7 @@ import './../App.css';
 import AppHeader from './../components/AppHeader';
 import VerticalMenu from '../components/VerticalMenu';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
+import CircularProgress from '@mui/material/CircularProgress';
 
 import flowOutlineStationery from "../img/flow-outline-stationery.jpeg";
 import pumpkinStationary from "../img/pumpkin-stationery.jpeg";
@@ -12,40 +13,83 @@ import vintageBirds from "../img/vintage-bird-roses-stationary.jpeg";
 import {userContext} from './../userContext';
 
 var PLACEHOLDER_TEXT = "Write your letter here!"
+var AUTH_PRIVATE = "PRIVATE";
+var AUTH_PUBLIC = "PUBLIC";
+var DEFAULT_STATIONARY = pumpkinStationary;
+var DEFAULT_FONT_FAMILY = "Luminari";
+var DEFAULT_TITLE = "Untitled";
 
 class LetterEditorPage extends React.Component {
     constructor(props) {
         super(props);
         this.state = {
             id: "",
-            title: "",
+            title: "Untitled",
             createdDate: 1670807502,
             body: PLACEHOLDER_TEXT,
             fontFamily: "Luminari",
             stationaryId: "6543",
             sentDate: 0,
             authorization: "PUBLIC",
-            lastModifiedDate: 1670807532,
+            lastModifiedTimestamp: 1670807532,
             fontFamilySelectOpen: false,
             stationary: pumpkinStationary,
-            autoSaveTime: 1670807532
+            autoSaveTime: 1670807532,
+            isSavingDocument: false
         }
 
         this.updateFontFamily = this.updateFontFamily.bind(this);
         this.toggleFontFamilySelect = this.toggleFontFamilySelect.bind(this);
         this.updateText = this.updateText.bind(this);
+        this.save = this.save.bind(this);
     }
 
     componentDidMount() {
+        this.documentsService = this.context.documentsService;
         let pathParams = window.location.pathname.split("/");
         let letterId = undefined;
         if (pathParams.length > 2) {
             letterId = pathParams[2];
         }
         if (letterId) {
-            // load existing letter
+            this.documentsService.getDocumentById(letterId).then(function(
+                response){
+                    let letter = response.data.response[0];
+                    document.getElementById("letterTextEditor").value = letter.body;
+                    document.getElementById("documentTitleInput").value = letter.title;
+                    this.setState({
+                        id: letter.id,
+                        title: letter.title,
+                        createdDate: letter.createdDate,
+                        body: letter.body,
+                        fontFamily: letter.fontFamily,
+                        stationaryId: letter.stationaryId,
+                        sentDate: letter.sentTimestamp,
+                        authorization: letter.authorization,
+                        lastModifiedTimestamp: letter.lastModifiedTimestamp,
+                    });
+                }.bind(this),
+                function(error){
+                    console.log(error);
+                    this.setState({
+                        isLoadingDocument: false
+                    });
+                }.bind(this));
         } else {
-            // new letter edit
+            let millisNow = new Date().getMilliseconds()
+            this.setState({
+                id: "",
+                title: DEFAULT_TITLE,
+                createdDate: millisNow,
+                body: PLACEHOLDER_TEXT,
+                fontFamily: DEFAULT_FONT_FAMILY,
+                stationaryId: "6543",
+                sentDate: 0,
+                authorization: AUTH_PRIVATE,
+                lastModifiedTimestamp: millisNow,
+                stationary: DEFAULT_STATIONARY,
+                autoSaveTime: millisNow
+            });
         }
     }
 
@@ -72,7 +116,8 @@ class LetterEditorPage extends React.Component {
 
     generateStationaryOptions() {
         // load these from database
-        let stationaries = [pumpkinStationary, flowOutlineStationery, vintageBirds,pumpkinStationary, flowOutlineStationery, vintageBirds,pumpkinStationary, flowOutlineStationery, vintageBirds,pumpkinStationary, flowOutlineStationery, vintageBirds,pumpkinStationary, flowOutlineStationery, vintageBirds,pumpkinStationary, flowOutlineStationery, vintageBirds];
+        // let stationaries = [pumpkinStationary, flowOutlineStationery, vintageBirds,pumpkinStationary, flowOutlineStationery, vintageBirds,pumpkinStationary, flowOutlineStationery, vintageBirds,pumpkinStationary, flowOutlineStationery, vintageBirds,pumpkinStationary, flowOutlineStationery, vintageBirds,pumpkinStationary, flowOutlineStationery, vintageBirds];
+        let stationaries = [pumpkinStationary, flowOutlineStationery, vintageBirds,];
         let options = [];
         for (let i in stationaries){
             let stationary = stationaries[i];
@@ -119,7 +164,46 @@ class LetterEditorPage extends React.Component {
             this.setState({
                 body: newText
             });
+            if ((new Date() - this.state.lastModifiedTimestamp) > 10000) {
+                console.log("Should autosave");
+                // this.save();
+            }
         }
+    }
+
+    save() {
+        this.setState({
+            isSavingDocument: true
+        });
+        let millisNow = new Date().getTime();
+        let documentToSave = {
+            title: document.getElementById("documentTitleInput").value ? document.getElementById("documentTitleInput").value : DEFAULT_TITLE,
+            createdDate: millisNow,
+            body: document.getElementById("letterTextEditor").value ? document.getElementById("letterTextEditor").value : "",
+            fontFamily: this.state.fontFamily,
+            stationaryId: "myStationaryId",
+            sentDate: this.state.sentDate ? this.state.sentDate : 0,
+            authorization: AUTH_PRIVATE,
+            lastModifiedTimestamp: millisNow,
+            type: "DOCUMENT"
+        }
+        if (this.state.id) {
+            documentToSave.id = this.state.id;
+        }
+        this.documentsService.saveDocument(documentToSave).then(function(
+            response){
+                this.setState({
+                    isSavingDocument: false,
+                    id: response.data.documentId,
+                    lastModifiedTimestamp: parseInt(response.data.lastModifiedTimestamp)
+                });
+            }.bind(this),
+            function(error){
+                console.log(error);
+                this.setState({
+                    isSavingDocument: false
+                });
+            }.bind(this));
     }
 
     toggleFontFamilySelect() {
@@ -129,7 +213,7 @@ class LetterEditorPage extends React.Component {
     render() {
         let fontOptions = this.generateFontOptions();
         let stationaryOptions = this.generateStationaryOptions();
-        let autoSaveDate = new Date(this.state.autoSaveTime);
+        let autoSaveDate = new Date(this.state.lastModifiedTimestamp);
         var dateString =
             ("0" + autoSaveDate.getUTCHours()).slice(-2) + ":" +
             ("0" + autoSaveDate.getUTCMinutes()).slice(-2) + ":" +
@@ -162,6 +246,12 @@ class LetterEditorPage extends React.Component {
                     <div className="letter-editor-toolbar">
                         <div className="toolbar-container toolbar-header">Toolbar</div>
                         <div className="toolbar-container font-toolbar-select-container">
+                            <div className="toolbar-select-label">Title</div>
+                            <div className="title-input-container">
+                                <input id="documentTitleInput" type="text" className="title-input"></input>
+                            </div>
+                        </div>
+                        <div className="toolbar-container font-toolbar-select-container">
                             <div className="toolbar-select-label">Font</div>
                             <div className="font-select">
                                 <div className="font-family-select" onClick={this.toggleFontFamilySelect}>
@@ -181,10 +271,13 @@ class LetterEditorPage extends React.Component {
                         </div>
                         <div className="toolbar-button-group">
                             <div className="toolbar-button-wrapper">
-                                <button className="toolbar-button">Save</button>
+                                <button className="toolbar-button" onClick={this.save}>Save</button>
                             </div>
                             <div className="toolbar-button-wrapper">
                                 <button className="toolbar-button">Share</button>
+                            </div>
+                            <div className="loading-spinner-container" hidden={!this.state.isSavingDocument}>
+                                <CircularProgress />
                             </div>
                             <div className="auto-save-message">Autosaved at {dateString}</div>
                         </div>

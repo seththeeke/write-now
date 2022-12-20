@@ -346,6 +346,11 @@ class HomePageHeader extends React.Component {
 
     render() {
         if (this.context.user.length > 0) {
+            let targetPath = window.location.pathname;
+            // console.log(targetPath);
+            // return (
+            //     <Navigate to={targetPath} />
+            // );
             return (
                 <Navigate to="/profile" />
             );

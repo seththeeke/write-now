@@ -4,6 +4,12 @@
     position: relative;
 }
 
+.title-input {
+    width: 25vh;
+    height: 3vh;
+    font-size: 1.2em;
+}
+
 .font-family-select {
     display: flex;
     border: 1px solid black;

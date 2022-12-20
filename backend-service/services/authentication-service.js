@@ -12,7 +12,8 @@ module.exports = {
         accountsDao.queryUserByUsername(username, function(user){
             completedCallback({
                 "membershipType": user.membershipType.S,
-                "createdTimestamp": user.createdTimestamp.N
+                "createdTimestamp": user.createdTimestamp.N,
+                "accountId": user.id.S
             });
         });
     }

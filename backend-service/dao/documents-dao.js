@@ -1,0 +1,112 @@
+var AWSXRay = require('aws-xray-sdk');
+var AWS = AWSXRay.captureAWS(require('aws-sdk'));
+AWS.config.update({region: process.env.AWS_REGION});
+var ddb = new AWS.DynamoDB({apiVersion: '2012-08-10'});
+var uuid = require('uuid');
+var metricService = require('./../services/metric-service');
+
+module.exports = {
+    putDocument: function(id, accountId, sub, receiverAccountId, title, createdTimestamp, body, fontFamily, stationaryId, type, sentTimestamp, authorization, lastModifiedTimestamp, completedCallback) {
+        let documentId = id ? id : uuid.v4();
+        let documentUpdateRequest = {
+            Item: {
+                "id": {
+                    S: documentId
+                },
+                "accountId": {
+                    S: accountId
+                },
+                "authorizationReferenceId": {
+                    S: sub
+                },
+                "title": {
+                    S: title
+                },
+                "body": {
+                    S: body
+                },
+                "fontFamily": {
+                    S: fontFamily
+                },
+                "stationaryId": {
+                    S: stationaryId
+                },
+                "type": {
+                    S: type
+                },
+                "authorization": {
+                    S: authorization
+                },
+                "createdTimestamp": {
+                    N: createdTimestamp.toString()
+                },
+                "sentTimestamp": {
+                    N: sentTimestamp.toString()
+                },
+                "lastModifiedTimestamp": {
+                    N: lastModifiedTimestamp.toString()
+                }
+            },
+            TableName: process.env.DOCUMENT_TABLE_NAME
+        }
+        if (receiverAccountId) {
+            documentUpdateRequest.receiverAccountId = {
+                S: receiverAccountId
+            }
+        }
+        ddb.putItem(documentUpdateRequest, function(err, data){
+            if (err) {
+                metricService.createMetric(metricService.DOCUMENT_SAVE_FAILURE, {accountId, documentId});
+                console.log("Failed to save document", err, JSON.stringify(documentUpdateRequest));
+            }
+            completedCallback(documentUpdateRequest);
+        });
+    },
+
+    getAllDocuments: function(accountId, completedCallback) {
+        let getDocumentsParams = {
+            TableName: process.env.DOCUMENT_TABLE_NAME,
+            IndexName: process.env.ACCOUNT_ID_INDEX_NAME,
+            KeyConditionExpression: 'accountId = :accountId',
+            ExpressionAttributeValues: {
+                ':accountId': { S: accountId }
+            }
+        }
+        ddb.query(getDocumentsParams, function(err, data){
+            if (err) {
+                console.log("Failed to get user documents", err);
+                // log metric unable to fetch documents
+                completedCallback({});
+            } else {
+                const convertedObjects = data.Items.map((item) => AWS.DynamoDB.Converter.unmarshall(item));
+                completedCallback(convertedObjects);
+            }
+        });
+    },
+
+    getDocumentById: function(accountId, id, completedCallback) {
+        let getDocumentsParams = {
+            TableName: process.env.DOCUMENT_TABLE_NAME,
+            KeyConditionExpression: 'id = :id',
+            ExpressionAttributeValues: {
+                ':id': { S: id }
+            }
+        }
+        ddb.query(getDocumentsParams, function(err, data){
+            if (err) {
+                console.log("Failed to find document", err);
+                // log metric unable to find documents
+                completedCallback({});
+            } else {
+                const convertedObjects = data.Items.map((item) => AWS.DynamoDB.Converter.unmarshall(item));
+                if (convertedObjects[0].accountId === accountId) {
+                    completedCallback(convertedObjects);
+                } else {
+                    // Metric for someone fishing for documents
+                    console.log("Document requested does not belong to user");
+                    completedCallback({});
+                }
+            }
+        }); 
+    }
+}

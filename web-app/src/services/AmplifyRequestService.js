@@ -8,7 +8,6 @@ class AmplifyRequestService {
 
     requestWithAmplifyToken(apiName, path, method, init) {
         let token = `${this.idToken.getJwtToken()}`;
-        console.log(token);
         if (init){
             if (init.headers){
                 init.headers.Authorization = token;

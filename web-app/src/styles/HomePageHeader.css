@@ -115,6 +115,7 @@
 a {
     text-decoration: none;
     color: white;
+    color: inherit;
 }
 
 .forget-password-text {

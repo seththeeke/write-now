@@ -1,7 +1,24 @@
 var metricService = require('./../services/metric-service');
 var syncResponseUtil = require('./../util/sync-response-util');
+var documentsService = require('./../services/documents-service');
 
 exports.getDocumentsHandler = (event, context, callback) => {
-    console.log(event);
-    return callback(null, syncResponseUtil.respond(event, 200));
+    let decodedToken = syncResponseUtil.decodeJwt(event.headers.Authorization);
+    if (event.queryStringParameters && event.queryStringParameters.documentId){
+        documentsService.getDocumentById(decodedToken, event.queryStringParameters.documentId, function(response) {
+            callback(null, syncResponseUtil.respond(response, 200));
+        });
+    } else {
+        documentsService.getDocumentsForUser(decodedToken, function(response) {
+            callback(null, syncResponseUtil.respond(response, 200));
+        });
+    }
+};
+
+exports.saveDocumentHandler = (event, context, callback) => {
+    let decodedToken = syncResponseUtil.decodeJwt(event.headers.Authorization);
+    let document = JSON.parse(event.body);
+    documentsService.saveDocument(decodedToken, document, function(response) {
+        callback(null, syncResponseUtil.respond(response, 200));
+    });
 };

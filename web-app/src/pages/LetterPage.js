@@ -31,96 +31,23 @@ class LetterPage extends React.Component {
     }
 
     componentDidMount() {
-        this.loadMyLetters();
-        // if (this.context.user.idToken) {
-        //     this.context.documentsService.getAllDocuments().then(function(response){
-        //         console.log(response);
-        //     });
-        // }
+        this.loadLetters();
     }
 
     componentDidUpdate() {
-        if (this.context.documentsService) {
-            this.context.documentsService.getAllDocuments().then(function(response){
-                console.log(response);
-            }, function(error){
-                console.log(error);
-            });
-        }
+        // this.loadLetters();
     }
 
     loadLetters(searchCriteria) {
-        // make network call to fetch letters
-        
-        console.log("Calling get letters with search criteria: " + searchCriteria);
-        this.setState({
-            letters: [
-                {
-                    "id": "12345",
-                    "userId": "1",
-                    "title": "Christmas 2022",
-                    "createdDate": 1670807502,
-                    "body": "Hello, my love",
-                    "font-family": "Luminari",
-                    "stationaryId": "6543",
-                    "type": "DOCUMENT",
-                    "sentDate": 1670807532
-                },
-                {
-                    "id": "6287",
-                    "userId": "1",
-                    "title": "My Folder",
-                    "createdDate": 1670807512,
-                    "body": "Hello, my love",
-                    "font-family": "Luminari",
-                    "stationaryId": "6543",
-                    "type": "FOLDER",
-                    "sentDate": 0
-                },
-                {
-                    "id": "123456",
-                    "userId": "1",
-                    "title": "My name",
-                    "createdDate": 1670807602,
-                    "body": "Hello, my love",
-                    "font-family": "Luminari",
-                    "stationaryId": "6543",
-                    "type": "DOCUMENT",
-                    "parentId": "6287",
-                    "sentDate": 0
-                },
-                {
-                    "id": "123457",
-                    "userId": "1",
-                    "title": "My name",
-                    "createdDate": 1670807102,
-                    "body": "Hello, my love",
-                    "font-family": "Luminari",
-                    "stationaryId": "6543",
-                    "sentDate": 0
-                },
-                {
-                    "id": "123458",
-                    "userId": "1",
-                    "title": "My name",
-                    "createdDate": 1670806502,
-                    "body": "Hello, my love",
-                    "font-family": "Luminari",
-                    "stationaryId": "6543",
-                    "sentDate": 1670807502
-                },
-                {
-                    "id": "123459",
-                    "userId": "1",
-                    "title": "My name",
-                    "createdDate": 1670707502,
-                    "body": "Hello, my love",
-                    "font-family": "Luminari",
-                    "stationaryId": "6543",
-                    "sentDate": 0
-                }
-            ]
-        });
+        if (this.context.documentsService) {
+            this.context.documentsService.getAllDocuments().then(function(response){
+                this.setState({
+                    letters: response.data.response
+                });
+            }.bind(this), function(error){
+                console.log(error);
+            }.bind(this));
+        }
     }
 
     loadMyLetters() {
