@@ -35,7 +35,8 @@ class LetterEditorPage extends React.Component {
             fontFamilySelectOpen: false,
             stationary: pumpkinStationary,
             autoSaveTime: 1670807532,
-            isSavingDocument: false
+            isSavingDocument: false,
+            isLoadingPage: true
         }
 
         this.updateFontFamily = this.updateFontFamily.bind(this);

@@ -6,6 +6,7 @@ import LetterDisplayView from '../components/LetterDisplayView';
 import VerticalMenu from '../components/VerticalMenu';
 import CreateNewFolderIcon from '@mui/icons-material/CreateNewFolder';
 import Tooltip from '@mui/material/Tooltip';
+import CircularProgress from '@mui/material/CircularProgress';
 
 import {userContext} from './../userContext';
 
@@ -18,7 +19,8 @@ class LetterPage extends React.Component {
         super(props);
         this.state = {
             letters: [],
-            sortByProperty: CREATED_DATE
+            sortByProperty: CREATED_DATE,
+            isLoadingPage: true
         }
 
         this.loadLetters = this.loadLetters.bind(this);
@@ -42,7 +44,8 @@ class LetterPage extends React.Component {
         if (this.context.documentsService) {
             this.context.documentsService.getAllDocuments().then(function(response){
                 this.setState({
-                    letters: response.data.response
+                    letters: response.data.response,
+                    isLoadingPage: false
                 });
             }.bind(this), function(error){
                 console.log(error);
@@ -134,29 +137,41 @@ class LetterPage extends React.Component {
     }
 
     render() {
+        let webBody = (
+            <div className="view-container">
+                <div className="letter-view-header">
+                    <div>
+                        <div className="sort-by-text sort-by-header">Sort By: </div>
+                        <div id="createdDateSortBy" className="sort-by-text sort-by-option sort-selected" onClick={this.sortByCreatedDate}>Created Date</div>
+                        <div id="titleSortBy" className="sort-by-text sort-by-option" onClick={this.sortByTitle}>Title</div>
+                        <div id="sentDateSortBy" className="sort-by-text sort-by-option" onClick={this.sortBySentDate}>Sent Date</div>
+                    </div>
+                    <div className="horizontal-menu-icon-button">
+                        <div>
+                            <Tooltip title="Create New Folder">
+                                <CreateNewFolderIcon style={{ fill: '#041A2D' }} sx={{ fontSize: 30 }}/>
+                            </Tooltip>
+                        </div>
+                    </div>
+                </div>
+                <LetterDisplayView letters={this.state.letters}></LetterDisplayView>
+            </div>
+        );
+        if (this.state.isLoading) {
+            webBody = (
+                <div className="page-loading-spinner">
+                    <div className="page-loading-spinner-container">
+                        <CircularProgress size="5rem" />
+                    </div>
+                </div>
+            );
+        }
         return (
             <div className="letters-page-container">
                 <AppHeader></AppHeader>
                 <div className="letter-view-container">
                     <VerticalMenu></VerticalMenu>
-                    <div className="view-container">
-                        <div className="letter-view-header">
-                            <div>
-                                <div className="sort-by-text sort-by-header">Sort By: </div>
-                                <div id="createdDateSortBy" className="sort-by-text sort-by-option sort-selected" onClick={this.sortByCreatedDate}>Created Date</div>
-                                <div id="titleSortBy" className="sort-by-text sort-by-option" onClick={this.sortByTitle}>Title</div>
-                                <div id="sentDateSortBy" className="sort-by-text sort-by-option" onClick={this.sortBySentDate}>Sent Date</div>
-                            </div>
-                            <div className="horizontal-menu-icon-button">
-                                <div>
-                                    <Tooltip title="Create New Folder">
-                                        <CreateNewFolderIcon style={{ fill: '#041A2D' }} sx={{ fontSize: 30 }}/>
-                                    </Tooltip>
-                                </div>
-                            </div>
-                        </div>
-                        <LetterDisplayView letters={this.state.letters}></LetterDisplayView>
-                    </div>
+                    {webBody}
                 </div>
             </div>
         )

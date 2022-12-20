@@ -59,3 +59,13 @@ body {
   margin-right: auto;
   overflow-y: scroll;
 }
+
+.page-loading-spinner {
+  height: 100%;
+  width: 100%;
+  text-align: center;
+}
+
+.page-loading-spinner-container {
+  margin: 25vh
+}
