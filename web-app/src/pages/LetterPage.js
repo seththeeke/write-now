@@ -78,7 +78,7 @@ class LetterPage extends React.Component {
     sortByCreatedDate() {
         if (this.state.sortByProperty !== CREATED_DATE) {
             let letters = this.state.letters.sort(function(a, b){
-                return a.createdDate - b.createdDate;
+                return parseInt(a.createdTimestamp) - parseInt(b.createdTimestamp);
             });
             this.setSelectedSort(CREATED_DATE);
             this.setState({
@@ -110,7 +110,7 @@ class LetterPage extends React.Component {
     sortBySentDate() {
         if (this.state.sortByProperty !== SENT_DATE) {
             let letters = this.state.letters.sort(function(a, b){
-                return a.sentDate - b.sentDate;
+                return parseInt(a.sentTimestamp) - parseInt(b.sentTimestamp);
             });
             this.setSelectedSort(SENT_DATE);
             this.setState({
