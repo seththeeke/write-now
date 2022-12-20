@@ -68,12 +68,13 @@ class LetterEditorPage extends React.Component {
                         sentDate: letter.sentTimestamp,
                         authorization: letter.authorization,
                         lastModifiedTimestamp: letter.lastModifiedTimestamp,
+                        isLoadingPage: false
                     });
                 }.bind(this),
                 function(error){
                     console.log(error);
                     this.setState({
-                        isLoadingDocument: false
+                        isLoadingPage: false
                     });
                 }.bind(this));
         } else {
@@ -89,7 +90,8 @@ class LetterEditorPage extends React.Component {
                 authorization: AUTH_PRIVATE,
                 lastModifiedTimestamp: millisNow,
                 stationary: DEFAULT_STATIONARY,
-                autoSaveTime: millisNow
+                autoSaveTime: millisNow,
+                isLoadingPage: false
             });
         }
     }
@@ -227,7 +229,12 @@ class LetterEditorPage extends React.Component {
                 <AppHeader></AppHeader>
                 <div className="letter-view-container">
                     <VerticalMenu></VerticalMenu>
-                    <div className="letter-editor">
+                    <div className="page-loading-spinner" hidden={!this.state.isLoadingPage}>
+                        <div className="page-loading-spinner-container">
+                            <CircularProgress size="5rem" />
+                        </div>
+                    </div>
+                    <div className="letter-editor" hidden={this.state.isLoadingPage}>
                         <div className="text-editor-container">
                             <textarea 
                                 id="letterTextEditor" 

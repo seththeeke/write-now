@@ -24,6 +24,10 @@ class LetterListItem extends React.Component {
         this.setState({showIcons: false});
     }
 
+    openDeleteModal(){
+        console.log("Open Delete Modal");
+    }
+
     render() {
         if (this.props.letter.type === "FOLDER") {
             return (
@@ -31,29 +35,28 @@ class LetterListItem extends React.Component {
                     <div className="list-item-title folder-title">{this.props.letter.title}</div>
                 </div>);
         }
-        let truncatedBody = this.props.letter.body.substring(0, 20);
+        let truncatedBody = this.props.letter.body.substring(0, 100);
         let documentId = this.props.letter.id;
         let linkPath = "/edit/" + documentId;
         return (
-            <Link to={linkPath}>
-                <div className="letter-list-item-container document" onMouseEnter={this.showIcons} onMouseLeave={this.hideIcons}>
+            <div className="letter-list-item-container document" onMouseEnter={this.showIcons} onMouseLeave={this.hideIcons}>
+                <Link to={linkPath}>
                     <div className="list-item-title document-title">
                         {this.props.letter.title}
                         <div className="truncated-body-text">{truncatedBody}</div>
                     </div>
-                    
-                    <div className="letter-list-item-icon-container" hidden={!this.state.showIcons}>
-                        <Link to={linkPath}>
-                            <div className="list-item-icon">
-                                <EditIcon />
-                            </div>
-                        </Link>
+                </Link>
+                <div className="letter-list-item-icon-container" hidden={!this.state.showIcons}>
+                    <Link to={linkPath}>
                         <div className="list-item-icon">
-                            <DeleteIcon />
+                            <EditIcon />
                         </div>
+                    </Link>
+                    <div className="list-item-icon" onClick={this.openDeleteModal}>
+                        <DeleteIcon />
                     </div>
                 </div>
-            </Link>
+            </div>
         );
     }
 }

@@ -9,7 +9,6 @@
 }
 
 .letter-list-item-container:hover {
-    cursor: pointer;
     box-shadow: 10px 10px 18px rgb(0 0 0 / 59%);
 }
 
@@ -37,6 +36,10 @@
 .list-item-icon {
     display: inline-flex;
     padding: 5px;
+}
+
+.list-item-icon:hover {
+    cursor:pointer;
 }
 
 .truncated-body-text {
