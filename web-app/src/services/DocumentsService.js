@@ -40,6 +40,9 @@ class DocumentsService {
           documentId: [id]
         }
       }
+      // clean out cache upon delete
+      this.singleDocumentCache[id] = undefined;
+      this.documentsCache = undefined;
       return this.amplifyRequestService.requestWithAmplifyToken(this.apiName, '/documents', "DELETE", queryParams);
     }
   

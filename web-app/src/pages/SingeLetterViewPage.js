@@ -5,6 +5,8 @@ import appLogo from "../img/WriteNow-logos.jpeg";
 
 import pumpkinStationary from "../img/pumpkin-stationery.jpeg";
 
+import {userContext} from './../userContext';
+
 class SingleLetterViewPage extends React.Component {
     constructor(props) {
         super(props);
@@ -18,29 +20,37 @@ class SingleLetterViewPage extends React.Component {
     }
 
     componentDidMount() {
+
         let letterId = window.location.pathname.split("/")[2];
         this.loadLetter(letterId);
     }
 
     loadLetter(letterId) {
-        // load letter from database
-        let letter = {
-            "id": letterId,
-            "accountId": "1",
-            "receiverAccountId": "12345",
-            "title": "Christmas 2022",
-            "createdDate": 1670807502,
-            "body": "Dear Lexie, Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
-            "fontFamily": "Luminari",
-            "stationaryId": "6543",
-            "type": "DOCUMENT",
-            "sentDate": 1670807532,
-            "authorization": "PUBLIC",
-            "lastModifiedDate": 1670807532
-        }
-        this.setState({
-            letter: [letter]
-        });
+        // need a public method integration with new path to get letter without authentication
+        this.context.documentsService.getDocumentById(letterId).then(
+            function(response){
+                console.log(response);
+                let letter = {
+                    "id": letterId,
+                    "accountId": "1",
+                    "receiverAccountId": "12345",
+                    "title": "Christmas 2022",
+                    "createdDate": 1670807502,
+                    "body": "Dear Lexie, Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
+                    "fontFamily": "Luminari",
+                    "stationaryId": "6543",
+                    "type": "DOCUMENT",
+                    "sentDate": 1670807532,
+                    "authorization": "PUBLIC",
+                    "lastModifiedDate": 1670807532
+                }
+                this.setState({
+                    letter: [letter]
+                });
+            }.bind(this),
+            function(error){
+                console.log(error);
+            }.bind(this));
     }
 
     render() {
@@ -79,5 +89,5 @@ class SingleLetterViewPage extends React.Component {
         )
     }
 }
-
+SingleLetterViewPage.contextType = userContext;
 export default SingleLetterViewPage;

@@ -58,6 +58,7 @@ body {
   display: inline-block;
   margin-right: auto;
   overflow-y: scroll;
+  width: 100%;
 }
 
 .page-loading-spinner {
@@ -68,4 +69,9 @@ body {
 
 .page-loading-spinner-container {
   margin: 25vh
+}
+
+.horizontal-button {
+  display: inline-block;
+  padding: 10px;
 }

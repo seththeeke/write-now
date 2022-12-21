@@ -1,12 +1,16 @@
 import React from 'react';
 import './../styles/DeleteDocumentComponent.css';
 import './../App.css';
+import CircularProgress from '@mui/material/CircularProgress';
 
 import {userContext} from './../userContext';
 
 class DeleteDocumentComponent extends React.Component {
     constructor(props){
         super(props);
+        this.state = {
+            isLoading: false
+        }
 
         this.deleteLetter = this.deleteLetter.bind(this);
     }
@@ -17,16 +21,16 @@ class DeleteDocumentComponent extends React.Component {
         }
     }
 
-    componentDidUpdate() {
-    }
-
     deleteLetter() {
+        this.setState({isLoading: true});
         this.documentsService.deleteLetter(this.props.letterId).then(
             function(response){
-                console.log(response);
+                this.setState({isLoading: false});
+                this.props.closeComponent();
             }.bind(this),
             function(error){
                 console.log(error);
+                this.setState({isLoading: false});
             }.bind(this)
         );
     }
@@ -46,6 +50,9 @@ class DeleteDocumentComponent extends React.Component {
                     </div>
                     <div className="primary-button-container horizontal-button">
                         <button className="primary-button" onClick={this.props.closeComponent}>Cancel</button>
+                    </div>
+                    <div className="loading-spinner-container" hidden={!this.state.isLoading}>
+                        <CircularProgress />
                     </div>
                 </div>
             </div>
