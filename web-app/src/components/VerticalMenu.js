@@ -6,6 +6,7 @@ import EmailIcon from '@mui/icons-material/Email';
 import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
 import StorefrontIcon from '@mui/icons-material/Storefront';
 import ExitToAppIcon from '@mui/icons-material/ExitToApp';
+import InboxIcon from '@mui/icons-material/Inbox';
 import Tooltip from '@mui/material/Tooltip';
 
 import {userContext} from './../userContext';
@@ -34,8 +35,17 @@ class VerticalMenu extends React.Component {
                             <div className="vertical-menu-icon-menu-button">
                                 <Link to="/profile/letters">
                                     <div>
-                                        <Tooltip title="Letters">
+                                        <Tooltip title="My Letters">
                                             <EmailIcon sx={{ fontSize: 30 }}/>
+                                        </Tooltip>
+                                    </div>
+                                </Link>
+                            </div>
+                            <div className="vertical-menu-icon-menu-button">
+                                <Link to="/profile/inbox">
+                                    <div>
+                                        <Tooltip title="Letters I've Received">
+                                            <InboxIcon sx={{ fontSize: 30 }}/>
                                         </Tooltip>
                                     </div>
                                 </Link>

@@ -146,7 +146,7 @@ class LetterPage extends React.Component {
                         <div id="titleSortBy" className="sort-by-text sort-by-option" onClick={this.sortByTitle}>Title</div>
                         <div id="sentDateSortBy" className="sort-by-text sort-by-option" onClick={this.sortBySentDate}>Sent Date</div>
                     </div>
-                    <div className="horizontal-menu-icon-button">
+                    <div className="horizontal-menu-icon-button flex-align-right">
                         <div>
                             <Tooltip title="Create New Folder">
                                 <CreateNewFolderIcon style={{ fill: '#041A2D' }} sx={{ fontSize: 30 }}/>

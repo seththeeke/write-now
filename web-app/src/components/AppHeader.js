@@ -5,6 +5,7 @@ import appLogo from "../img/WriteNow-logos.jpeg";
 import { Navigate, Link } from "react-router-dom";
 import NoteAddIcon from '@mui/icons-material/NoteAdd';
 import Tooltip from '@mui/material/Tooltip';
+import LockOpenIcon from '@mui/icons-material/LockOpen';
 
 import {userContext} from './../userContext';
 
@@ -32,6 +33,13 @@ class AppHeader extends React.Component {
                         <div className="app-header">
                             <div className="app-logo-container">
                                 <img src={appLogo} className="app-logo" alt="app-logo"></img>
+                            </div>
+                            <div className="horizontal-menu-icon-button flex-align-right">
+                                <div>
+                                    <Tooltip title="Unlock a Letter">
+                                        <LockOpenIcon sx={{ fontSize: 30 }}/>
+                                    </Tooltip>
+                                </div>
                             </div>
                             <div className="horizontal-menu-icon-button">
                                 <Link to="/edit">

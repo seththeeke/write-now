@@ -72,16 +72,36 @@ class LetterListItem extends React.Component {
         });
     }
 
-    render() {
-        if (this.props.letter.type === "FOLDER") {
-            return (
-                <div className="letter-list-item-container folder">
-                    <div className="list-item-title folder-title">{this.props.letter.title}</div>
-                </div>);
-        }
-        let truncatedBody = this.props.letter.body.substring(0, 100);
-        let documentId = this.props.letter.id;
-        let linkPath = "/edit/" + documentId;
+    getButtonContainerContent(linkPath) {
+        return (
+            <div className="letter-list-item-icon-container" hidden={!this.state.showIcons}>
+                <div className="list-item-icon" onClick={this.openShareModal}>
+                    <Tooltip title="Share">
+                        <SendIcon />
+                    </Tooltip>
+                </div>
+                <Link to={linkPath}>
+                    <div className="list-item-icon">
+                        <Tooltip title="Edit">
+                            <EditIcon />
+                        </Tooltip>
+                    </div>
+                </Link>
+                <div className="list-item-icon" onClick={this.openMoveModal}>
+                    <Tooltip title="Move">
+                        <DriveFileMoveIcon />
+                    </Tooltip>
+                </div>
+                <div className="list-item-icon" onClick={this.openDeleteModal}>
+                    <Tooltip title="Delete">
+                        <DeleteIcon />
+                    </Tooltip>
+                </div>
+            </div>
+        );
+    }
+
+    getModalContent() {
         let modalContent = (
             <div>
                 <ShareDocumentComponent></ShareDocumentComponent>
@@ -101,38 +121,40 @@ class LetterListItem extends React.Component {
                 </div>
             );
         }
+        return modalContent;
+    }
+
+    render() {
+        if (this.props.letter.type === "FOLDER") {
+            return (
+                <div className="letter-list-item-container folder">
+                    <div className="list-item-title folder-title">{this.props.letter.title}</div>
+                </div>);
+        }
+        let truncatedBody = this.props.letter.body.substring(0, 100);
+        let letterId = this.props.letter.id;
+        let linkPathToEdit = "/edit/" + letterId;
+        let buttonContainerContent = [];
+        if (!this.props.isReadOnly) {
+            buttonContainerContent = this.getButtonContainerContent(linkPathToEdit);
+        }
+        let modalContent = [];
+        if (!this.props.isReadOnly) {
+            modalContent = this.getModalContent();
+        }
+        let letterClickLinkPath = "/letters/" + letterId;
+        if (!this.props.isReadOnly) {
+            letterClickLinkPath = linkPathToEdit;
+        }
         return (
             <div className="letter-list-item-container document" onMouseEnter={this.showIcons} onMouseLeave={this.hideIcons}>
-                <Link to={linkPath}>
+                <Link to={letterClickLinkPath}>
                     <div className="list-item-title document-title">
                         {this.props.letter.title}
                         <div className="truncated-body-text">{truncatedBody}</div>
                     </div>
                 </Link>
-                <div className="letter-list-item-icon-container" hidden={!this.state.showIcons}>
-                    <div className="list-item-icon" onClick={this.openShareModal}>
-                        <Tooltip title="Share">
-                            <SendIcon />
-                        </Tooltip>
-                    </div>
-                    <Link to={linkPath}>
-                        <div className="list-item-icon">
-                            <Tooltip title="Edit">
-                                <EditIcon />
-                            </Tooltip>
-                        </div>
-                    </Link>
-                    <div className="list-item-icon" onClick={this.openMoveModal}>
-                        <Tooltip title="Move">
-                            <DriveFileMoveIcon />
-                        </Tooltip>
-                    </div>
-                    <div className="list-item-icon" onClick={this.openDeleteModal}>
-                        <Tooltip title="Delete">
-                            <DeleteIcon />
-                        </Tooltip>
-                    </div>
-                </div>
+                {buttonContainerContent}
                 <Modal
                     aria-labelledby="transition-modal-title"
                     aria-describedby="transition-modal-description"

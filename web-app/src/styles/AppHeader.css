@@ -32,8 +32,11 @@
 }
 
 .horizontal-menu-icon-button {
-    margin-left: auto;
     padding: 10px;
     color: white;
     cursor: pointer;
+}
+
+.flex-align-right {
+    margin-left: auto;
 }

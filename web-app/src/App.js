@@ -11,6 +11,7 @@ import RemindersPage from './pages/RemindersPage';
 import StorePage from './pages/StorePage';
 import SingeLetterViewPage from './pages/SingeLetterViewPage';
 import LetterEditorPage from './pages/LetterEditorPage';
+import InboxPage from './pages/InboxPage';
 import { Link } from "react-router-dom";
 import DocumentsService from './services/DocumentsService';
 import AmplifyRequestService from './services/AmplifyRequestService.js';
@@ -113,6 +114,7 @@ class App extends React.Component {
               <Route path="/" element={<PublicHomePage />} />
               <Route path="/profile" element={<LetterPage />}></Route>
               <Route path="/profile/letters" element={<LetterPage />} />
+              <Route path="/profile/inbox" element={<InboxPage />} />
               <Route path="/profile/reminders" element={<RemindersPage />} />
               <Route path="/profile/store" element={<StorePage />} />
               <Route path="/letters/*" element={<SingeLetterViewPage />} />
