@@ -22,3 +22,14 @@ exports.saveDocumentHandler = (event, context, callback) => {
         callback(null, syncResponseUtil.respond(response, 200));
     });
 };
+
+exports.deleteDocumentHandler = (event, context, callback) => {
+    let decodedToken = syncResponseUtil.decodeJwt(event.headers.Authorization);
+    if (event.queryStringParameters && event.queryStringParameters.documentId){
+        documentsService.deleteDocument(decodedToken, event.queryStringParameters.documentId, function(response) {
+            callback(null, syncResponseUtil.respond(response, 200));
+        });
+    } else {
+        callback(null, syncResponseUtil.respond("No document id provided", 500));
+    }
+};

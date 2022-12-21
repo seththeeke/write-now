@@ -287,7 +287,7 @@ class LetterEditorPage extends React.Component {
                             <div className="loading-spinner-container" hidden={!this.state.isSavingDocument}>
                                 <CircularProgress />
                             </div>
-                            <div className="auto-save-message">Autosaved at {dateString}</div>
+                            <div className="auto-save-message">Last Saved at {dateString}</div>
                         </div>
                     </div>
                 </div>

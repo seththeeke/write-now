@@ -1,6 +1,18 @@
 var documentsDao = require('./../dao/documents-dao');
 
 module.exports = {
+    
+    deleteDocument: function(token, documentId, completedCallback) {
+        // need to load document and check if accountId on the token matches the accountId on the existing document
+        documentsDao.deleteDocumentById(
+            token.accountId,
+            documentId,
+            function(response){
+                completedCallback(response);
+            }
+        );
+    },
+    
     saveDocument: function(token, document, completedCallback) {
         console.log("Saving document with id: " + document.id);
         if (document.id) {

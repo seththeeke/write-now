@@ -71,7 +71,7 @@
     border-bottom:1px solid #0D67B4;	
 }
 
-.login-button {
+.primary-button {
     background-color: #0D67B4;
 	outline: none;
     border: 0;
@@ -98,7 +98,7 @@
     color: #e74c3c;
 }
 
-.login-button-wrapper {
+.primary-button-wrapper {
     padding: 10px 0;
 }
 
@@ -149,4 +149,9 @@ a {
     color: green;
     background-color: lightgreen;
     border-color: green;
+}
+
+.horizontal-button {
+    display: inline-block;
+    padding: 10px;
 }

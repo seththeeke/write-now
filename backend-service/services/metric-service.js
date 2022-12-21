@@ -5,6 +5,7 @@ module.exports = {
     NEW_USER_SIGNUP: "NEW_USER_SIGNUP",
     ACCOUNT_CREATION_FAILURE: "ACCOUNT_CREATION_FAILURE",
     DOCUMENT_SAVE_FAILURE: "DOCUMENT_SAVE_FAILURE",
+    DOCUMENT_DELETE_FAILURE: "DOCUMENT_DELETE_FAILURE",
 
     createMetric: function(metricCode, metricBody){
         if (metricBody) {

@@ -430,20 +430,20 @@ class HomePageHeader extends React.Component {
                                                 <input className="login-input" id="passwordInputSecondary" type="password" placeholder="Confirm New Password" onKeyUp={this.validatePasswords} onKeyPress={this.checkForEnter.bind(this)}></input>
                                             </div>
                                             {/* Buttons */}
-                                            <div className="login-button-wrapper" hidden={!(this.state.signinModalView === SIGN_IN)}>
-                                                <button id="loginButton" className="login-button" onClick={loginUser}>Sign In</button>
+                                            <div className="primary-button-wrapper" hidden={!(this.state.signinModalView === SIGN_IN)}>
+                                                <button id="loginButton" className="primary-button" onClick={loginUser}>Sign In</button>
                                             </div>
-                                            <div className="login-button-wrapper" hidden={([SIGN_IN, CREATE_ACCOUNT, RESET_PASSWORD, CODE_VERIFICATION_FLOW].includes(this.state.signinModalView))}>
-                                                <button id="sendVerificationCodeButton" className="login-button" onClick={this.sendVerificationCode}>Send Verification Code</button>
+                                            <div className="primary-button-wrapper" hidden={([SIGN_IN, CREATE_ACCOUNT, RESET_PASSWORD, CODE_VERIFICATION_FLOW].includes(this.state.signinModalView))}>
+                                                <button id="sendVerificationCodeButton" className="primary-button" onClick={this.sendVerificationCode}>Send Verification Code</button>
                                             </div>
-                                            <div className="login-button-wrapper" hidden={([SIGN_IN, CREATE_ACCOUNT, FORGOT_PASSWORD, CODE_VERIFICATION_FLOW].includes(this.state.signinModalView))}>
-                                                <button id="saveNewPasswordButton" className="login-button" onClick={this.saveForgotPassword}>Save New Password</button>
+                                            <div className="primary-button-wrapper" hidden={([SIGN_IN, CREATE_ACCOUNT, FORGOT_PASSWORD, CODE_VERIFICATION_FLOW].includes(this.state.signinModalView))}>
+                                                <button id="saveNewPasswordButton" className="primary-button" onClick={this.saveForgotPassword}>Save New Password</button>
                                             </div>
-                                            <div className="login-button-wrapper" hidden={!(this.state.signinModalView === CREATE_ACCOUNT)}>
-                                                <button id="createAccountButton" className="login-button" onClick={this.signup}>Sign Up</button>
+                                            <div className="primary-button-wrapper" hidden={!(this.state.signinModalView === CREATE_ACCOUNT)}>
+                                                <button id="createAccountButton" className="primary-button" onClick={this.signup}>Sign Up</button>
                                             </div>
-                                            <div className="login-button-wrapper" hidden={([SIGN_IN, CREATE_ACCOUNT, FORGOT_PASSWORD, RESET_PASSWORD].includes(this.state.signinModalView))}>
-                                                <button id="verifyAccountButton" className="login-button" onClick={this.verifySignup}>Verify Account</button>
+                                            <div className="primary-button-wrapper" hidden={([SIGN_IN, CREATE_ACCOUNT, FORGOT_PASSWORD, RESET_PASSWORD].includes(this.state.signinModalView))}>
+                                                <button id="verifyAccountButton" className="primary-button" onClick={this.verifySignup}>Verify Account</button>
                                             </div>
                                             <div className="loading-spinner-container" hidden={!(this.state.isSigninLoading || isSigninLoading)}>
                                                 <CircularProgress />

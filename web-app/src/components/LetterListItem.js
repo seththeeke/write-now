@@ -4,16 +4,34 @@ import './../App.css';
 import { Link } from "react-router-dom";
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
+import SendIcon from '@mui/icons-material/Send';
+import DriveFileMoveIcon from '@mui/icons-material/DriveFileMove';
+import Modal from '@material-ui/core/Modal';
+import Backdrop from '@material-ui/core/Backdrop';
+import Fade from '@material-ui/core/Fade';
+import Tooltip from '@mui/material/Tooltip';
+import MoveDocumentComponent from './MoveDocumentComponent';
+import ShareDocumentComponent from './ShareDocumentComponent';
+import DeleteDocumentComponent from './DeleteDocumentComponent';
+
+var DELETE = "DELETE";
+var MOVE = "MOVE";
+var SHARE = "SHARE";
 
 class LetterListItem extends React.Component {
     constructor(props) {
         super(props);
         this.state = {
-            showIcons: false
+            showIcons: false,
+            modalOpen: false
         }
 
         this.showIcons = this.showIcons.bind(this);
         this.hideIcons = this.hideIcons.bind(this);
+        this.openDeleteModal = this.openDeleteModal.bind(this);
+        this.openShareModal = this.openShareModal.bind(this);
+        this.openMoveModal = this.openMoveModal.bind(this);
+        this.closeModal = this.closeModal.bind(this);
     }
 
     showIcons(){
@@ -26,6 +44,32 @@ class LetterListItem extends React.Component {
 
     openDeleteModal(){
         console.log("Open Delete Modal");
+        this.setState({
+            modalOpen: true,
+            modalView: DELETE
+        });
+    }
+
+    openShareModal() {
+        console.log("Open share letter modal");
+        this.setState({
+            modalOpen: true,
+            modalView: SHARE
+        });
+    }
+
+    openMoveModal() {
+        console.log("Open move modal");
+        this.setState({
+            modalOpen: true,
+            modalView: MOVE
+        });
+    }
+
+    closeModal() {
+        this.setState({
+            modalOpen: false
+        });
     }
 
     render() {
@@ -38,6 +82,25 @@ class LetterListItem extends React.Component {
         let truncatedBody = this.props.letter.body.substring(0, 100);
         let documentId = this.props.letter.id;
         let linkPath = "/edit/" + documentId;
+        let modalContent = (
+            <div>
+                <ShareDocumentComponent></ShareDocumentComponent>
+            </div>
+        );
+        if (this.state.modalView === DELETE) {
+            modalContent = (
+                <div>
+                    <DeleteDocumentComponent title={this.props.letter.title} letterId={this.props.letter.id} closeComponent={this.closeModal}></DeleteDocumentComponent>
+                </div>
+            );
+        }
+        if (this.state.modalView === MOVE) {
+            modalContent = (
+                <div>
+                    <MoveDocumentComponent></MoveDocumentComponent>
+                </div>
+            );
+        }
         return (
             <div className="letter-list-item-container document" onMouseEnter={this.showIcons} onMouseLeave={this.hideIcons}>
                 <Link to={linkPath}>
@@ -47,15 +110,46 @@ class LetterListItem extends React.Component {
                     </div>
                 </Link>
                 <div className="letter-list-item-icon-container" hidden={!this.state.showIcons}>
+                    <div className="list-item-icon" onClick={this.openShareModal}>
+                        <Tooltip title="Share">
+                            <SendIcon />
+                        </Tooltip>
+                    </div>
                     <Link to={linkPath}>
                         <div className="list-item-icon">
-                            <EditIcon />
+                            <Tooltip title="Edit">
+                                <EditIcon />
+                            </Tooltip>
                         </div>
                     </Link>
+                    <div className="list-item-icon" onClick={this.openMoveModal}>
+                        <Tooltip title="Move">
+                            <DriveFileMoveIcon />
+                        </Tooltip>
+                    </div>
                     <div className="list-item-icon" onClick={this.openDeleteModal}>
-                        <DeleteIcon />
+                        <Tooltip title="Delete">
+                            <DeleteIcon />
+                        </Tooltip>
                     </div>
                 </div>
+                <Modal
+                    aria-labelledby="transition-modal-title"
+                    aria-describedby="transition-modal-description"
+                    open={this.state.modalOpen}
+                    onClose={this.closeModal}
+                    closeAfterTransition
+                    BackdropComponent={Backdrop}
+                    BackdropProps={{
+                        timeout: 500,
+                    }}
+                >
+                    <Fade in={this.state.modalOpen}>
+                        <div className="login-modal-wrapper">
+                            {modalContent}
+                        </div>
+                    </Fade>
+                </Modal>
             </div>
         );
     }

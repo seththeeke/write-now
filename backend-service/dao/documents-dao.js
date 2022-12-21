@@ -92,6 +92,7 @@ module.exports = {
                 ':id': { S: id }
             }
         }
+        // should be able to change this query to just query on id + accountId rather than doing a manual check
         ddb.query(getDocumentsParams, function(err, data){
             if (err) {
                 console.log("Failed to find document", err);
@@ -108,5 +109,23 @@ module.exports = {
                 }
             }
         }); 
+    },
+
+    deleteDocumentById: function(accountId, documentId, completedCallback) {
+        let deleteParams = {
+            Key: {
+                "id": {
+                    S: documentId
+                }
+            },
+            TableName: process.env.DOCUMENT_TABLE_NAME
+        };
+        ddb.deleteItem(deleteParams, function(err, data){
+            if (err) {
+                metricService.createMetric(metricService.DOCUMENT_DELETE_FAILURE, {accountId, documentId});
+                console.log("Failed to delete document", err, JSON.stringify(deleteParams));
+            }
+            completedCallback(data);
+        });
     }
 }

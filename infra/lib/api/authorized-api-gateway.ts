@@ -3,6 +3,7 @@ import * as apigateway from '@aws-cdk/aws-apigateway';
 import * as ddb from '@aws-cdk/aws-dynamodb';
 import { GetDocumentsLambda } from './lambda/get-documents-lambda';
 import { SaveDocumentLambda } from './lambda/save-document-lambda';
+import { DeleteDocumentLambda } from './lambda/delete-document-lambda';
 
 export interface AuthorizedApiGatewayProps {
     userPoolArn: string;
@@ -50,6 +51,17 @@ export class AuthorizedApiGateway extends cdk.Construct {
         });
         const saveDocumentLambdaIntegration = new apigateway.LambdaIntegration(saveDocumentLambda);
         documentsResource.addMethod('POST', saveDocumentLambdaIntegration, {
+            authorizationType: apigateway.AuthorizationType.COGNITO,
+            authorizer: {
+                authorizerId: cognitoAuthorizer.ref
+            }
+        });
+
+        const deleteDocumentLambda = new DeleteDocumentLambda(this, "DeleteDocumentLambda", {
+            documentTable: props.documentTable
+        });
+        const deleteDocumentLambdaIntegration = new apigateway.LambdaIntegration(deleteDocumentLambda);
+        documentsResource.addMethod('DELETE', deleteDocumentLambdaIntegration, {
             authorizationType: apigateway.AuthorizationType.COGNITO,
             authorizer: {
                 authorizerId: cognitoAuthorizer.ref

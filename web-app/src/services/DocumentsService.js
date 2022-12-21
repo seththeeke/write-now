@@ -33,6 +33,15 @@ class DocumentsService {
       this.singleDocumentCache[id] = this.amplifyRequestService.requestWithAmplifyToken(this.apiName, '/documents', "GET", queryParams);
       return this.singleDocumentCache[id];
     }
+
+    deleteLetter(id) {
+      let queryParams = {
+        queryStringParameters: {
+          documentId: [id]
+        }
+      }
+      return this.amplifyRequestService.requestWithAmplifyToken(this.apiName, '/documents', "DELETE", queryParams);
+    }
   
   }
   
