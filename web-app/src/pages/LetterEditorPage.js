@@ -217,13 +217,9 @@ class LetterEditorPage extends React.Component {
         let fontOptions = this.generateFontOptions();
         let stationaryOptions = this.generateStationaryOptions();
         let autoSaveDate = new Date(this.state.lastModifiedTimestamp);
-        var dateString =
-            ("0" + autoSaveDate.getUTCHours()).slice(-2) + ":" +
-            ("0" + autoSaveDate.getUTCMinutes()).slice(-2) + ":" +
-            ("0" + autoSaveDate.getUTCSeconds()).slice(-2) + " " +
-            ("0" + (autoSaveDate.getUTCMonth()+1)).slice(-2) + "/" +
-            ("0" + autoSaveDate.getUTCDate()).slice(-2) + "/" +
-            autoSaveDate.getUTCFullYear();
+        let time = autoSaveDate.toLocaleTimeString('en-US');
+        let date = autoSaveDate.toLocaleDateString('en-US');
+        let dateString = time + " " + date;
         return (
             <div>
                 <AppHeader></AppHeader>
