@@ -104,7 +104,7 @@ class LetterListItem extends React.Component {
     getModalContent() {
         let modalContent = (
             <div>
-                <ShareDocumentComponent></ShareDocumentComponent>
+                <ShareDocumentComponent letterId={this.props.letter.id} letterAuthorization={this.props.letter.authorization}></ShareDocumentComponent>
             </div>
         );
         if (this.state.modalView === DELETE) {

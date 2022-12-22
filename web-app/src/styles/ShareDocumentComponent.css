@@ -1,0 +1,75 @@
+.modal-component-body {
+    padding: 10px;
+}
+
+.share-option {
+    border: 1px solid black;
+    padding: 10px;
+    margin: 10px;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+}
+
+.share-option:hover {
+    box-shadow: 4px 4px 7px rgb(0 0 0 / 59%);
+    cursor: pointer;
+}
+
+.share-option-title {
+    font-weight: bold;
+}
+
+.share-option-body {
+
+}
+
+.share-option-icon {
+    padding: 5px;
+    margin: 5px;
+}
+
+.share-option-description-container {
+}
+
+.share-via-url-confirmation {
+    padding: 10px;
+    text-align: center;
+}
+
+.share-letter-via-url-disclaimer {
+    text-align: left;
+}
+
+.share-url-input-container {
+    margin: 10px;
+}
+
+.share-url-input {
+    border-radius: 5px 0 0 5px;
+    border-left: 1px solid black;
+    border-bottom: 1px solid black;
+    border-top: 1px solid black;
+    border-right: none;
+    width: 60%;
+    outline: none;
+}
+
+.share-url-copy-button {
+    border-radius: 0 5px 5px 0;
+    border: 1px solid black;
+    cursor: pointer;
+}
+
+.auth-switch-label {
+    display: inline-flex;
+}
+
+.share-letter-via-url-disclaimer {
+    text-align: center;
+}
+
+.disclaimer-text {
+    font-style: italic;
+    text-align: left;
+}

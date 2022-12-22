@@ -1,12 +1,33 @@
 import React from 'react';
 import './../styles/ShareDocumentComponent.css';
 import './../App.css';
+import LinkIcon from '@mui/icons-material/Link';
+import QrCodeIcon from '@mui/icons-material/QrCode';
+import KeyIcon from '@mui/icons-material/Key';
+import Switch from '@mui/material/Switch';
 
 import {userContext} from './../userContext';
+
+var URL_VIEW = "URL_VIEW";
+var QR_CODE_VIEW = "QR_CODE_VIEW";
+var KEY_VIEW = "KEY_VIEW";
+var PUBLIC_AUTH = "PUBLIC";
+var PRIVATE_AUTH = "PRIVATE";
 
 class ShareDocumentComponent extends React.Component {
     constructor(props){
         super(props);
+        this.state = {
+            shareView: "NONE",
+            letterAuthorization: this.props.letterAuthorization,
+            showShareUrl: false
+        }
+
+        this.shareViaURL = this.shareViaURL.bind(this);
+        this.copyShareURL = this.copyShareURL.bind(this);
+        this.toggleLetterAuthorization = this.toggleLetterAuthorization.bind(this);
+        this.generateShareUrl = this.generateShareUrl.bind(this);
+        this.allowGenerateUrl = this.allowGenerateUrl.bind(this);
     }
 
     componentDidMount() {
@@ -15,17 +36,111 @@ class ShareDocumentComponent extends React.Component {
     componentDidUpdate() {
     }
 
+    shareViaURL() {
+        this.setState({
+            shareView: URL_VIEW
+        });
+    }
+
+    copyShareURL() {
+        let url = document.getElementById("shareUrlInput");
+        url.select();
+        url.setSelectionRange(0, 99999); // For mobile devices
+        navigator.clipboard.writeText(url.value);
+    }
+
+    toggleLetterAuthorization() {
+        this.setState({
+            letterAuthorization: this.state.letterAuthorization === PRIVATE_AUTH ? PUBLIC_AUTH : PRIVATE_AUTH
+        });
+    }
+
+    generateShareUrl() {
+        // need to update letter authorization prior to url sharing based on selected values
+        let url = document.getElementById("shareUrlInput");
+        url.value = window.location.origin + "/letters/" + this.props.letterId;
+        this.setState({
+            showShareUrl: true
+        });
+    }
+
+    allowGenerateUrl() {
+        if (this.state.letterAuthorization === PUBLIC_AUTH) {
+            return true;
+        } else {
+            let receiverEmailAddress = document.getElementById("receiverEmailAddress");
+            return receiverEmailAddress && receiverEmailAddress.value && receiverEmailAddress.value.length > 0;
+        }
+    }
+
     render() {
         return (
-            <userContext.Consumer>
-                {({user, logoutUser, loginUser}) => {
-                    return (
-                        <div className="share-document-component">
-                            Hello Share Document Component
+            <div className="share-document-component">
+                <div className="modal-component-title">
+                    Share Letter
+                </div>
+                <div className="modal-component-body">
+                    Select how you would like to share your letter!
+                </div>
+                <div className="share-option" onClick={this.shareViaURL}>
+                    <div className="share-option-icon">
+                        <LinkIcon sx={{ fontSize: 30 }}/>
+                    </div>
+                    <div className="share-option-description-container">
+                        <div className="share-option-title">
+                            Share via URL
                         </div>
-                    );
-                }}
-            </userContext.Consumer>
+                        <div className="share-option-body">
+                            Copy a URL and share when you are ready
+                        </div>
+                    </div>
+                </div>
+                <div className="share-via-url-confirmation" hidden={!(this.state.shareView === URL_VIEW)}>
+                    <div className="share-letter-via-url-disclaimer">
+                        <div className="auth-switch-label">Enable Public Access</div>
+                        <Switch checked={this.state.letterAuthorization === PUBLIC_AUTH} onClick={this.toggleLetterAuthorization}></Switch>
+                        <div className="disclaimer-text">By enabling public access, your receiver will not have to login to view your letter. <b>Disclaimer</b>: This also means anyone who has your URL will be able to read your letter.</div>
+                        <div className="share-to-user-container" hidden={this.state.letterAuthorization === PUBLIC_AUTH}>
+                            <div className="input-container">
+                                <input id="receiverEmailAddress" className="login-input" placeholder="Receiver Email Address"></input>
+                            </div>
+                        </div>
+                        <div className="primary-button-wrapper">
+                            <button className="primary-button" onClick={this.generateShareUrl} disabled={!this.allowGenerateUrl}>Generate URL</button>
+                        </div>
+                    </div>
+                    <div className="share-url-input-container" hidden={!this.state.showShareUrl}>
+                        <input id="shareUrlInput" type="text" readOnly className="share-url-input"></input>
+                        <button onClick={this.copyShareURL} className="share-url-copy-button">Copy URL</button>                  
+                    </div>
+                </div>
+                <div className="share-option">
+                    <div className="share-option-icon">
+                        <QrCodeIcon sx={{ fontSize: 30 }}/>
+                    </div>
+                    <div className="share-option-description-container">
+                        <div className="share-option-title">
+                            Share via QR Code
+                        </div>
+                        <div className="share-option-body">
+                            Download a QR code that you can share when you are ready
+                        </div>
+                    </div>
+                </div>
+                <div className="share-option">
+                    <div className="share-option-icon">
+                        <KeyIcon sx={{ fontSize: 30 }}/>
+                    </div>
+                    <div className="share-option-description-container">
+                        <div className="share-option-title">
+                            Share via Secret Key
+                        </div>
+                        <div className="share-option-body">
+                            Set or randomly generate a 6 character code you share with your receiver whenever you are ready
+                        </div>
+                    </div>
+                </div>
+            </div>
         );
     }
 }
