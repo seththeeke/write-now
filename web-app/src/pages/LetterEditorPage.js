@@ -18,6 +18,7 @@ var AUTH_PUBLIC = "PUBLIC";
 var DEFAULT_STATIONARY = pumpkinStationary;
 var DEFAULT_FONT_FAMILY = "Luminari";
 var DEFAULT_TITLE = "Untitled";
+var _20_SECONDS = 20000;
 
 class LetterEditorPage extends React.Component {
     constructor(props) {
@@ -167,9 +168,9 @@ class LetterEditorPage extends React.Component {
             this.setState({
                 body: newText
             });
-            if ((new Date() - this.state.lastModifiedTimestamp) > 10000) {
-                console.log("Should autosave");
-                // this.save();
+            if ((new Date().getTime() - this.state.lastModifiedTimestamp) > _20_SECONDS) {
+                // autosaving
+                this.save();
             }
         }
     }
