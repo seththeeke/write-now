@@ -9,12 +9,13 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import LetterPage from './pages/LetterPage';
 import RemindersPage from './pages/RemindersPage';
 import StorePage from './pages/StorePage';
-import SingeLetterViewPage from './pages/SingeLetterViewPage';
+import PublicSingeLetterViewPage from './pages/PublicSingleLetterViewPage';
 import LetterEditorPage from './pages/LetterEditorPage';
 import InboxPage from './pages/InboxPage';
 import { Link } from "react-router-dom";
 import DocumentsService from './services/DocumentsService';
 import AmplifyRequestService from './services/AmplifyRequestService.js';
+import PublicDocumentsService from './services/PublicDocumentsService';
 
 Amplify.configure(awsconfig);
 
@@ -29,8 +30,10 @@ class App extends React.Component {
     this.login = this.login.bind(this);
     this.setUpServices = this.setUpServices.bind(this);
 
-    this.backendServiceName = "WriteNowBackend";
+    this.secureBackendServiceName = "SecureBackend";
+    this.publicBackendServiceName = "PublicBackend";
     this.amplifyRequestService = new AmplifyRequestService();
+    this.publicDocumentsService = new PublicDocumentsService(this.amplifyRequestService, this.publicBackendServiceName);
   }
 
   componentDidMount() {
@@ -92,7 +95,7 @@ class App extends React.Component {
 
   setUpServices(idToken){
     this.amplifyRequestService.setIdToken(idToken);
-    this.documentsService = new DocumentsService(this.amplifyRequestService, this.backendServiceName);
+    this.documentsService = new DocumentsService(this.amplifyRequestService, this.secureBackendServiceName);
   }
 
   render() {
@@ -117,7 +120,8 @@ class App extends React.Component {
               <Route path="/profile/inbox" element={<InboxPage />} />
               <Route path="/profile/reminders" element={<RemindersPage />} />
               <Route path="/profile/store" element={<StorePage />} />
-              <Route path="/letters/*" element={<SingeLetterViewPage />} />
+              {/* <Route path="/letters/*" element={<PrivateSingeLetterViewPage />} /> */}
+              <Route path="/share/*" element={<PublicSingeLetterViewPage publicDocumentsService={this.publicDocumentsService}></PublicSingeLetterViewPage>} />
               <Route path="/edit/*" element={<LetterEditorPage />} />
               {/* <Route path="*" element={<NoPage />} /> */}
             </Routes>

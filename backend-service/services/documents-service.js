@@ -1,4 +1,5 @@
 var documentsDao = require('./../dao/documents-dao');
+var constants = require('./../util/constants');
 
 module.exports = {
     
@@ -53,7 +54,23 @@ module.exports = {
     },
 
     getDocumentById: function(token, documentId, completedCallback) {
-        documentsDao.getDocumentById(token.accountId, documentId, function(response) {
+        documentsDao.getDocumentById(documentId, function(response) {
+            if (response[0].accountId !== token.accountId) {
+                completedCallback("Document Not Found");
+            }
+            completedCallback({
+                response
+            });
+        });
+    },
+
+    getLetterById: function(documentId, completedCallback) {
+        documentsDao.getDocumentById(documentId, function(response) {
+            console.log(response);
+            if (response[0].authorization !== constants.AUTH_PUBLIC) {
+                // create a metric for trying to access a private letter through public api 
+                completedCallback("Document Not Found");
+            }
             completedCallback({
                 response
             });

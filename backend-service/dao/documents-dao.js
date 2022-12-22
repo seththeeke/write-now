@@ -84,7 +84,7 @@ module.exports = {
         });
     },
 
-    getDocumentById: function(accountId, id, completedCallback) {
+    getDocumentById: function(id, completedCallback) {
         let getDocumentsParams = {
             TableName: process.env.DOCUMENT_TABLE_NAME,
             KeyConditionExpression: 'id = :id',
@@ -92,21 +92,14 @@ module.exports = {
                 ':id': { S: id }
             }
         }
-        // should be able to change this query to just query on id + accountId rather than doing a manual check
         ddb.query(getDocumentsParams, function(err, data){
             if (err) {
                 console.log("Failed to find document", err);
-                // log metric unable to find documents
+                // log metric unable to find documents TODO: https://github.com/seththeeke/write-now/issues/47
                 completedCallback({});
             } else {
                 const convertedObjects = data.Items.map((item) => AWS.DynamoDB.Converter.unmarshall(item));
-                if (convertedObjects[0].accountId === accountId) {
-                    completedCallback(convertedObjects);
-                } else {
-                    // Metric for someone fishing for documents
-                    console.log("Document requested does not belong to user");
-                    completedCallback({});
-                }
+                completedCallback(convertedObjects);
             }
         }); 
     },

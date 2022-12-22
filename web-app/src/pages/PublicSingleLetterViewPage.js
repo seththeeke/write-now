@@ -5,9 +5,7 @@ import appLogo from "../img/WriteNow-logos.jpeg";
 
 import pumpkinStationary from "../img/pumpkin-stationery.jpeg";
 
-import {userContext} from './../userContext';
-
-class SingleLetterViewPage extends React.Component {
+class PublicSingleLetterViewPage extends React.Component {
     constructor(props) {
         super(props);
         this.state = {
@@ -20,32 +18,17 @@ class SingleLetterViewPage extends React.Component {
     }
 
     componentDidMount() {
-
         let letterId = window.location.pathname.split("/")[2];
         this.loadLetter(letterId);
     }
 
     loadLetter(letterId) {
         // need a public method integration with new path to get letter without authentication
-        this.context.documentsService.getDocumentById(letterId).then(
+        this.props.publicDocumentsService.getLetterById(letterId).then(
             function(response){
-                console.log(response);
-                let letter = {
-                    "id": letterId,
-                    "accountId": "1",
-                    "receiverAccountId": "12345",
-                    "title": "Christmas 2022",
-                    "createdDate": 1670807502,
-                    "body": "Dear Lexie, Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
-                    "fontFamily": "Luminari",
-                    "stationaryId": "6543",
-                    "type": "DOCUMENT",
-                    "sentDate": 1670807532,
-                    "authorization": "PUBLIC",
-                    "lastModifiedDate": 1670807532
-                }
+                console.log(response.data.response[0]);
                 this.setState({
-                    letter: [letter]
+                    letter: [response.data.response[0]]
                 });
             }.bind(this),
             function(error){
@@ -55,6 +38,7 @@ class SingleLetterViewPage extends React.Component {
 
     render() {
         let letter = this.state.letter.length > 0 ? this.state.letter[0] : undefined;
+        console.log(this.state);
         if (!letter) {
             // handle someone trying to access a letter that does not exist
             // also need to handle trying to access a letter that they are not authorized to view publicly
@@ -89,5 +73,4 @@ class SingleLetterViewPage extends React.Component {
         )
     }
 }
-SingleLetterViewPage.contextType = userContext;
-export default SingleLetterViewPage;
+export default PublicSingleLetterViewPage;

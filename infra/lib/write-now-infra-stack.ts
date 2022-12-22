@@ -4,6 +4,7 @@ import { PreTokenGenerationLambda } from './authentication/pre-token-generation-
 import { PostConfirmationLambda } from './authentication/post-confirmation-handler-lambda';
 import { Storage } from './storage/storage';
 import { AuthorizedApiGateway } from './api/authorized-api-gateway';
+import { PublicApiGateway } from './api/public-api-gateway';
 
 export class WriteNowInfraStack extends cdk.Stack {
   constructor(scope: cdk.Construct, id: string, props?: cdk.StackProps) {
@@ -17,6 +18,10 @@ export class WriteNowInfraStack extends cdk.Stack {
     new AuthorizedApiGateway(this, "AuthorizedApiGateway", {
       documentTable: tables.documentTable,
       userPoolArn: "arn:aws:cognito-idp:us-east-1:036186083327:userpool/us-east-1_EPB1LcOrg"
+    });
+
+    new PublicApiGateway(this, "PublicApiGateway", {
+      documentTable: tables.documentTable,
     });
   }
 }

@@ -10,8 +10,12 @@ const awsmobile = {
     API: {
         endpoints: [
             {
-                name: "WriteNowBackend",
+                name: "SecureBackend",
                 endpoint: "https://72fzus2i23.execute-api.us-east-1.amazonaws.com/prod"
+            },
+            {
+                name: "PublicBackend",
+                endpoint: "https://yl6kdeproc.execute-api.us-east-1.amazonaws.com/prod"
             }
         ]
     }
