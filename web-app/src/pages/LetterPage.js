@@ -157,7 +157,7 @@ class LetterPage extends React.Component {
                 <LetterDisplayView letters={this.state.letters}></LetterDisplayView>
             </div>
         );
-        if (this.state.isLoading) {
+        if (this.state.isLoadingPage) {
             webBody = (
                 <div className="page-loading-spinner">
                     <div className="page-loading-spinner-container">
