@@ -1,5 +1,6 @@
 var documentsDao = require('./../dao/documents-dao');
 var constants = require('./../util/constants');
+var metricService = require('./metric-service');
 
 module.exports = {
     
@@ -56,6 +57,11 @@ module.exports = {
     getDocumentById: function(token, documentId, completedCallback) {
         documentsDao.getDocumentById(documentId, function(response) {
             if (response[0].accountId !== token.accountId) {
+                metricService.createMetric(metricService.DOCUMENT_NOT_AUTHORIZED_FAILURE, {
+                   sourceAccount: token.accountId,
+                   targetAccount: response[0].accountId,
+                   documentId
+                });
                 completedCallback("Document Not Found");
             }
             completedCallback({
@@ -66,9 +72,11 @@ module.exports = {
 
     getLetterById: function(documentId, completedCallback) {
         documentsDao.getDocumentById(documentId, function(response) {
-            console.log(response);
             if (response[0].authorization !== constants.AUTH_PUBLIC) {
-                // create a metric for trying to access a private letter through public api 
+                metricService.createMetric(metricService.DOCUMENT_NOT_AUTHORIZED_FAILURE, {
+                    targetAccount: response[0].accountId,
+                    documentId
+                });
                 completedCallback("Document Not Found");
             }
             completedCallback({

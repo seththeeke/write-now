@@ -95,8 +95,8 @@ module.exports = {
         ddb.query(getDocumentsParams, function(err, data){
             if (err) {
                 console.log("Failed to find document", err);
-                // log metric unable to find documents TODO: https://github.com/seththeeke/write-now/issues/47
-                completedCallback({});
+                metricService.createMetric(metricService.DOCUMENT_NOT_FOUND_FAILURE, {documentId: id});
+                completedCallback("Document Not Found");
             } else {
                 const convertedObjects = data.Items.map((item) => AWS.DynamoDB.Converter.unmarshall(item));
                 completedCallback(convertedObjects);
