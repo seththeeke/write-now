@@ -4,6 +4,7 @@ import * as ddb from '@aws-cdk/aws-dynamodb';
 import { GetDocumentsLambda } from './lambda/get-documents-lambda';
 import { SaveDocumentLambda } from './lambda/save-document-lambda';
 import { DeleteDocumentLambda } from './lambda/delete-document-lambda';
+import { ShareLetterLambda } from './lambda/share-letter-lambda';
 
 export interface AuthorizedApiGatewayProps {
     userPoolArn: string;
@@ -26,6 +27,7 @@ export class AuthorizedApiGateway extends cdk.Construct {
         });
         this.authorizedAPIGateway.root.addMethod('ANY');
         const documentsResource = this.authorizedAPIGateway.root.addResource('documents');
+        const shareResource = this.authorizedAPIGateway.root.addResource('share');
 
         const cognitoAuthorizer = new apigateway.CfnAuthorizer(this, 'CognitoAuthorizer', {
             name: 'CognitoAuthorizer',
@@ -62,6 +64,17 @@ export class AuthorizedApiGateway extends cdk.Construct {
         });
         const deleteDocumentLambdaIntegration = new apigateway.LambdaIntegration(deleteDocumentLambda);
         documentsResource.addMethod('DELETE', deleteDocumentLambdaIntegration, {
+            authorizationType: apigateway.AuthorizationType.COGNITO,
+            authorizer: {
+                authorizerId: cognitoAuthorizer.ref
+            }
+        });
+
+        const shareLetterLambda = new ShareLetterLambda(this, "ShareLetterLambda", {
+            documentTable: props.documentTable
+        });
+        const shareLetterLambdaIntegration = new apigateway.LambdaIntegration(shareLetterLambda);
+        shareResource.addMethod('POST', shareLetterLambdaIntegration, {
             authorizationType: apigateway.AuthorizationType.COGNITO,
             authorizer: {
                 authorizerId: cognitoAuthorizer.ref

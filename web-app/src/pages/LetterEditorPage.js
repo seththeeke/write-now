@@ -56,7 +56,7 @@ class LetterEditorPage extends React.Component {
         if (letterId) {
             this.documentsService.getDocumentById(letterId).then(function(
                 response){
-                    let letter = response.data.response[0];
+                    let letter = response.data.response;
                     document.getElementById("letterTextEditor").value = letter.body;
                     document.getElementById("documentTitleInput").value = letter.title;
                     this.setState({

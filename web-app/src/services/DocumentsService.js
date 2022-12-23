@@ -45,6 +45,18 @@ class DocumentsService {
       this.documentsCache = undefined;
       return this.amplifyRequestService.requestWithAmplifyToken(this.apiName, '/documents', "DELETE", queryParams);
     }
+
+    shareLetter(documentId, authorization, shareType, receiverEmail) {
+      let request = {
+        body: {
+          documentId,
+          authorization,
+          shareType,
+          receiverEmail
+        }
+      }
+      return this.amplifyRequestService.requestWithAmplifyToken(this.apiName, '/share', "POST", request);
+    }
   
   }
   

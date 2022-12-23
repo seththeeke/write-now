@@ -23,12 +23,11 @@ class PublicSingleLetterViewPage extends React.Component {
     }
 
     loadLetter(letterId) {
-        // need a public method integration with new path to get letter without authentication
         this.props.publicDocumentsService.getLetterById(letterId).then(
             function(response){
-                console.log(response.data.response[0]);
+                console.log(response);
                 this.setState({
-                    letter: [response.data.response[0]]
+                    letter: [response.data.response]
                 });
             }.bind(this),
             function(error){
@@ -38,7 +37,6 @@ class PublicSingleLetterViewPage extends React.Component {
 
     render() {
         let letter = this.state.letter.length > 0 ? this.state.letter[0] : undefined;
-        console.log(this.state);
         if (!letter) {
             // handle someone trying to access a letter that does not exist
             // also need to handle trying to access a letter that they are not authorized to view publicly

@@ -6,7 +6,7 @@ var uuid = require('uuid');
 var metricService = require('./../services/metric-service');
 
 module.exports = {
-    putDocument: function(id, accountId, sub, receiverAccountId, title, createdTimestamp, body, fontFamily, stationaryId, type, sentTimestamp, authorization, lastModifiedTimestamp, completedCallback) {
+    putDocument: function(id, accountId, sub, receiverEmail, title, createdTimestamp, body, fontFamily, stationaryId, type, sentTimestamp, authorization, lastModifiedTimestamp, shareType, completedCallback) {
         let documentId = id ? id : uuid.v4();
         let documentUpdateRequest = {
             Item: {
@@ -45,13 +45,16 @@ module.exports = {
                 },
                 "lastModifiedTimestamp": {
                     N: lastModifiedTimestamp.toString()
+                },
+                "shareType": {
+                    S: shareType
                 }
             },
             TableName: process.env.DOCUMENT_TABLE_NAME
         }
-        if (receiverAccountId) {
-            documentUpdateRequest.receiverAccountId = {
-                S: receiverAccountId
+        if (receiverEmail) {
+            documentUpdateRequest.receiverEmail = {
+                S: receiverEmail
             }
         }
         ddb.putItem(documentUpdateRequest, function(err, data){
@@ -99,7 +102,7 @@ module.exports = {
                 completedCallback("Document Not Found");
             } else {
                 const convertedObjects = data.Items.map((item) => AWS.DynamoDB.Converter.unmarshall(item));
-                completedCallback(convertedObjects);
+                completedCallback(convertedObjects[0]);
             }
         }); 
     },

@@ -55,12 +55,15 @@ module.exports = {
     },
 
     getDocumentById: function(token, documentId, completedCallback) {
+        this._getDocumentForAccountId(token.accountId, documentId, completedCallback);
+    },
+
+    getLetterById: function(documentId, completedCallback) {
         documentsDao.getDocumentById(documentId, function(response) {
-            if (response[0].accountId !== token.accountId) {
+            if (response.authorization !== constants.AUTH_PUBLIC) {
                 metricService.createMetric(metricService.DOCUMENT_NOT_AUTHORIZED_FAILURE, {
-                   sourceAccount: token.accountId,
-                   targetAccount: response[0].accountId,
-                   documentId
+                    targetAccount: response.accountId,
+                    documentId
                 });
                 completedCallback("Document Not Found");
             }
@@ -70,12 +73,43 @@ module.exports = {
         });
     },
 
-    getLetterById: function(documentId, completedCallback) {
+    shareDocument: function(accountId, documentId, authorization, shareType, receiverEmail, completedCallback) {
+        metricService.createMetric(metricService.SHARE_LETTER, {accountId, documentId, shareType});
+        this._getDocumentForAccountId(accountId, documentId, function(response) {
+            if (response.response) {
+                let document = response.response;
+                documentsDao.putDocument(
+                    document.id, 
+                    document.accountId, 
+                    document.authorizationReferenceId, 
+                    receiverEmail, 
+                    document.title, 
+                    document.createdTimestamp, 
+                    document.body, 
+                    document.fontFamily, 
+                    document.stationaryId, 
+                    document.type, 
+                    new Date().getTime(), 
+                    authorization, 
+                    document.lastModifiedTimestamp, 
+                    shareType, 
+                    function(response) {
+                        completedCallback(response);
+                    });
+            } else {
+                metricService.createMetric(metricService.SHARE_LETTER_FAILURE, {accountId, documentId, shareType});
+                completedCallback(response);
+            }
+        });
+    },
+
+    _getDocumentForAccountId: function(accountId, documentId, completedCallback) {
         documentsDao.getDocumentById(documentId, function(response) {
-            if (response[0].authorization !== constants.AUTH_PUBLIC) {
+            if (response.accountId !== accountId) {
                 metricService.createMetric(metricService.DOCUMENT_NOT_AUTHORIZED_FAILURE, {
-                    targetAccount: response[0].accountId,
-                    documentId
+                   sourceAccount: accountId,
+                   targetAccount: response.accountId,
+                   documentId
                 });
                 completedCallback("Document Not Found");
             }

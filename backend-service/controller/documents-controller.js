@@ -33,3 +33,15 @@ exports.deleteDocumentHandler = (event, context, callback) => {
         callback(null, syncResponseUtil.respond("No document id provided", 500));
     }
 };
+
+exports.shareLetterHandler = (event, context, callback) => {
+    let decodedToken = syncResponseUtil.decodeJwt(event.headers.Authorization);
+    let document = JSON.parse(event.body);
+    if (document) {
+        documentsService.shareDocument(decodedToken.accountId, document.documentId, document.authorization, document.shareType, document.receiverEmail, function(response){
+            callback(null, syncResponseUtil.respond(response, 200));
+        });
+    } else {
+        callback(null, syncResponseUtil.respond("document information is required to share", 500));
+    }
+}

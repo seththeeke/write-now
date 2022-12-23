@@ -8,10 +8,12 @@ module.exports = {
     DOCUMENT_DELETE_FAILURE: "DOCUMENT_DELETE_FAILURE",
     DOCUMENT_NOT_FOUND_FAILURE: "DOCUMENT_NOT_FOUND",
     DOCUMENT_NOT_AUTHORIZED_FAILURE: "DOCUMENT_NOT_AUTHORIZED_FAILURE",
+    SHARE_LETTER: "SHARE_LETTER",
+    SHARE_LETTER_FAILURE: "SHARE_LETTER_FAILURE",
 
     createMetric: function(metricCode, metricBody){
         if (metricBody) {
-            console.log("Metric:" + metricCode + ":" + metricBody);
+            console.log("Metric:" + metricCode + ":" + JSON.stringify(metricBody));
         } else {
             console.log("Metric:" + metricCode);
         }

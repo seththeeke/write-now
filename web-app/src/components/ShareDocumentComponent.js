@@ -5,6 +5,7 @@ import LinkIcon from '@mui/icons-material/Link';
 import QrCodeIcon from '@mui/icons-material/QrCode';
 import KeyIcon from '@mui/icons-material/Key';
 import Switch from '@mui/material/Switch';
+import CircularProgress from '@mui/material/CircularProgress';
 
 import {userContext} from './../userContext';
 
@@ -13,6 +14,7 @@ var QR_CODE_VIEW = "QR_CODE_VIEW";
 var KEY_VIEW = "KEY_VIEW";
 var PUBLIC_AUTH = "PUBLIC";
 var PRIVATE_AUTH = "PRIVATE";
+var URL_SHARE_TYPE = "URL";
 
 class ShareDocumentComponent extends React.Component {
     constructor(props){
@@ -20,7 +22,8 @@ class ShareDocumentComponent extends React.Component {
         this.state = {
             shareView: "NONE",
             letterAuthorization: this.props.letterAuthorization,
-            showShareUrl: false
+            showShareUrl: false,
+            isLoadingUrl: false
         }
 
         this.shareViaURL = this.shareViaURL.bind(this);
@@ -31,6 +34,7 @@ class ShareDocumentComponent extends React.Component {
     }
 
     componentDidMount() {
+        this.documentsService = this.context.documentsService;
     }
 
     componentDidUpdate() {
@@ -56,12 +60,25 @@ class ShareDocumentComponent extends React.Component {
     }
 
     generateShareUrl() {
-        // need to update letter authorization prior to url sharing based on selected values
-        let url = document.getElementById("shareUrlInput");
-        url.value = window.location.origin + "/letters/" + this.props.letterId;
         this.setState({
-            showShareUrl: true
+            isLoadingUrl: true
         });
+        let receiverEmail = document.getElementById("receiverEmailAddress").value;
+        this.documentsService.shareLetter(this.props.letterId, this.state.letterAuthorization, URL_SHARE_TYPE, receiverEmail).then(function(response){
+            let url = document.getElementById("shareUrlInput");
+            let urlPath = "/letters/";
+            if (this.state.letterAuthorization === PUBLIC_AUTH) {
+                urlPath = "/share/";
+            }
+            url.value = window.location.origin + urlPath + this.props.letterId;
+            this.setState({
+                showShareUrl: true,
+                isLoadingUrl: false
+            });
+        }.bind(this),
+        function(error){
+            console.log(error);
+        }.bind(this));
     }
 
     allowGenerateUrl() {
@@ -107,6 +124,9 @@ class ShareDocumentComponent extends React.Component {
                         </div>
                         <div className="primary-button-wrapper">
                             <button className="primary-button" onClick={this.generateShareUrl} disabled={!this.allowGenerateUrl}>Generate URL</button>
+                        </div>
+                        <div className="loading-spinner-container" hidden={!this.state.isLoadingUrl}>
+                            <CircularProgress />
                         </div>
                     </div>
                     <div className="share-url-input-container" hidden={!this.state.showShareUrl}>
