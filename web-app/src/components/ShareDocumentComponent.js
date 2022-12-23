@@ -23,7 +23,8 @@ class ShareDocumentComponent extends React.Component {
             shareView: "NONE",
             letterAuthorization: this.props.letterAuthorization,
             showShareUrl: false,
-            isLoadingUrl: false
+            isLoadingUrl: false,
+            validEmailForSharing: true
         }
 
         this.shareViaURL = this.shareViaURL.bind(this);
@@ -31,6 +32,7 @@ class ShareDocumentComponent extends React.Component {
         this.toggleLetterAuthorization = this.toggleLetterAuthorization.bind(this);
         this.generateShareUrl = this.generateShareUrl.bind(this);
         this.allowGenerateUrl = this.allowGenerateUrl.bind(this);
+        this.validateEmail = this.validateEmail.bind(this);
     }
 
     componentDidMount() {
@@ -90,6 +92,20 @@ class ShareDocumentComponent extends React.Component {
         }
     }
 
+    validateEmail() {
+        let email = document.getElementById("receiverEmailAddress").value;
+        if (email) {
+            let isValidEmail = this.isValidEmail(email);
+            this.setState({validEmailForSharing:(isValidEmail) ? true : false});
+        }
+    }
+
+    isValidEmail(email) {
+        return email.match(
+            /^(([^<>()[\]\\.,;:\s@\"]+(\.[^<>()[\]\\.,;:\s@\"]+)*)|(\".+\"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/
+        );
+    }
+
     render() {
         return (
             <div className="share-document-component">
@@ -119,7 +135,8 @@ class ShareDocumentComponent extends React.Component {
                         <div className="disclaimer-text">By enabling public access, your receiver will not have to login to view your letter. <b>Disclaimer</b>: This also means anyone who has your URL will be able to read your letter.</div>
                         <div className="share-to-user-container" hidden={this.state.letterAuthorization === PUBLIC_AUTH}>
                             <div className="input-container">
-                                <input id="receiverEmailAddress" className="login-input" placeholder="Receiver Email Address"></input>
+                                <input id="receiverEmailAddress" className="login-input" placeholder="Receiver Email Address" onBlur={this.validateEmail}></input>
+                                <div className="criteria-not-met" hidden={this.state.validEmailForSharing}>Invalid, please use a valid email address, e.g. myname@gmail.com</div>
                             </div>
                         </div>
                         <div className="primary-button-wrapper">

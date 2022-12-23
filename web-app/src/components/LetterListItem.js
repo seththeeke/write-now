@@ -43,7 +43,6 @@ class LetterListItem extends React.Component {
     }
 
     openDeleteModal(){
-        console.log("Open Delete Modal");
         this.setState({
             modalOpen: true,
             modalView: DELETE
@@ -51,7 +50,6 @@ class LetterListItem extends React.Component {
     }
 
     openShareModal() {
-        console.log("Open share letter modal");
         this.setState({
             modalOpen: true,
             modalView: SHARE
@@ -59,7 +57,6 @@ class LetterListItem extends React.Component {
     }
 
     openMoveModal() {
-        console.log("Open move modal");
         this.setState({
             modalOpen: true,
             modalView: MOVE

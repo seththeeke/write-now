@@ -53,7 +53,7 @@ module.exports = {
             TableName: process.env.DOCUMENT_TABLE_NAME
         }
         if (receiverEmail) {
-            documentUpdateRequest.receiverEmail = {
+            documentUpdateRequest.Item.receiverEmail = {
                 S: receiverEmail
             }
         }
