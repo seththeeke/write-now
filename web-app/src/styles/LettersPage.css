@@ -31,3 +31,11 @@
     text-decoration: underline;
     color: #041A2D
 }
+
+.empty-letters-page-container {
+    text-align: center;
+    background-color: #ebeef0;
+    margin: 50px 20%;
+    padding: 10px;
+    border-radius: 10px;
+}

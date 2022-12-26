@@ -7,6 +7,8 @@ import VerticalMenu from '../components/VerticalMenu';
 import CreateNewFolderIcon from '@mui/icons-material/CreateNewFolder';
 import Tooltip from '@mui/material/Tooltip';
 import CircularProgress from '@mui/material/CircularProgress';
+import { Link } from "react-router-dom";
+import NoteAddIcon from '@mui/icons-material/NoteAdd';
 
 import {userContext} from './../userContext';
 
@@ -41,8 +43,9 @@ class LetterPage extends React.Component {
     loadLetters() {
         if (this.context.documentsService) {
             this.context.documentsService.getAllDocuments().then(function(response){
+                let letters = response.data.response;
                 this.setState({
-                    letters: response.data.response,
+                    letters: letters,
                     isLoadingPage: false
                 });
             }.bind(this), function(error){
@@ -135,6 +138,18 @@ class LetterPage extends React.Component {
                     </div>
                 </div>
                 <LetterDisplayView letters={this.state.letters} refreshListView={this.refreshListView}></LetterDisplayView>
+                <div className="empty-letters-page-container" hidden={this.state.letters.length !== 0}>
+                    <div>You have no letters, but don't wait, Write Now!</div>
+                    <div className="empty-letters-page-icon">
+                        <Link to="/edit">
+                            <div>
+                                <Tooltip title="Create New Letter">
+                                    <NoteAddIcon sx={{ fontSize: 30 }}/>
+                                </Tooltip>
+                            </div>
+                        </Link>
+                    </div>
+                </div>
             </div>
         );
         if (this.state.isLoadingPage) {

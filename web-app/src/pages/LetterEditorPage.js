@@ -79,7 +79,7 @@ class LetterEditorPage extends React.Component {
                     });
                 }.bind(this));
         } else {
-            let millisNow = new Date().getMilliseconds()
+            let millisNow = new Date().getTime();
             this.setState({
                 id: "",
                 title: DEFAULT_TITLE,

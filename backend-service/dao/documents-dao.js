@@ -45,9 +45,6 @@ module.exports = {
                 },
                 "lastModifiedTimestamp": {
                     N: lastModifiedTimestamp.toString()
-                },
-                "shareType": {
-                    S: shareType
                 }
             },
             TableName: process.env.DOCUMENT_TABLE_NAME
@@ -55,6 +52,11 @@ module.exports = {
         if (receiverEmail) {
             documentUpdateRequest.Item.receiverEmail = {
                 S: receiverEmail
+            }
+        }
+        if (shareType) {
+            documentUpdateRequest.Item.shareType = {
+                S: shareType
             }
         }
         ddb.putItem(documentUpdateRequest, function(err, data){
