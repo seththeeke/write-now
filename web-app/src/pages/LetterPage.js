@@ -24,9 +24,6 @@ class LetterPage extends React.Component {
         }
 
         this.loadLetters = this.loadLetters.bind(this);
-        this.loadMyDrafts = this.loadMyDrafts.bind(this);
-        this.loadMyLetters = this.loadMyLetters.bind(this);
-        this.loadLettersReceived = this.loadLettersReceived.bind(this);
         this.sortByCreatedDate = this.sortByCreatedDate.bind(this);
         this.sortByTitle = this.sortByTitle.bind(this);
         this.sortBySentDate = this.sortBySentDate.bind(this);
@@ -51,28 +48,6 @@ class LetterPage extends React.Component {
                 console.log(error);
             }.bind(this));
         }
-    }
-
-    loadMyLetters() {
-        this.loadLetters({
-            userId: 123,
-            unlocked: true
-        });
-    }
-
-    loadMyDrafts() {
-        this.loadLetters({
-            userId: 123,
-            unlocked: false
-        });
-    }
-
-    loadLettersReceived() {
-        this.loadLetters({
-            userId: 123,
-            receiver: 123,
-            unlocked: true
-        });
     }
 
     sortByCreatedDate() {

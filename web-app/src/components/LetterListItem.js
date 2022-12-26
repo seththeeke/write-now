@@ -164,7 +164,7 @@ class LetterListItem extends React.Component {
                     }}
                 >
                     <Fade in={this.state.modalOpen}>
-                        <div className="login-modal-wrapper">
+                        <div className="login-modal-wrapper share-modal">
                             {modalContent}
                         </div>
                     </Fade>

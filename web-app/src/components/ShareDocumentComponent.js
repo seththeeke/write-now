@@ -6,6 +6,7 @@ import QrCodeIcon from '@mui/icons-material/QrCode';
 import KeyIcon from '@mui/icons-material/Key';
 import Switch from '@mui/material/Switch';
 import CircularProgress from '@mui/material/CircularProgress';
+import QRCode from "react-qr-code";
 
 import {userContext} from './../userContext';
 
@@ -15,6 +16,7 @@ var KEY_VIEW = "KEY_VIEW";
 var PUBLIC_AUTH = "PUBLIC";
 var PRIVATE_AUTH = "PRIVATE";
 var URL_SHARE_TYPE = "URL";
+var QR_CODE_SHARE_TYPE = "QR_CODE";
 
 class ShareDocumentComponent extends React.Component {
     constructor(props){
@@ -23,7 +25,9 @@ class ShareDocumentComponent extends React.Component {
             shareView: "NONE",
             letterAuthorization: this.props.letterAuthorization,
             showShareUrl: false,
+            showShareQRCode: false,
             isLoadingUrl: false,
+            isLoadingShareOutput: false,
             validEmailForSharing: true
         }
 
@@ -31,8 +35,10 @@ class ShareDocumentComponent extends React.Component {
         this.copyShareURL = this.copyShareURL.bind(this);
         this.toggleLetterAuthorization = this.toggleLetterAuthorization.bind(this);
         this.generateShareUrl = this.generateShareUrl.bind(this);
+        this.generateQRCode = this.generateQRCode.bind(this);
         this.allowGenerateUrl = this.allowGenerateUrl.bind(this);
         this.validateEmail = this.validateEmail.bind(this);
+        this.shareViaQrCode = this.shareViaQrCode.bind(this);
     }
 
     componentDidMount() {
@@ -45,6 +51,12 @@ class ShareDocumentComponent extends React.Component {
     shareViaURL() {
         this.setState({
             shareView: URL_VIEW
+        });
+    }
+
+    shareViaQrCode() {
+        this.setState({
+            shareView: QR_CODE_VIEW
         });
     }
 
@@ -76,6 +88,28 @@ class ShareDocumentComponent extends React.Component {
             this.setState({
                 showShareUrl: true,
                 isLoadingUrl: false
+            });
+        }.bind(this),
+        function(error){
+            console.log(error);
+        }.bind(this));
+    }
+
+    generateQRCode() {
+        this.setState({
+            isLoadingShareOutput: true
+        });
+        let receiverEmail = document.getElementById("receiverEmailAddressQrCode").value;
+        this.documentsService.shareLetter(this.props.letterId, this.state.letterAuthorization, QR_CODE_SHARE_TYPE, receiverEmail).then(function(response){
+            let urlPath = "/letters/";
+            if (this.state.letterAuthorization === PUBLIC_AUTH) {
+                urlPath = "/share/";
+            }
+            let qrCodeValue = window.location.origin + urlPath + this.props.letterId;
+            this.setState({
+                showShareQRCode: true,
+                isLoadingShareOutput: false,
+                qrCodeValue: qrCodeValue
             });
         }.bind(this),
         function(error){
@@ -151,7 +185,7 @@ class ShareDocumentComponent extends React.Component {
                         <button onClick={this.copyShareURL} className="share-url-copy-button">Copy URL</button>                  
                     </div>
                 </div>
-                <div className="share-option">
+                <div className="share-option" onClick={this.shareViaQrCode}>
                     <div className="share-option-icon">
                         <QrCodeIcon sx={{ fontSize: 30 }}/>
                     </div>
@@ -162,6 +196,33 @@ class ShareDocumentComponent extends React.Component {
                         <div className="share-option-body">
                             Download a QR code that you can share when you are ready
                         </div>
+                    </div>
+                </div>
+                <div className="share-via-url-confirmation" hidden={!(this.state.shareView === QR_CODE_VIEW)}>
+                    <div className="share-letter-via-url-disclaimer">
+                        <div className="auth-switch-label">Enable Public Access</div>
+                        <Switch checked={this.state.letterAuthorization === PUBLIC_AUTH} onClick={this.toggleLetterAuthorization}></Switch>
+                        <div className="disclaimer-text">By enabling public access, your receiver will not have to login to view your letter. <b>Disclaimer</b>: This also means anyone who has your URL will be able to read your letter.</div>
+                        <div className="share-to-user-container" hidden={this.state.letterAuthorization === PUBLIC_AUTH}>
+                            <div className="input-container">
+                                <input id="receiverEmailAddressQrCode" className="login-input" placeholder="Receiver Email Address" onBlur={this.validateEmail}></input>
+                                <div className="criteria-not-met" hidden={this.state.validEmailForSharing}>Invalid, please use a valid email address, e.g. myname@gmail.com</div>
+                            </div>
+                        </div>
+                        <div className="primary-button-wrapper">
+                            <button className="primary-button" onClick={this.generateQRCode}>Generate QR Code</button>
+                        </div>
+                        <div className="loading-spinner-container" hidden={!this.state.isLoadingShareOutput}>
+                            <CircularProgress />
+                        </div>
+                    </div>
+                    <div className="share-url-input-container" hidden={!this.state.showShareQRCode}>
+                        <div style={{ background: 'white', padding: '5px' }}>
+                            <QRCode
+                                className="qr-code"
+                                value={this.state.qrCodeValue ? this.state.qrCodeValue : "https://google.com"}
+                            />
+                        </div>                 
                     </div>
                 </div>
                 <div className="share-option">

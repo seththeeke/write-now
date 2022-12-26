@@ -73,3 +73,8 @@
     font-style: italic;
     text-align: left;
 }
+
+.qr-code {
+    height: 20vh;
+    width: auto;
+}

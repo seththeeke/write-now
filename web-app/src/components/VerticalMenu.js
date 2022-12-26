@@ -50,7 +50,7 @@ class VerticalMenu extends React.Component {
                                     </div>
                                 </Link>
                             </div>
-                            <div className="vertical-menu-icon-menu-button">
+                            {/* <div className="vertical-menu-icon-menu-button">
                                 <Link to="/profile/reminders">
                                     <div>
                                         <Tooltip title="Reminders">
@@ -67,7 +67,7 @@ class VerticalMenu extends React.Component {
                                         </Tooltip>
                                     </div>
                                 </Link>
-                            </div>
+                            </div> */}
                             <div className="vertical-menu-icon-menu-button logout-button">
                                 <div onClick={logoutUser}>
                                     <Tooltip title="Logout">
