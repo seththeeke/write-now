@@ -37,6 +37,7 @@ module.exports = {
             document.sentDate,
             document.authorization,
             document.lastModifiedTimestamp,
+            document.shareType,
             function(response){
                 completedCallback({
                     documentId: response.Item.id.S,

@@ -53,7 +53,7 @@ class LetterEditorPage extends React.Component {
         if (pathParams.length > 2) {
             letterId = pathParams[2];
         }
-        if (letterId) {
+        if (this.documentsService && letterId) {
             this.documentsService.getDocumentById(letterId).then(function(
                 response){
                     let letter = response.data.response;
@@ -196,6 +196,7 @@ class LetterEditorPage extends React.Component {
         }
         this.documentsService.saveDocument(documentToSave).then(function(
             response){
+                console.log(response);
                 this.setState({
                     isSavingDocument: false,
                     id: response.data.documentId,

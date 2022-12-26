@@ -99,14 +99,18 @@ class App extends React.Component {
   }
 
   render() {
-    let userArray = this.state.user ? [this.state.user] : []
+    let userArray = this.state.user ? [this.state.user] : [];
+    if (window.location.pathname !== "/") {
+      this.redirectUrl = window.location.pathname;
+    }
     const contextValue = {
       user: userArray,
       logoutUser: this.logout,
       loginUser: this.login,
       isSigninLoading: this.state.isSigninLoading,
       signinFailed: this.state.signinFailed,
-      documentsService: this.documentsService
+      documentsService: this.documentsService,
+      redirectPath: this.redirectUrl
     }
 
     return (
