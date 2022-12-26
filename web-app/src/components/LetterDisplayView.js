@@ -11,7 +11,7 @@ class LetterDisplayView extends React.Component {
             let letter = this.props.letters[i];
             let key = "letter-list-item-" + letter.id;
             letterObjects.push(
-                <LetterListItem key={key} isReadOnly={isReadOnly} letter={letter}></LetterListItem>
+                <LetterListItem key={key} isReadOnly={isReadOnly} letter={letter} refreshListView={this.props.refreshListView}></LetterListItem>
             )
         }
         return (<div className="letter-display-view-container">

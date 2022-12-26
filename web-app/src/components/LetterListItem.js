@@ -26,12 +26,14 @@ class LetterListItem extends React.Component {
             modalOpen: false
         }
 
+        this.refreshListView = this.props.refreshListView;
         this.showIcons = this.showIcons.bind(this);
         this.hideIcons = this.hideIcons.bind(this);
         this.openDeleteModal = this.openDeleteModal.bind(this);
         this.openShareModal = this.openShareModal.bind(this);
         this.openMoveModal = this.openMoveModal.bind(this);
         this.closeModal = this.closeModal.bind(this);
+        this.handleDeleteDocumentConfirmation = this.handleDeleteDocumentConfirmation.bind(this);
     }
 
     showIcons(){
@@ -61,6 +63,11 @@ class LetterListItem extends React.Component {
             modalOpen: true,
             modalView: MOVE
         });
+    }
+
+    handleDeleteDocumentConfirmation() {
+        this.refreshListView();
+        this.closeModal();
     }
 
     closeModal() {
@@ -107,7 +114,7 @@ class LetterListItem extends React.Component {
         if (this.state.modalView === DELETE) {
             modalContent = (
                 <div>
-                    <DeleteDocumentComponent title={this.props.letter.title} letterId={this.props.letter.id} closeComponent={this.closeModal}></DeleteDocumentComponent>
+                    <DeleteDocumentComponent title={this.props.letter.title} letterId={this.props.letter.id} closeComponent={this.handleDeleteDocumentConfirmation}></DeleteDocumentComponent>
                 </div>
             );
         }

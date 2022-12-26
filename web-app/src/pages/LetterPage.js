@@ -27,6 +27,7 @@ class LetterPage extends React.Component {
         this.sortByCreatedDate = this.sortByCreatedDate.bind(this);
         this.sortByTitle = this.sortByTitle.bind(this);
         this.sortBySentDate = this.sortBySentDate.bind(this);
+        this.refreshListView = this.refreshListView.bind(this);
     }
 
     componentDidMount() {
@@ -37,7 +38,7 @@ class LetterPage extends React.Component {
         // this.loadLetters();
     }
 
-    loadLetters(searchCriteria) {
+    loadLetters() {
         if (this.context.documentsService) {
             this.context.documentsService.getAllDocuments().then(function(response){
                 this.setState({
@@ -111,6 +112,10 @@ class LetterPage extends React.Component {
         }
     }
 
+    refreshListView() {
+        this.loadLetters();
+    }
+
     render() {
         let webBody = (
             <div className="view-container">
@@ -129,7 +134,7 @@ class LetterPage extends React.Component {
                         </div>
                     </div>
                 </div>
-                <LetterDisplayView letters={this.state.letters}></LetterDisplayView>
+                <LetterDisplayView letters={this.state.letters} refreshListView={this.refreshListView}></LetterDisplayView>
             </div>
         );
         if (this.state.isLoadingPage) {

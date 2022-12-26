@@ -39,6 +39,7 @@ class ShareDocumentComponent extends React.Component {
         this.allowGenerateUrl = this.allowGenerateUrl.bind(this);
         this.validateEmail = this.validateEmail.bind(this);
         this.shareViaQrCode = this.shareViaQrCode.bind(this);
+        this.validateQrCodeEmail = this.validateQrCodeEmail.bind(this);
     }
 
     componentDidMount() {
@@ -134,6 +135,14 @@ class ShareDocumentComponent extends React.Component {
         }
     }
 
+    validateQrCodeEmail() {
+        let email = document.getElementById("receiverEmailAddressQrCode").value;
+        if (email) {
+            let isValidEmail = this.isValidEmail(email);
+            this.setState({validEmailForSharing:(isValidEmail) ? true : false});
+        }
+    }
+
     isValidEmail(email) {
         return email.match(
             /^(([^<>()[\]\\.,;:\s@\"]+(\.[^<>()[\]\\.,;:\s@\"]+)*)|(\".+\"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/
@@ -169,7 +178,7 @@ class ShareDocumentComponent extends React.Component {
                         <div className="disclaimer-text">By enabling public access, your receiver will not have to login to view your letter. <b>Disclaimer</b>: This also means anyone who has your URL will be able to read your letter.</div>
                         <div className="share-to-user-container" hidden={this.state.letterAuthorization === PUBLIC_AUTH}>
                             <div className="input-container">
-                                <input id="receiverEmailAddress" className="login-input" placeholder="Receiver Email Address" onBlur={this.validateEmail}></input>
+                                <input id="receiverEmailAddress" className="login-input" placeholder="Receiver Email Address" onBlur={this.validateQrCodeEmail}></input>
                                 <div className="criteria-not-met" hidden={this.state.validEmailForSharing}>Invalid, please use a valid email address, e.g. myname@gmail.com</div>
                             </div>
                         </div>
@@ -205,7 +214,7 @@ class ShareDocumentComponent extends React.Component {
                         <div className="disclaimer-text">By enabling public access, your receiver will not have to login to view your letter. <b>Disclaimer</b>: This also means anyone who has your URL will be able to read your letter.</div>
                         <div className="share-to-user-container" hidden={this.state.letterAuthorization === PUBLIC_AUTH}>
                             <div className="input-container">
-                                <input id="receiverEmailAddressQrCode" className="login-input" placeholder="Receiver Email Address" onBlur={this.validateEmail}></input>
+                                <input id="receiverEmailAddressQrCode" className="login-input" placeholder="Receiver Email Address" onBlur={this.validateQrCodeEmail}></input>
                                 <div className="criteria-not-met" hidden={this.state.validEmailForSharing}>Invalid, please use a valid email address, e.g. myname@gmail.com</div>
                             </div>
                         </div>
