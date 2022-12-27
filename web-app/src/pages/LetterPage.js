@@ -9,6 +9,7 @@ import Tooltip from '@mui/material/Tooltip';
 import CircularProgress from '@mui/material/CircularProgress';
 import { Link } from "react-router-dom";
 import NoteAddIcon from '@mui/icons-material/NoteAdd';
+import ErrorIcon from '@mui/icons-material/Error';
 
 import {userContext} from './../userContext';
 
@@ -22,7 +23,8 @@ class LetterPage extends React.Component {
         this.state = {
             letters: [],
             sortByProperty: CREATED_DATE,
-            isLoadingPage: true
+            isLoadingPage: true,
+            showErrorView: false
         }
 
         this.loadLetters = this.loadLetters.bind(this);
@@ -42,10 +44,14 @@ class LetterPage extends React.Component {
                 let letters = response.data.response;
                 this.setState({
                     letters: letters,
-                    isLoadingPage: false
+                    isLoadingPage: false,
+                    showErrorView: false
                 });
             }.bind(this), function(error){
-                console.log(error);
+                this.setState({
+                    showErrorView: true,
+                    isLoadingPage: false
+                });
             }.bind(this));
         }
     }
@@ -134,7 +140,7 @@ class LetterPage extends React.Component {
                     </div> */}
                 </div>
                 <LetterDisplayView letters={this.state.letters} refreshListView={this.refreshListView}></LetterDisplayView>
-                <div className="empty-letters-page-container" hidden={this.state.letters.length !== 0}>
+                <div className="empty-letters-page-container" hidden={this.state.letters.length !== 0 || this.state.showErrorView}>
                     <div>You have no letters, but don't wait, Write Now!</div>
                     <div className="empty-letters-page-icon">
                         <Link to="/edit">
@@ -144,6 +150,14 @@ class LetterPage extends React.Component {
                                 </Tooltip>
                             </div>
                         </Link>
+                    </div>
+                </div>
+                <div className="empty-letters-page-container error-loading" hidden={!this.state.showErrorView}>
+                    <div>An unknown problem occurred, please try again later :/</div>
+                    <div className="empty-letters-page-icon">
+                        <Tooltip title="Error">
+                            <ErrorIcon sx={{ fontSize: 30 }}/>
+                        </Tooltip>
                     </div>
                 </div>
             </div>

@@ -39,3 +39,9 @@
     padding: 10px;
     border-radius: 10px;
 }
+
+.error-loading {
+    color: red;
+    background-color: lightpink;
+    border-color: red;
+}
