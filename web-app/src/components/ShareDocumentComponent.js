@@ -17,6 +17,7 @@ var PUBLIC_AUTH = "PUBLIC";
 var PRIVATE_AUTH = "PRIVATE";
 var URL_SHARE_TYPE = "URL";
 var QR_CODE_SHARE_TYPE = "QR_CODE";
+var SECRET_KEY_TYPE = "SECRET_KEY"
 var EMAIL_PLACEHOLDER_PRIVATE = "Receiver Email Address";
 var EMAIL_PLACEHOLDER_PUBLIC = "Receiver Email Address(Optional)";
 
@@ -31,7 +32,8 @@ class ShareDocumentComponent extends React.Component {
             showSecretCode: false,
             isLoadingUrl: false,
             isLoadingShareOutput: false,
-            validEmailForSharing: true
+            validEmailForSharing: true,
+            secretCode: ""
         }
 
         this.shareViaURL = this.shareViaURL.bind(this);
@@ -45,6 +47,7 @@ class ShareDocumentComponent extends React.Component {
         this.validateQrCodeEmail = this.validateQrCodeEmail.bind(this);
         this.shareViaSecretKey = this.shareViaSecretKey.bind(this);
         this.generateSecretKey = this.generateSecretKey.bind(this);
+        this.validateSecretKeyEmail = this.validateSecretKeyEmail.bind(this);
     }
 
     componentDidMount() {
@@ -130,7 +133,20 @@ class ShareDocumentComponent extends React.Component {
     }
 
     generateSecretKey() {
-        console.log("Share code");
+        this.setState({
+            isLoadingShareOutput: true
+        });
+        let receiverEmail = document.getElementById("receiverEmailAddressSecretKey").value;
+        this.documentsService.shareLetter(this.props.letterId, this.state.letterAuthorization, SECRET_KEY_TYPE, receiverEmail).then(function(response){
+            this.setState({
+                showSecretCode: true,
+                isLoadingShareOutput: false,
+                secretCode: response.data.Item.letterCode.S
+            });
+        }.bind(this),
+        function(error){
+            console.log(error);
+        }.bind(this));
     }
 
     allowGenerateUrl() {
@@ -272,7 +288,7 @@ class ShareDocumentComponent extends React.Component {
                 </div>
                 <div className="share-via-url-confirmation" hidden={!(this.state.shareView === KEY_VIEW)}>
                     <div className="share-letter-via-url-disclaimer">
-                        <div className="disclaimer-text">Sharing via secret key means your receiver will have to login to unlock their letter.</div>
+                        <div className="disclaimer-text">Sharing via secret key means your receiver will have to login to unlock their letter. <b>Disclaimer</b>: If you have already set up a secret key, this will generate a new key and lock your letter again.</div>
                         <div className="share-to-user-container">
                             <div className="input-container">
                                 <input id="receiverEmailAddressSecretKey" className="login-input" placeholder={EMAIL_PLACEHOLDER_PRIVATE} onBlur={this.validateSecretKeyEmail}></input>
@@ -287,8 +303,11 @@ class ShareDocumentComponent extends React.Component {
                         </div>
                     </div>
                     <div className="share-url-input-container" hidden={!this.state.showSecretCode}>
-                        <div>
-                            Your secret code is blah blah blah
+                        <div className="secret-code-body-text">
+                            Your secret code is
+                        </div>
+                        <div className="secret-code">
+                            {this.state.secretCode}
                         </div>
                     </div>
                 </div>

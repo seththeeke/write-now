@@ -1,6 +1,7 @@
 var documentsDao = require('./../dao/documents-dao');
 var constants = require('./../util/constants');
 var metricService = require('./metric-service');
+var uuid = require('uuid');
 
 module.exports = {
     
@@ -41,6 +42,8 @@ module.exports = {
                         document.authorization,
                         document.lastModifiedTimestamp,
                         document.shareType,
+                        document.letterCode,
+                        document.lockStatus,
                         function(response){
                             completedCallback({
                                 documentId: response.Item.id.S,
@@ -70,6 +73,8 @@ module.exports = {
                 document.authorization,
                 document.lastModifiedTimestamp,
                 document.shareType,
+                document.letterCode,
+                document.lockStatus,
                 function(response){
                     completedCallback({
                         documentId: response.Item.id.S,
@@ -112,6 +117,13 @@ module.exports = {
         this._getDocumentForAccountId(accountId, documentId, function(response) {
             if (response.response) {
                 let document = response.response;
+                let letterCode = undefined;
+                let lockStatus = undefined;
+                if (shareType === "SECRET_KEY") {
+                    let randomId = uuid.v4();
+                    letterCode = randomId.substring(randomId.length - 5);
+                    lockStatus = "LOCKED";
+                }
                 documentsDao.putDocument(
                     document.id, 
                     document.accountId, 
@@ -126,7 +138,9 @@ module.exports = {
                     new Date().getTime(), 
                     authorization, 
                     document.lastModifiedTimestamp, 
-                    shareType, 
+                    shareType,
+                    letterCode,
+                    lockStatus,
                     function(response) {
                         completedCallback(response);
                     });

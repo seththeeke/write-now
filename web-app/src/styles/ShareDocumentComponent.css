@@ -78,3 +78,12 @@
     height: 20vh;
     width: auto;
 }
+
+.secret-code-body-text {
+
+}
+
+.secret-code {
+    font-size: 1.5em;
+    font-weight: bold;
+}
