@@ -4,6 +4,7 @@ class DocumentsService {
       this.apiName = apiName;
       this.documentsCache = undefined;
       this.singleDocumentCache = {};
+      this.documentsReceivedCache = undefined;
     }
   
     getAllDocuments() {
@@ -35,6 +36,18 @@ class DocumentsService {
       }
       this.singleDocumentCache[id] = this.amplifyRequestService.requestWithAmplifyToken(this.apiName, '/documents', "GET", queryParams);
       return this.singleDocumentCache[id];
+    }
+
+    getDocumentsReceived(email){
+      if (!this.documentsReceivedCache) {
+        let queryParams = {
+          queryStringParameters: {
+            email: email
+          }
+        }
+        this.documentsReceivedCache = this.amplifyRequestService.requestWithAmplifyToken(this.apiName, '/documents', "GET", queryParams);
+      }
+      return this.documentsReceivedCache;
     }
 
     deleteLetter(id) {

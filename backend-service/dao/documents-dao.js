@@ -119,6 +119,27 @@ module.exports = {
         }); 
     },
 
+    getSentDocuments: function(email, completedCallback) {
+        let getDocumentsParams = {
+            TableName: process.env.DOCUMENT_TABLE_NAME,
+            FilterExpression: 'receiverEmail = :receiverEmail AND lockStatus <> :lockStatus',
+            ExpressionAttributeValues: {
+                ':receiverEmail': { S: email },
+                ':lockStatus': { S: "LOCKED" }
+            }
+        }
+
+        ddb.scan(getDocumentsParams, function(err, data){
+            if (err) {
+                console.log("Failed to fetch documents received for user", err);
+                completedCallback("Documents retrieval error");
+            } else {
+                const convertedObjects = data.Items.map((item) => AWS.DynamoDB.Converter.unmarshall(item));
+                completedCallback(convertedObjects);
+            }
+        });
+    },
+
     deleteDocumentById: function(accountId, documentId, completedCallback) {
         let deleteParams = {
             Key: {

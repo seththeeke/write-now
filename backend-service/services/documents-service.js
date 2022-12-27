@@ -93,6 +93,14 @@ module.exports = {
         });
     },
 
+    getDocumentsReceived: function(token, completedCallback) {
+        documentsDao.getSentDocuments(token.email, function(response) {
+            completedCallback({
+                response
+            });
+        });
+    },
+
     getDocumentById: function(token, documentId, completedCallback) {
         this._getDocumentForAccountId(token.accountId, documentId, completedCallback);
     },

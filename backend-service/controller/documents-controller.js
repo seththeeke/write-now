@@ -8,6 +8,10 @@ exports.getDocumentsHandler = (event, context, callback) => {
         documentsService.getDocumentById(decodedToken, event.queryStringParameters.documentId, function(response) {
             callback(null, syncResponseUtil.respond(response, 200));
         });
+    } else if  (event.queryStringParameters && event.queryStringParameters.email){
+        documentsService.getDocumentsReceived(decodedToken, function(response) {
+            callback(null, syncResponseUtil.respond(response, 200));
+        });
     } else {
         documentsService.getDocumentsForUser(decodedToken, function(response) {
             callback(null, syncResponseUtil.respond(response, 200));

@@ -4,8 +4,6 @@ import './../App.css';
 import AppHeader from './../components/AppHeader';
 import LetterDisplayView from '../components/LetterDisplayView';
 import VerticalMenu from '../components/VerticalMenu';
-import CreateNewFolderIcon from '@mui/icons-material/CreateNewFolder';
-import Tooltip from '@mui/material/Tooltip';
 import CircularProgress from '@mui/material/CircularProgress';
 
 import {userContext} from './../userContext';
@@ -24,9 +22,6 @@ class InboxPage extends React.Component {
         }
 
         this.loadLetters = this.loadLetters.bind(this);
-        this.loadMyDrafts = this.loadMyDrafts.bind(this);
-        this.loadMyLetters = this.loadMyLetters.bind(this);
-        this.loadLettersReceived = this.loadLettersReceived.bind(this);
         this.sortByCreatedDate = this.sortByCreatedDate.bind(this);
         this.sortByTitle = this.sortByTitle.bind(this);
         this.sortBySentDate = this.sortBySentDate.bind(this);
@@ -36,13 +31,9 @@ class InboxPage extends React.Component {
         this.loadLetters();
     }
 
-    componentDidUpdate() {
-        // this.loadLetters();
-    }
-
-    loadLetters(searchCriteria) {
+    loadLetters() {
         if (this.context.documentsService) {
-            this.context.documentsService.getAllDocuments().then(function(response){
+            this.context.documentsService.getDocumentsReceived(this.context.user[0][0].idToken.payload.email).then(function(response){
                 this.setState({
                     letters: response.data.response,
                     isLoadingPage: false
@@ -51,28 +42,6 @@ class InboxPage extends React.Component {
                 console.log(error);
             }.bind(this));
         }
-    }
-
-    loadMyLetters() {
-        this.loadLetters({
-            userId: 123,
-            unlocked: true
-        });
-    }
-
-    loadMyDrafts() {
-        this.loadLetters({
-            userId: 123,
-            unlocked: false
-        });
-    }
-
-    loadLettersReceived() {
-        this.loadLetters({
-            userId: 123,
-            receiver: 123,
-            unlocked: true
-        });
     }
 
     sortByCreatedDate() {
@@ -145,13 +114,6 @@ class InboxPage extends React.Component {
                         <div id="createdDateSortBy" className="sort-by-text sort-by-option sort-selected" onClick={this.sortByCreatedDate}>Created Date</div>
                         <div id="titleSortBy" className="sort-by-text sort-by-option" onClick={this.sortByTitle}>Title</div>
                         <div id="sentDateSortBy" className="sort-by-text sort-by-option" onClick={this.sortBySentDate}>Sent Date</div>
-                    </div>
-                    <div className="horizontal-menu-icon-button flex-align-right">
-                        <div>
-                            <Tooltip title="Create New Folder">
-                                <CreateNewFolderIcon style={{ fill: '#041A2D' }} sx={{ fontSize: 30 }}/>
-                            </Tooltip>
-                        </div>
                     </div>
                 </div>
                 <LetterDisplayView isReadOnly="true" letters={this.state.letters}></LetterDisplayView>

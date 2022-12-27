@@ -41,7 +41,7 @@ class VerticalMenu extends React.Component {
                                     </div>
                                 </Link>
                             </div>
-                            {/* <div className="vertical-menu-icon-menu-button">
+                            <div className="vertical-menu-icon-menu-button">
                                 <Link to="/profile/inbox">
                                     <div>
                                         <Tooltip title="Letters I've Received">
@@ -49,7 +49,7 @@ class VerticalMenu extends React.Component {
                                         </Tooltip>
                                     </div>
                                 </Link>
-                            </div> */}
+                            </div>
                             {/* <div className="vertical-menu-icon-menu-button">
                                 <Link to="/profile/reminders">
                                     <div>
