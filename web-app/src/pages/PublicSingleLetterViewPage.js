@@ -2,6 +2,8 @@ import React from 'react';
 import './../styles/SingleLetterViewPage.css';
 import './../App.css';
 import appLogo from "../img/WriteNow-logos.jpeg";
+import Tooltip from '@mui/material/Tooltip';
+import ErrorIcon from '@mui/icons-material/Error';
 
 import pumpkinStationary from "../img/pumpkin-stationery.jpeg";
 
@@ -47,7 +49,14 @@ class PublicSingleLetterViewPage extends React.Component {
                             <img src={appLogo} className="app-logo" alt="app-logo"></img>
                         </div>
                     </div>
-                    Letter Not Found or Not Authorized
+                    <div className="empty-letters-page-container error-loading">
+                        <div>Letter not found :/</div>
+                        <div className="empty-letters-page-icon">
+                            <Tooltip title="Error">
+                                <ErrorIcon sx={{ fontSize: 30 }}/>
+                            </Tooltip>
+                        </div>
+                    </div>
                 </div>
             )
         }
