@@ -5,6 +5,10 @@ import AppHeader from './../components/AppHeader';
 import VerticalMenu from '../components/VerticalMenu';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import CircularProgress from '@mui/material/CircularProgress';
+import Modal from '@material-ui/core/Modal';
+import Backdrop from '@material-ui/core/Backdrop';
+import Fade from '@material-ui/core/Fade';
+import ShareDocumentComponent from './../components/ShareDocumentComponent';
 
 import flowOutlineStationery from "../img/flow-outline-stationery.jpeg";
 import pumpkinStationary from "../img/pumpkin-stationery.jpeg";
@@ -37,13 +41,16 @@ class LetterEditorPage extends React.Component {
             stationary: pumpkinStationary,
             autoSaveTime: 1670807532,
             isSavingDocument: false,
-            isLoadingPage: true
+            isLoadingPage: true,
+            shareModalOpen: false
         }
 
         this.updateFontFamily = this.updateFontFamily.bind(this);
         this.toggleFontFamilySelect = this.toggleFontFamilySelect.bind(this);
         this.updateText = this.updateText.bind(this);
         this.save = this.save.bind(this);
+        this.closeModal = this.closeModal.bind(this);
+        this.openShareModal = this.openShareModal.bind(this);
     }
 
     componentDidMount() {
@@ -215,6 +222,18 @@ class LetterEditorPage extends React.Component {
         this.setState({fontFamilySelectOpen: !this.state.fontFamilySelectOpen});
     }
 
+    closeModal() {
+        this.setState({
+            shareModalOpen: false
+        });
+    }
+
+    openShareModal() {
+        this.setState({
+            shareModalOpen: true
+        });
+    }
+
     render() {
         let fontOptions = this.generateFontOptions();
         let stationaryOptions = this.generateStationaryOptions();
@@ -280,7 +299,7 @@ class LetterEditorPage extends React.Component {
                                 <button className="toolbar-button" onClick={this.save}>Save</button>
                             </div>
                             <div className="toolbar-button-wrapper">
-                                <button className="toolbar-button">Share</button>
+                                <button className="toolbar-button" onClick={this.openShareModal}>Share</button>
                             </div>
                             <div className="loading-spinner-container" hidden={!this.state.isSavingDocument}>
                                 <CircularProgress />
@@ -289,6 +308,25 @@ class LetterEditorPage extends React.Component {
                         </div>
                     </div>
                 </div>
+                <Modal
+                    aria-labelledby="transition-modal-title"
+                    aria-describedby="transition-modal-description"
+                    open={this.state.shareModalOpen}
+                    onClose={this.closeModal}
+                    closeAfterTransition
+                    BackdropComponent={Backdrop}
+                    BackdropProps={{
+                        timeout: 500,
+                    }}
+                >
+                    <Fade in={this.state.shareModalOpen}>
+                        <div className="login-modal-wrapper share-modal">
+                            <div>
+                                <ShareDocumentComponent letterId={this.state.id} letterAuthorization={this.state.authorization}></ShareDocumentComponent>
+                            </div>
+                        </div>
+                    </Fade>
+                </Modal>
             </div>
         )
     }

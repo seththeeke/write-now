@@ -91,11 +91,11 @@ class LetterListItem extends React.Component {
                         </Tooltip>
                     </div>
                 </Link>
-                <div className="list-item-icon" onClick={this.openMoveModal}>
+                {/* <div className="list-item-icon" onClick={this.openMoveModal}>
                     <Tooltip title="Move">
                         <DriveFileMoveIcon />
                     </Tooltip>
-                </div>
+                </div> */}
                 <div className="list-item-icon" onClick={this.openDeleteModal}>
                     <Tooltip title="Delete">
                         <DeleteIcon />
