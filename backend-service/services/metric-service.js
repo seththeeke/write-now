@@ -10,6 +10,7 @@ module.exports = {
     DOCUMENT_NOT_AUTHORIZED_FAILURE: "DOCUMENT_NOT_AUTHORIZED_FAILURE",
     SHARE_LETTER: "SHARE_LETTER",
     SHARE_LETTER_FAILURE: "SHARE_LETTER_FAILURE",
+    NEW_LETTER_CREATED: "NEW_LETTER_CREATED",
 
     createMetric: function(metricCode, metricBody){
         if (metricBody) {

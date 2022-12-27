@@ -18,6 +18,9 @@ class DocumentsService {
       let request = {
         body: document
       }
+      if (document.id){
+        this.singleDocumentCache[document.id] = undefined;
+      }
       return this.amplifyRequestService.requestWithAmplifyToken(this.apiName, '/documents', "POST", request);
     }
 

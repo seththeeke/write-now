@@ -5,46 +5,79 @@ var metricService = require('./metric-service');
 module.exports = {
     
     deleteDocument: function(token, documentId, completedCallback) {
-        // need to load document and check if accountId on the token matches the accountId on the existing document
-        documentsDao.deleteDocumentById(
-            token.accountId,
-            documentId,
-            function(response){
-                completedCallback(response);
+        this._getDocumentForAccountId(token.accountId, documentId, function(response){
+            if (response && response.response && response.response.id) {
+                documentsDao.deleteDocumentById(
+                    token.accountId,
+                    documentId,
+                    function(response){
+                        completedCallback(response);
+                    }
+                );
+            } else {
+                metricService.createMetric(metricService.DOCUMENT_NOT_AUTHORIZED_FAILURE, {accountId: token.accountId, documentId: documentId});
+                completedCallback("Not Authorized to Delete Document");
             }
-        );
+        });
     },
     
     saveDocument: function(token, document, completedCallback) {
         console.log("Saving document with id: " + document.id);
         if (document.id) {
-            // load existing document
-            // check if accountId on document.accountId.S === token.accountId
-            // reject if they are different
-            // move forward if not
+            this._getDocumentForAccountId(token.accountId, document.id, function(response){
+                if (response && response.response && response.response.id) {
+                    documentsDao.putDocument(
+                        document.id,
+                        token.accountId,
+                        token.sub,
+                        document.receiverAccountId,
+                        document.title,
+                        document.createdDate,
+                        document.body,
+                        document.fontFamily,
+                        document.stationaryId,
+                        document.type,
+                        document.sentDate,
+                        document.authorization,
+                        document.lastModifiedTimestamp,
+                        document.shareType,
+                        function(response){
+                            completedCallback({
+                                documentId: response.Item.id.S,
+                                lastModifiedTimestamp: response.Item.lastModifiedTimestamp.N
+                            });
+                        }
+                    );
+                } else {
+                    metricService.createMetric(metricService.DOCUMENT_NOT_AUTHORIZED_FAILURE, {accountId: token.accountId, documentId: document.id});
+                    completedCallback("Not Authorized to Save Document");
+                }
+            });
+        } else {
+            metricService.createMetric(metricService.NEW_LETTER_CREATED, {accountId: token.accountId});
+            documentsDao.putDocument(
+                document.id,
+                token.accountId,
+                token.sub,
+                document.receiverAccountId,
+                document.title,
+                document.createdDate,
+                document.body,
+                document.fontFamily,
+                document.stationaryId,
+                document.type,
+                document.sentDate,
+                document.authorization,
+                document.lastModifiedTimestamp,
+                document.shareType,
+                function(response){
+                    completedCallback({
+                        documentId: response.Item.id.S,
+                        lastModifiedTimestamp: response.Item.lastModifiedTimestamp.N
+                    });
+                }
+            );
         }
-        documentsDao.putDocument(
-            document.id,
-            token.accountId,
-            token.sub,
-            document.receiverAccountId,
-            document.title,
-            document.createdDate,
-            document.body,
-            document.fontFamily,
-            document.stationaryId,
-            document.type,
-            document.sentDate,
-            document.authorization,
-            document.lastModifiedTimestamp,
-            document.shareType,
-            function(response){
-                completedCallback({
-                    documentId: response.Item.id.S,
-                    lastModifiedTimestamp: response.Item.lastModifiedTimestamp.N
-                });
-            }
-        );
     },
 
     getDocumentsForUser: function(token, completedCallback) {
