@@ -91,17 +91,17 @@ class InboxPage extends React.Component {
 
     setSelectedSort(sort) {
         if (sort === CREATED_DATE) {
-            document.getElementById("createdDateSortBy").classList.add("sort-selected");
-            document.getElementById("titleSortBy").classList.remove("sort-selected");
-            document.getElementById("sentDateSortBy").classList.remove("sort-selected");
+            document.getElementById("createdDateSortByInbox").classList.add("sort-selected");
+            document.getElementById("titleSortByInbox").classList.remove("sort-selected");
+            document.getElementById("sentDateSortByInbox").classList.remove("sort-selected");
         } else if (sort === TITLE) {
-            document.getElementById("createdDateSortBy").classList.remove("sort-selected");
-            document.getElementById("titleSortBy").classList.add("sort-selected");
-            document.getElementById("sentDateSortBy").classList.remove("sort-selected");
+            document.getElementById("createdDateSortByInbox").classList.remove("sort-selected");
+            document.getElementById("titleSortByInbox").classList.add("sort-selected");
+            document.getElementById("sentDateSortByInbox").classList.remove("sort-selected");
         } else if (sort === SENT_DATE) {
-            document.getElementById("createdDateSortBy").classList.remove("sort-selected");
-            document.getElementById("titleSortBy").classList.remove("sort-selected");
-            document.getElementById("sentDateSortBy").classList.add("sort-selected");
+            document.getElementById("createdDateSortByInbox").classList.remove("sort-selected");
+            document.getElementById("titleSortByInbox").classList.remove("sort-selected");
+            document.getElementById("sentDateSortByInbox").classList.add("sort-selected");
         }
     }
 
@@ -111,9 +111,9 @@ class InboxPage extends React.Component {
                 <div className="letter-view-header">
                     <div>
                         <div className="sort-by-text sort-by-header">Sort By: </div>
-                        <div id="createdDateSortBy" className="sort-by-text sort-by-option sort-selected" onClick={this.sortByCreatedDate}>Created Date</div>
-                        <div id="titleSortBy" className="sort-by-text sort-by-option" onClick={this.sortByTitle}>Title</div>
-                        <div id="sentDateSortBy" className="sort-by-text sort-by-option" onClick={this.sortBySentDate}>Sent Date</div>
+                        <div id="createdDateSortByInbox" className="sort-by-text sort-by-option sort-selected" onClick={this.sortByCreatedDate}>Created Date</div>
+                        <div id="titleSortByInbox" className="sort-by-text sort-by-option" onClick={this.sortByTitle}>Title</div>
+                        <div id="sentDateSortByInbox" className="sort-by-text sort-by-option" onClick={this.sortBySentDate}>Sent Date</div>
                     </div>
                 </div>
                 <LetterDisplayView isReadOnly="true" letters={this.state.letters}></LetterDisplayView>
