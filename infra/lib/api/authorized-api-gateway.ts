@@ -5,10 +5,12 @@ import { GetDocumentsLambda } from './lambda/get-documents-lambda';
 import { SaveDocumentLambda } from './lambda/save-document-lambda';
 import { DeleteDocumentLambda } from './lambda/delete-document-lambda';
 import { ShareLetterLambda } from './lambda/share-letter-lambda';
+import { GetStationaryLambda } from './lambda/get-stationary-lambda';
 
 export interface AuthorizedApiGatewayProps {
     userPoolArn: string;
-    documentTable: ddb.Table
+    documentTable: ddb.Table;
+    stationaryTable: ddb.Table;
 }
 export class AuthorizedApiGateway extends cdk.Construct {
     authorizedAPIGateway: apigateway.RestApi;
@@ -28,6 +30,7 @@ export class AuthorizedApiGateway extends cdk.Construct {
         this.authorizedAPIGateway.root.addMethod('ANY');
         const documentsResource = this.authorizedAPIGateway.root.addResource('documents');
         const shareResource = this.authorizedAPIGateway.root.addResource('share');
+        const stationaryResource = this.authorizedAPIGateway.root.addResource('stationaries');
 
         const cognitoAuthorizer = new apigateway.CfnAuthorizer(this, 'CognitoAuthorizer', {
             name: 'CognitoAuthorizer',
@@ -75,6 +78,17 @@ export class AuthorizedApiGateway extends cdk.Construct {
         });
         const shareLetterLambdaIntegration = new apigateway.LambdaIntegration(shareLetterLambda);
         shareResource.addMethod('POST', shareLetterLambdaIntegration, {
+            authorizationType: apigateway.AuthorizationType.COGNITO,
+            authorizer: {
+                authorizerId: cognitoAuthorizer.ref
+            }
+        });
+
+        const getStationaryLambda = new GetStationaryLambda(this, "GetStationaryLambda", {
+            stationaryTable: props.stationaryTable
+        });
+        const getStationaryLambdaIntegration = new apigateway.LambdaIntegration(getStationaryLambda);
+        stationaryResource.addMethod('GET', getStationaryLambdaIntegration, {
             authorizationType: apigateway.AuthorizationType.COGNITO,
             authorizer: {
                 authorizerId: cognitoAuthorizer.ref

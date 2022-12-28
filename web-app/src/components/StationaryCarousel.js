@@ -5,9 +5,12 @@ import Carousel from "react-multi-carousel";
 import "react-multi-carousel/lib/styles.css";
 
 // Needs to be replaced with WriteNow Stationary
-import flowOutlineStationery from "../img/flow-outline-stationery.jpeg";
-import pumpkinStationary from "../img/pumpkin-stationery.jpeg";
-import vintageBirds from "../img/vintage-bird-roses-stationary.jpeg";
+import balloons from "../img/stationary/balloons.PNG";
+import candyCane from "../img/stationary/candy-cane.PNG";
+import coffee from "../img/stationary/coffee.PNG";
+import loveGradient from "../img/stationary/love-gradient.PNG";
+import smooch from "../img/stationary/smooch.PNG";
+import tree from "../img/stationary/tree.PNG";
 
 class StationaryCarousel extends React.Component {
     render() {
@@ -49,22 +52,22 @@ class StationaryCarousel extends React.Component {
                     showDots={false}
                 >
                     <div className="stationary-carousel-item">
-                        <img className="stationary-carousel-image" src={flowOutlineStationery} alt="stationary-select"></img>
+                        <img className="stationary-carousel-image" src={balloons} alt="stationary-select"></img>
                     </div>
                     <div className="stationary-carousel-item">
-                        <img className="stationary-carousel-image" src={pumpkinStationary} alt="stationary-select"></img>
+                        <img className="stationary-carousel-image" src={candyCane} alt="stationary-select"></img>
                     </div>
                     <div className="stationary-carousel-item">
-                        <img className="stationary-carousel-image" src={vintageBirds} alt="stationary-select"></img>
+                        <img className="stationary-carousel-image" src={coffee} alt="stationary-select"></img>
                     </div>
                     <div className="stationary-carousel-item">
-                        <img className="stationary-carousel-image" src={flowOutlineStationery} alt="stationary-select"></img>
+                        <img className="stationary-carousel-image" src={loveGradient} alt="stationary-select"></img>
                     </div>
                     <div className="stationary-carousel-item">
-                        <img className="stationary-carousel-image" src={pumpkinStationary} alt="stationary-select"></img>
+                        <img className="stationary-carousel-image" src={smooch} alt="stationary-select"></img>
                     </div>
                     <div className="stationary-carousel-item">
-                        <img className="stationary-carousel-image" src={vintageBirds} alt="stationary-select"></img>
+                        <img className="stationary-carousel-image" src={tree} alt="stationary-select"></img>
                     </div>
                 </Carousel>
             </div>);

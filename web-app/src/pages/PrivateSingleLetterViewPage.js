@@ -14,7 +14,6 @@ class PrivateSingleLetterViewPage extends React.Component {
             letter: [],
             isLoadingPage: true
         }
-
     }
 
     componentDidMount() {

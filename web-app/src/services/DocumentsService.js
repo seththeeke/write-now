@@ -73,6 +73,10 @@ class DocumentsService {
       }
       return this.amplifyRequestService.requestWithAmplifyToken(this.apiName, '/share', "POST", request);
     }
+
+    getStationary() {
+      return this.amplifyRequestService.requestWithAmplifyToken(this.apiName, '/stationaries', "GET");
+    }
   
   }
   

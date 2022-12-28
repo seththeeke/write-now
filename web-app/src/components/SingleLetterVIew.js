@@ -4,8 +4,6 @@ import './../App.css';
 import Tooltip from '@mui/material/Tooltip';
 import ErrorIcon from '@mui/icons-material/Error';
 
-import pumpkinStationary from "../img/pumpkin-stationery.jpeg";
-
 class SingleLetterView extends React.Component {
     render() {
         let letter = (this.props.letter && (this.props.letter.length > 0)) ? this.props.letter[0] : undefined;
@@ -24,7 +22,7 @@ class SingleLetterView extends React.Component {
         }
         return (
             <div className="letter-container">
-                <div className="letter-view" style={{ backgroundImage: `url(${pumpkinStationary})` }}>
+                <div className="letter-view" style={{ backgroundImage: `url(${letter.stationaryId})` }}>
                     <div className="letter-content" style={{ fontFamily: `${letter.fontFamily}` }}>
                         <div>
                             {letter.body}

@@ -10,18 +10,15 @@ import Backdrop from '@material-ui/core/Backdrop';
 import Fade from '@material-ui/core/Fade';
 import ShareDocumentComponent from './../components/ShareDocumentComponent';
 
-import flowOutlineStationery from "../img/flow-outline-stationery.jpeg";
-import pumpkinStationary from "../img/pumpkin-stationery.jpeg";
-import vintageBirds from "../img/vintage-bird-roses-stationary.jpeg";
-
 import {userContext} from './../userContext';
 
 var PLACEHOLDER_TEXT = "Write your letter here!"
 var AUTH_PRIVATE = "PRIVATE";
-var DEFAULT_STATIONARY = pumpkinStationary;
 var DEFAULT_FONT_FAMILY = "Luminari";
 var DEFAULT_TITLE = "Untitled";
 var _20_SECONDS = 20000;
+var STATIONARY_BASE_URL = "https://stationary-bucket.s3.us-east-1.amazonaws.com/stationary/";
+var DEFAULT_STATIONARY_URL = STATIONARY_BASE_URL + "love-gradient.PNG";
 
 class LetterEditorPage extends React.Component {
     constructor(props) {
@@ -32,16 +29,17 @@ class LetterEditorPage extends React.Component {
             createdDate: 1670807502,
             body: PLACEHOLDER_TEXT,
             fontFamily: DEFAULT_FONT_FAMILY,
-            stationaryId: "6543",
+            stationaryId: DEFAULT_STATIONARY_URL,
             sentDate: 0,
             authorization: AUTH_PRIVATE,
             lastModifiedTimestamp: 1670807532,
             fontFamilySelectOpen: false,
-            stationary: pumpkinStationary,
+            stationary: DEFAULT_STATIONARY_URL,
             autoSaveTime: 1670807532,
             isSavingDocument: false,
             isLoadingPage: true,
-            shareModalOpen: false
+            shareModalOpen: false,
+            stationaryOptions: []
         }
 
         this.updateFontFamily = this.updateFontFamily.bind(this);
@@ -61,8 +59,8 @@ class LetterEditorPage extends React.Component {
             letterId = pathParams[2];
         }
         if (this.documentsService && letterId) {
-            this.documentsService.getDocumentById(letterId).then(function(
-                response){
+            this.documentsService.getDocumentById(letterId).then(
+                function(response){
                     let letter = response.data.response;
                     document.getElementById("letterTextEditor").value = letter.body;
                     document.getElementById("documentTitleInput").value = letter.title;
@@ -73,11 +71,13 @@ class LetterEditorPage extends React.Component {
                         body: letter.body,
                         fontFamily: letter.fontFamily,
                         stationaryId: letter.stationaryId,
+                        stationary: letter.stationaryId,
                         sentDate: letter.sentTimestamp,
                         authorization: letter.authorization,
                         lastModifiedTimestamp: letter.lastModifiedTimestamp,
                         isLoadingPage: false
                     });
+                    this.generateStationaryOptions();
                 }.bind(this),
                 function(error){
                     console.log(error);
@@ -93,11 +93,11 @@ class LetterEditorPage extends React.Component {
                 createdDate: millisNow,
                 body: PLACEHOLDER_TEXT,
                 fontFamily: DEFAULT_FONT_FAMILY,
-                stationaryId: "6543",
+                stationaryId: DEFAULT_STATIONARY_URL,
                 sentDate: 0,
                 authorization: AUTH_PRIVATE,
                 lastModifiedTimestamp: millisNow,
-                stationary: DEFAULT_STATIONARY,
+                stationary: DEFAULT_STATIONARY_URL,
                 autoSaveTime: millisNow,
                 isLoadingPage: false
             });
@@ -126,24 +126,34 @@ class LetterEditorPage extends React.Component {
     }
 
     generateStationaryOptions() {
-        // load these from database
-        // let stationaries = [pumpkinStationary, flowOutlineStationery, vintageBirds,pumpkinStationary, flowOutlineStationery, vintageBirds,pumpkinStationary, flowOutlineStationery, vintageBirds,pumpkinStationary, flowOutlineStationery, vintageBirds,pumpkinStationary, flowOutlineStationery, vintageBirds,pumpkinStationary, flowOutlineStationery, vintageBirds];
-        let stationaries = [pumpkinStationary, flowOutlineStationery, vintageBirds,];
-        let options = [];
-        for (let i in stationaries){
-            let stationary = stationaries[i];
-            let key = "stationary-select-" + stationaries[i];
-            let stationaryClass = "stationary-option";
-            if (this.state.stationary === stationary) {
-                stationaryClass = "stationary-option-selected";
-            }
-            options.push(
-                <div key={key} className={stationaryClass} onClick={this.updateStationary.bind(this, stationary)}>
-                    <img src={stationary} className="stationary-option-img" alt="stationary-select"></img>
-                </div>
-            )
+        if (this.documentsService) {
+            this.documentsService.getStationary().then(
+                function(response){
+                    let stationaries = response.data;
+                    let options = [];
+                    for (let i in stationaries){
+                        let stationary = stationaries[i];
+                        let key = "stationary-select-" + stationary.id;
+                        let stationaryUrl = STATIONARY_BASE_URL + stationary.stationaryKey;
+                        let stationaryClass = "stationary-option";
+                        if (this.state.stationary === stationaryUrl) {
+                            stationaryClass += " stationary-option-selected";
+                        }
+                        options.push(
+                            <div key={key} className={stationaryClass} onClick={this.updateStationary.bind(this, stationary)}>
+                                <img src={stationaryUrl} className="stationary-option-img" alt="stationary-select"></img>
+                            </div>
+                        )
+                    }
+                    this.setState({
+                        stationaryOptions: options
+                    });
+                }.bind(this),
+                function(error){
+                    console.log(error);
+                }
+            );
         }
-        return options;
     }
 
     updateFontFamily(fontFamily, event){
@@ -154,8 +164,19 @@ class LetterEditorPage extends React.Component {
     }
 
     updateStationary(stationary, event){
+        let options = document.getElementsByClassName("stationary-option");
+        for (let i in options) {
+            let option = options[i];
+            if (option.children && option.children[0].src.includes(stationary.stationaryKey)) {
+                option.classList.add("stationary-option-selected");
+            } else {
+                if (option.classList) {
+                    option.classList.remove("stationary-option-selected");
+                }
+            }
+        }
         this.setState({
-            stationary: stationary
+            stationary: STATIONARY_BASE_URL + stationary.stationaryKey
         });
     }
 
@@ -192,9 +213,9 @@ class LetterEditorPage extends React.Component {
             createdDate: millisNow,
             body: document.getElementById("letterTextEditor").value ? document.getElementById("letterTextEditor").value : "",
             fontFamily: this.state.fontFamily,
-            stationaryId: "myStationaryId",
+            stationaryId: this.state.stationary,
             sentDate: this.state.sentDate ? this.state.sentDate : 0,
-            authorization: AUTH_PRIVATE,
+            authorization: this.state.authorization,
             lastModifiedTimestamp: millisNow,
             type: "DOCUMENT"
         }
@@ -240,12 +261,12 @@ class LetterEditorPage extends React.Component {
             createdDate: new Date().getTime(),
             body: PLACEHOLDER_TEXT,
             fontFamily: DEFAULT_FONT_FAMILY,
-            stationaryId: "6543",
+            stationaryId: DEFAULT_STATIONARY_URL,
             sentDate: 0,
             authorization: AUTH_PRIVATE,
             lastModifiedTimestamp: new Date().getTime(),
             fontFamilySelectOpen: false,
-            stationary: pumpkinStationary,
+            stationary: DEFAULT_STATIONARY_URL,
             autoSaveTime: 0,
             isSavingDocument: false,
             shareModalOpen: false
@@ -256,7 +277,6 @@ class LetterEditorPage extends React.Component {
 
     render() {
         let fontOptions = this.generateFontOptions();
-        let stationaryOptions = this.generateStationaryOptions();
         let autoSaveDate = new Date(this.state.lastModifiedTimestamp);
         let time = autoSaveDate.toLocaleTimeString('en-US');
         let date = autoSaveDate.toLocaleDateString('en-US');
@@ -311,7 +331,7 @@ class LetterEditorPage extends React.Component {
                         <div className="toolbar-container stationary-toolbar-select-container">
                             <div className="toolbar-select-label">Stationary</div>
                             <div className="stationary-select">
-                                {stationaryOptions}
+                                {this.state.stationaryOptions}
                             </div>
                         </div>
                         <div className="toolbar-button-group">

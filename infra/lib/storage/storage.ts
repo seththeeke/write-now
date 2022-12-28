@@ -1,9 +1,12 @@
 import * as cdk from '@aws-cdk/core';
 import * as ddb from '@aws-cdk/aws-dynamodb';
+import * as s3 from '@aws-cdk/aws-s3';
 
 export class Storage extends cdk.Construct {
     accountTable: ddb.Table;
     documentTable: ddb.Table;
+    stationaryTable: ddb.Table;
+    stationaryBucket: s3.Bucket;
 
     constructor(scope: cdk.Construct) {
         super(scope, "WriteNowStorage");
@@ -42,6 +45,22 @@ export class Storage extends cdk.Construct {
                 name: "accountId",
                 type: ddb.AttributeType.STRING
             }
+        });
+
+        this.stationaryTable = new ddb.Table(this, "StationaryTable", {
+            partitionKey: {
+                name: "id",
+                type: ddb.AttributeType.STRING
+            },
+            pointInTimeRecovery: true,
+            billingMode: ddb.BillingMode.PAY_PER_REQUEST,
+            tableName: "StationaryTable",
+            stream: ddb.StreamViewType.NEW_AND_OLD_IMAGES
+        });
+
+        this.stationaryBucket = new s3.Bucket(this, "StationaryBucket", {
+            bucketName: "stationary-bucket",
+            publicReadAccess: true
         });
     }
 }
