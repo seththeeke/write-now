@@ -18,7 +18,6 @@ import {userContext} from './../userContext';
 
 var PLACEHOLDER_TEXT = "Write your letter here!"
 var AUTH_PRIVATE = "PRIVATE";
-var AUTH_PUBLIC = "PUBLIC";
 var DEFAULT_STATIONARY = pumpkinStationary;
 var DEFAULT_FONT_FAMILY = "Luminari";
 var DEFAULT_TITLE = "Untitled";
@@ -29,13 +28,13 @@ class LetterEditorPage extends React.Component {
         super(props);
         this.state = {
             id: "",
-            title: "Untitled",
+            title: DEFAULT_TITLE,
             createdDate: 1670807502,
             body: PLACEHOLDER_TEXT,
-            fontFamily: "Luminari",
+            fontFamily: DEFAULT_FONT_FAMILY,
             stationaryId: "6543",
             sentDate: 0,
-            authorization: "PUBLIC",
+            authorization: AUTH_PRIVATE,
             lastModifiedTimestamp: 1670807532,
             fontFamilySelectOpen: false,
             stationary: pumpkinStationary,
@@ -51,6 +50,7 @@ class LetterEditorPage extends React.Component {
         this.save = this.save.bind(this);
         this.closeModal = this.closeModal.bind(this);
         this.openShareModal = this.openShareModal.bind(this);
+        this.resetLetterEditor = this.resetLetterEditor.bind(this);
     }
 
     componentDidMount() {
@@ -203,7 +203,6 @@ class LetterEditorPage extends React.Component {
         }
         this.documentsService.saveDocument(documentToSave).then(function(
             response){
-                console.log(response);
                 this.setState({
                     isSavingDocument: false,
                     id: response.data.documentId,
@@ -234,6 +233,27 @@ class LetterEditorPage extends React.Component {
         });
     }
 
+    resetLetterEditor() {
+        this.setState({
+            id: "",
+            title: DEFAULT_TITLE,
+            createdDate: new Date().getTime(),
+            body: PLACEHOLDER_TEXT,
+            fontFamily: DEFAULT_FONT_FAMILY,
+            stationaryId: "6543",
+            sentDate: 0,
+            authorization: AUTH_PRIVATE,
+            lastModifiedTimestamp: new Date().getTime(),
+            fontFamilySelectOpen: false,
+            stationary: pumpkinStationary,
+            autoSaveTime: 0,
+            isSavingDocument: false,
+            shareModalOpen: false
+        });
+        document.getElementById("letterTextEditor").value = PLACEHOLDER_TEXT;
+        document.getElementById("documentTitleInput").value = DEFAULT_TITLE;
+    }
+
     render() {
         let fontOptions = this.generateFontOptions();
         let stationaryOptions = this.generateStationaryOptions();
@@ -243,7 +263,7 @@ class LetterEditorPage extends React.Component {
         let dateString = time + " " + date;
         return (
             <div>
-                <AppHeader></AppHeader>
+                <AppHeader resetLetterEditor={this.resetLetterEditor}></AppHeader>
                 <div className="letter-view-container">
                     <VerticalMenu></VerticalMenu>
                     <div className="page-loading-spinner" hidden={!this.state.isLoadingPage}>

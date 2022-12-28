@@ -28,7 +28,7 @@ class AppHeader extends React.Component {
         }
         return (
             <userContext.Consumer>
-                {({user, logoutUser, loginUser}) => {
+                {({user}) => {
                     return (
                         <div className="app-header">
                             <div className="app-logo-container">
@@ -41,7 +41,7 @@ class AppHeader extends React.Component {
                                     </Tooltip>
                                 </div>
                             </div>
-                            <div className="horizontal-menu-icon-button">
+                            <div className="horizontal-menu-icon-button" onClick={this.props.resetLetterEditor}>
                                 <Link to="/edit">
                                     <div>
                                         <Tooltip title="Create New Letter">
