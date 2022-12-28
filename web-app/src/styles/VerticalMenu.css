@@ -20,3 +20,8 @@
     margin: auto;
     cursor: pointer;
 }
+
+.vertical-menu-selected {
+    background-color: #F8FBFD;
+    color: #041A2D;
+}

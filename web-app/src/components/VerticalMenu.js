@@ -12,27 +12,14 @@ import Tooltip from '@mui/material/Tooltip';
 import {userContext} from './../userContext';
 
 class VerticalMenu extends React.Component {
-    constructor(props){
-        super(props);
-        this.state = {
-        }
-    }
-
-    componentDidMount() {
-        // console.log(this.context);
-    }
-
-    componentDidUpdate(props) {
-        // console.log(this.context);
-    }
-
     render() {
+        let windowPath = window.location.pathname;
         return (
             <userContext.Consumer>
                 {({user, logoutUser}) => {
                     return (
                         <div className="vertical-app-menu-container">
-                            <div className="vertical-menu-icon-menu-button">
+                            <div className={windowPath.includes("/profile/letters") ? "vertical-menu-icon-menu-button vertical-menu-selected" : "vertical-menu-icon-menu-button"}>
                                 <Link to="/profile/letters">
                                     <div>
                                         <Tooltip title="My Letters">
@@ -41,7 +28,7 @@ class VerticalMenu extends React.Component {
                                     </div>
                                 </Link>
                             </div>
-                            <div className="vertical-menu-icon-menu-button">
+                            <div className={windowPath.includes("/profile/inbox") ? "vertical-menu-icon-menu-button vertical-menu-selected" : "vertical-menu-icon-menu-button"}>
                                 <Link to="/profile/inbox">
                                     <div>
                                         <Tooltip title="Letters I've Received">
