@@ -1,0 +1,61 @@
+import React from 'react';
+import './../styles/PrivateSingleLetterViewPage.css';
+import './../App.css';
+import AppHeader from './../components/AppHeader';
+import VerticalMenu from '../components/VerticalMenu';
+
+import {userContext} from './../userContext';
+import SingleLetterView from '../components/SingleLetterVIew';
+
+class PrivateSingleLetterViewPage extends React.Component {
+    constructor(props) {
+        super(props);
+        this.state = {
+            letter: [],
+            isLoadingPage: true
+        }
+
+    }
+
+    componentDidMount() {
+        this.documentsService = this.context.documentsService;
+        let pathParams = window.location.pathname.split("/");
+        let letterId = undefined;
+        if (pathParams.length > 2) {
+            letterId = pathParams[2];
+        }
+        if (this.documentsService && letterId) {
+            this.documentsService.getDocumentById(letterId).then(
+                function(response){
+                    let letter = response.data.response;
+                    this.setState({
+                        letter: [letter],
+                        isLoadingPage: false
+                    });
+                }.bind(this),
+                function(error){
+                    console.log(error);
+                    this.setState({
+                        isLoadingPage: false
+                    });
+                }.bind(this));
+        }
+    }
+
+    render() {
+        return (
+            <div>
+                <AppHeader></AppHeader>
+                <div className="letter-view-container">
+                    <VerticalMenu></VerticalMenu>
+                    <div className="single-letter-view-container">
+                        <SingleLetterView letter={this.state.letter}></SingleLetterView>
+                    </div>
+                </div>
+            </div>
+        )
+    }
+}
+
+PrivateSingleLetterViewPage.contextType = userContext;
+export default PrivateSingleLetterViewPage;

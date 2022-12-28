@@ -18,11 +18,14 @@
     /* tablet, landscape iPad, lo-res laptops ands desktops */
     .letter-container {
         font-size: 1.3em;
+        height: 100%;
+        width: 100%;
     }
 
     .letter-view {
-        height: 97vh;
-        width: 75vh;
+        font-size: 1.3em;
+        height: 90%;
+        width: 33%;
     }
 }
 @media (min-width:1025px) { /* big landscape tablets, laptops, and desktops */ }
@@ -31,4 +34,8 @@
 .letter-content {
     padding: 35px 35px;
     text-align: left;
+}
+
+.public-view-container {
+    height: 100vh;
 }
