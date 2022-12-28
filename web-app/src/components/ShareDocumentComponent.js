@@ -54,9 +54,6 @@ class ShareDocumentComponent extends React.Component {
         this.documentsService = this.context.documentsService;
     }
 
-    componentDidUpdate() {
-    }
-
     shareViaURL() {
         this.setState({
             shareView: URL_VIEW
@@ -217,7 +214,7 @@ class ShareDocumentComponent extends React.Component {
                         <div className="disclaimer-text">By enabling public access, your receiver will not have to login to view your letter. <b>Disclaimer</b>: This also means anyone who has your URL will be able to read your letter.</div>
                         <div className="share-to-user-container">
                             <div className="input-container">
-                                <input id="receiverEmailAddress" className="login-input" placeholder={this.state.letterAuthorization === PRIVATE_AUTH ? EMAIL_PLACEHOLDER_PRIVATE : EMAIL_PLACEHOLDER_PUBLIC} onBlur={this.validateQrCodeEmail}></input>
+                                <input id="receiverEmailAddress" className="login-input" placeholder={this.state.letterAuthorization === PRIVATE_AUTH ? EMAIL_PLACEHOLDER_PRIVATE : EMAIL_PLACEHOLDER_PUBLIC} onBlur={this.validateQrCodeEmail} value={this.props.receiver}></input>
                                 <div className="criteria-not-met" hidden={this.state.validEmailForSharing}>Invalid, please use a valid email address, e.g. myname@gmail.com</div>
                             </div>
                         </div>
@@ -253,7 +250,7 @@ class ShareDocumentComponent extends React.Component {
                         <div className="disclaimer-text">By enabling public access, your receiver will not have to login to view your letter. <b>Disclaimer</b>: This also means anyone who has your URL will be able to read your letter.</div>
                         <div className="share-to-user-container">
                             <div className="input-container">
-                                <input id="receiverEmailAddressQrCode" className="login-input" placeholder={this.state.letterAuthorization === PRIVATE_AUTH ? EMAIL_PLACEHOLDER_PRIVATE : EMAIL_PLACEHOLDER_PUBLIC} onBlur={this.validateQrCodeEmail}></input>
+                                <input id="receiverEmailAddressQrCode" className="login-input" placeholder={this.state.letterAuthorization === PRIVATE_AUTH ? EMAIL_PLACEHOLDER_PRIVATE : EMAIL_PLACEHOLDER_PUBLIC} onBlur={this.validateQrCodeEmail} value={this.props.receiver}></input>
                                 <div className="criteria-not-met" hidden={this.state.validEmailForSharing}>Invalid, please use a valid email address, e.g. myname@gmail.com</div>
                             </div>
                         </div>
@@ -291,7 +288,7 @@ class ShareDocumentComponent extends React.Component {
                         <div className="disclaimer-text">Sharing via secret key means your receiver will have to login to unlock their letter. <b>Disclaimer</b>: If you have already set up a secret key, this will generate a new key and lock your letter again.</div>
                         <div className="share-to-user-container">
                             <div className="input-container">
-                                <input id="receiverEmailAddressSecretKey" className="login-input" placeholder={EMAIL_PLACEHOLDER_PRIVATE} onBlur={this.validateSecretKeyEmail}></input>
+                                <input id="receiverEmailAddressSecretKey" className="login-input" placeholder={EMAIL_PLACEHOLDER_PRIVATE} onBlur={this.validateSecretKeyEmail} value={this.props.receiver}></input>
                                 <div className="criteria-not-met" hidden={this.state.validEmailForSharing}>Invalid, please use a valid email address, e.g. myname@gmail.com</div>
                             </div>
                         </div>

@@ -75,6 +75,7 @@ class LetterEditorPage extends React.Component {
                         sentDate: letter.sentTimestamp,
                         authorization: letter.authorization,
                         lastModifiedTimestamp: letter.lastModifiedTimestamp,
+                        receiverEmail: letter.receiverEmail,
                         isLoadingPage: false
                     });
                     this.generateStationaryOptions();
@@ -101,6 +102,7 @@ class LetterEditorPage extends React.Component {
                 autoSaveTime: millisNow,
                 isLoadingPage: false
             });
+            this.generateStationaryOptions();
         }
     }
 
@@ -362,7 +364,7 @@ class LetterEditorPage extends React.Component {
                     <Fade in={this.state.shareModalOpen}>
                         <div className="login-modal-wrapper share-modal">
                             <div>
-                                <ShareDocumentComponent letterId={this.state.id} letterAuthorization={this.state.authorization}></ShareDocumentComponent>
+                                <ShareDocumentComponent letterId={this.state.id} letterAuthorization={this.state.authorization} receiver={this.state.receiverEmail}></ShareDocumentComponent>
                             </div>
                         </div>
                     </Fade>
