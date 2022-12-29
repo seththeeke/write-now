@@ -77,6 +77,15 @@ class DocumentsService {
     getStationary() {
       return this.amplifyRequestService.requestWithAmplifyToken(this.apiName, '/stationaries', "GET");
     }
+
+    unlockLetter(letterCode) {
+      let queryParams = {
+        queryStringParameters: {
+          letterCode: [letterCode]
+        }
+      }
+      return this.amplifyRequestService.requestWithAmplifyToken(this.apiName, '/unlock-letter', "POST", queryParams);
+    }
   
   }
   

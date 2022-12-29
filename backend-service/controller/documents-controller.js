@@ -42,10 +42,21 @@ exports.shareLetterHandler = (event, context, callback) => {
     let decodedToken = syncResponseUtil.decodeJwt(event.headers.Authorization);
     let document = JSON.parse(event.body);
     if (document) {
-        documentsService.shareDocument(decodedToken.accountId, document.documentId, document.authorization, document.shareType, document.receiverEmail, function(response){
+        documentsService.shareDocument(decodedToken.accountId, decodedToken.email, document.documentId, document.authorization, document.shareType, document.receiverEmail, function(response){
             callback(null, syncResponseUtil.respond(response, 200));
         });
     } else {
         callback(null, syncResponseUtil.respond("document information is required to share", 500));
     }
 }
+
+exports.unlockLetterHandler = (event, context, callback) => {
+    let decodedToken = syncResponseUtil.decodeJwt(event.headers.Authorization);
+    if (event.queryStringParameters && event.queryStringParameters.letterCode){
+        documentsService.unlockLetter(decodedToken, event.queryStringParameters.letterCode, function(response) {
+            callback(null, syncResponseUtil.respond(response, 200));
+        });
+    } else {
+        callback(null, syncResponseUtil.respond("Letter code is required", 500));
+    }
+};

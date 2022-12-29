@@ -156,5 +156,26 @@ module.exports = {
             }
             completedCallback(data);
         });
+    },
+
+    getDocumentForUnlock: function(email, letterCode, completedCallback) {
+        let getDocumentForUnlockParams = {
+            TableName: process.env.DOCUMENT_TABLE_NAME,
+            FilterExpression: 'receiverEmail = :receiverEmail AND letterCode = :letterCode',
+            ExpressionAttributeValues: {
+                ':receiverEmail': { S: email },
+                ':letterCode': { S: letterCode }
+            }
+        }
+
+        ddb.scan(getDocumentForUnlockParams, function(err, data){
+            if (err) {
+                console.log("Failed to fetch letter to unlock", err);
+                completedCallback("Documents retrieval error");
+            } else {
+                const convertedObjects = data.Items.map((item) => AWS.DynamoDB.Converter.unmarshall(item));
+                completedCallback(convertedObjects[0]);
+            }
+        });
     }
 }

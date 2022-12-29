@@ -6,6 +6,7 @@ import { SaveDocumentLambda } from './lambda/save-document-lambda';
 import { DeleteDocumentLambda } from './lambda/delete-document-lambda';
 import { ShareLetterLambda } from './lambda/share-letter-lambda';
 import { GetStationaryLambda } from './lambda/get-stationary-lambda';
+import { UnlockLetterLambda } from './lambda/unlock-letter-lambda';
 
 export interface AuthorizedApiGatewayProps {
     userPoolArn: string;
@@ -31,6 +32,7 @@ export class AuthorizedApiGateway extends cdk.Construct {
         const documentsResource = this.authorizedAPIGateway.root.addResource('documents');
         const shareResource = this.authorizedAPIGateway.root.addResource('share');
         const stationaryResource = this.authorizedAPIGateway.root.addResource('stationaries');
+        const unlockLetterResource = this.authorizedAPIGateway.root.addResource('unlock-letter');
 
         const cognitoAuthorizer = new apigateway.CfnAuthorizer(this, 'CognitoAuthorizer', {
             name: 'CognitoAuthorizer',
@@ -89,6 +91,17 @@ export class AuthorizedApiGateway extends cdk.Construct {
         });
         const getStationaryLambdaIntegration = new apigateway.LambdaIntegration(getStationaryLambda);
         stationaryResource.addMethod('GET', getStationaryLambdaIntegration, {
+            authorizationType: apigateway.AuthorizationType.COGNITO,
+            authorizer: {
+                authorizerId: cognitoAuthorizer.ref
+            }
+        });
+
+        const unlockLetterLambda = new UnlockLetterLambda(this, "UnlockLetterLambda", {
+            documentTable: props.documentTable
+        });
+        const unlockLetterLambdaIntegration = new apigateway.LambdaIntegration(unlockLetterLambda);
+        unlockLetterResource.addMethod('POST', unlockLetterLambdaIntegration, {
             authorizationType: apigateway.AuthorizationType.COGNITO,
             authorizer: {
                 authorizerId: cognitoAuthorizer.ref
