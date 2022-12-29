@@ -3,9 +3,10 @@ import './../styles/PrivateSingleLetterViewPage.css';
 import './../App.css';
 import AppHeader from './../components/AppHeader';
 import VerticalMenu from '../components/VerticalMenu';
+import SingleLetterView from '../components/SingleLetterVIew';
+import CircularProgress from '@mui/material/CircularProgress';
 
 import {userContext} from './../userContext';
-import SingleLetterView from '../components/SingleLetterVIew';
 
 class PrivateSingleLetterViewPage extends React.Component {
     constructor(props) {
@@ -47,7 +48,12 @@ class PrivateSingleLetterViewPage extends React.Component {
                 <AppHeader></AppHeader>
                 <div className="letter-view-container">
                     <VerticalMenu></VerticalMenu>
-                    <div className="single-letter-view-container">
+                    <div className="page-loading-spinner" hidden={!this.state.isLoadingPage}>
+                        <div className="page-loading-spinner-container">
+                            <CircularProgress size="5rem" />
+                        </div>
+                    </div>
+                    <div className="single-letter-view-container" hidden={this.state.isLoadingPage}>
                         <SingleLetterView letter={this.state.letter}></SingleLetterView>
                     </div>
                 </div>

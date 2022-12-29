@@ -2,10 +2,7 @@ import React from 'react';
 import './../styles/SingleLetterViewPage.css';
 import './../App.css';
 import appLogo from "../img/WriteNow-logos.jpeg";
-import Tooltip from '@mui/material/Tooltip';
-import ErrorIcon from '@mui/icons-material/Error';
-
-import pumpkinStationary from "../img/pumpkin-stationery.jpeg";
+import CircularProgress from '@mui/material/CircularProgress';
 import SingleLetterView from '../components/SingleLetterVIew';
 
 class PublicSingleLetterViewPage extends React.Component {
@@ -13,8 +10,7 @@ class PublicSingleLetterViewPage extends React.Component {
         super(props);
         this.state = {
             letter: [],
-            stationary: pumpkinStationary,
-            fontFamily: "Luminari"
+            isLoadingPage: true
         };
         
         this.loadLetter = this.loadLetter.bind(this);
@@ -29,11 +25,14 @@ class PublicSingleLetterViewPage extends React.Component {
         this.props.publicDocumentsService.getLetterById(letterId).then(
             function(response){
                 this.setState({
-                    letter: [response.data.response]
+                    letter: [response.data.response],
+                    isLoadingPage: false
                 });
             }.bind(this),
             function(error){
-                console.log(error);
+                this.setState({
+                    isLoadingPage: false
+                });
             }.bind(this));
     }
 
@@ -45,7 +44,12 @@ class PublicSingleLetterViewPage extends React.Component {
                         <img src={appLogo} className="app-logo" alt="app-logo"></img>
                     </div>
                 </div>
-                <div className="public-view-container">
+                <div className="page-loading-spinner" hidden={!this.state.isLoadingPage}>
+                    <div className="page-loading-spinner-container">
+                        <CircularProgress size="5rem" />
+                    </div>
+                </div>
+                <div className="public-view-container" hidden={this.state.isLoadingPage}>
                     <SingleLetterView letter={this.state.letter}></SingleLetterView>
                 </div>
             </div>
