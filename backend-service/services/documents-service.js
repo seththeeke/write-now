@@ -6,7 +6,7 @@ var uuid = require('uuid');
 module.exports = {
 
     deleteDocument: function(token, documentId, completedCallback) {
-        this._getDocumentForAccountId(token.accountId, token.email, documentId, function(response){
+        this._getDocumentForAccountId(token.accountId, documentId, function(response){
             if (response && response.response && response.response.id) {
                 documentsDao.deleteDocumentById(
                     token.accountId,
@@ -25,7 +25,7 @@ module.exports = {
     saveDocument: function(token, document, completedCallback) {
         console.log("Saving document with id: " + document.id);
         if (document.id) {
-            this._getDocumentForAccountId(token.accountId, token.email, document.id, function(response){
+            this._getDocumentForAccountId(token.accountId, document.id, function(response){
                 if (response && response.response && response.response.id) {
                     documentsDao.putDocument(
                         document.id,
@@ -102,7 +102,7 @@ module.exports = {
     },
 
     getDocumentById: function(token, documentId, completedCallback) {
-        this._getDocumentForAccountId(token.accountId, token.email, documentId, completedCallback);
+        this._getDocumentForAccountIdOrReceiver(token.accountId, token.email, documentId, completedCallback);
     },
 
     getLetterById: function(documentId, completedCallback) {
@@ -120,9 +120,9 @@ module.exports = {
         });
     },
 
-    shareDocument: function(accountId, email, documentId, authorization, shareType, receiverEmail, completedCallback) {
+    shareDocument: function(accountId, documentId, authorization, shareType, receiverEmail, completedCallback) {
         metricService.createMetric(metricService.SHARE_LETTER, {accountId, documentId, shareType});
-        this._getDocumentForAccountId(accountId, email, documentId, function(response) {
+        this._getDocumentForAccountId(accountId, documentId, function(response) {
             if (response.response) {
                 let document = response.response;
                 let letterCode = undefined;
@@ -193,7 +193,23 @@ module.exports = {
         });
     },
 
-    _getDocumentForAccountId: function(accountId, email, documentId, completedCallback) {
+    _getDocumentForAccountId: function(accountId, documentId, completedCallback) {
+        documentsDao.getDocumentById(documentId, function(response) {
+            if (response.accountId !== accountId) {
+                metricService.createMetric(metricService.DOCUMENT_NOT_AUTHORIZED_FAILURE, {
+                   sourceAccount: accountId,
+                   targetAccount: response.accountId,
+                   documentId
+                });
+                completedCallback("Document Not Found");
+            }
+            completedCallback({
+                response
+            });
+        });
+    },
+
+    _getDocumentForAccountIdOrReceiver: function(accountId, email, documentId, completedCallback) {
         documentsDao.getDocumentById(documentId, function(response) {
             if (response.accountId !== accountId && response.receiverEmail != email) {
                 metricService.createMetric(metricService.DOCUMENT_NOT_AUTHORIZED_FAILURE, {
