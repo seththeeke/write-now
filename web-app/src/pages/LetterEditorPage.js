@@ -26,16 +26,12 @@ class LetterEditorPage extends React.Component {
         this.state = {
             id: "",
             title: DEFAULT_TITLE,
-            createdDate: 1670807502,
             body: PLACEHOLDER_TEXT,
             fontFamily: DEFAULT_FONT_FAMILY,
             stationaryId: DEFAULT_STATIONARY_URL,
             sentDate: 0,
-            authorization: AUTH_PRIVATE,
-            lastModifiedTimestamp: 1670807532,
             fontFamilySelectOpen: false,
             stationary: DEFAULT_STATIONARY_URL,
-            autoSaveTime: 1670807532,
             isSavingDocument: false,
             isLoadingPage: true,
             shareModalOpen: false,
@@ -219,6 +215,7 @@ class LetterEditorPage extends React.Component {
             sentDate: this.state.sentDate ? this.state.sentDate : 0,
             authorization: this.state.authorization,
             lastModifiedTimestamp: millisNow,
+            receiverEmail: this.state.receiverEmail,
             type: "DOCUMENT"
         }
         if (this.state.id) {

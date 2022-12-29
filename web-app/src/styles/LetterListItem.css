@@ -18,6 +18,11 @@
     border: 1px solid black;
 }
 
+.document {
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+}
+
 .list-item-title {
 }
 

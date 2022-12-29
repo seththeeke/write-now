@@ -67,9 +67,11 @@ class AppHeader extends React.Component {
                                 </Link>
                             </div>
                             <div className="account-container">
-                                <div className="profile-avatar">
-                                    {user[0][0].idToken.payload["cognito:username"]}
-                                </div>
+                                <Link to="/account">
+                                    <div className="profile-avatar">
+                                        {user[0][0].idToken.payload["cognito:username"]}
+                                    </div>
+                                </Link>
                             </div>
                             <Modal
                                 aria-labelledby="transition-modal-title"

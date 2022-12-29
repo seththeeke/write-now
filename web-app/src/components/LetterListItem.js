@@ -151,7 +151,7 @@ class LetterListItem extends React.Component {
             letterClickLinkPath = linkPathToEdit;
         }
         return (
-            <div className="letter-list-item-container document" onMouseEnter={this.showIcons} onMouseLeave={this.hideIcons}>
+            <div className="letter-list-item-container document" onMouseEnter={this.showIcons} onMouseLeave={this.hideIcons} style={{ backgroundImage: `url(${this.props.letter.stationaryId})` }}>
                 <Link to={letterClickLinkPath}>
                     <div className="list-item-title document-title">
                         {this.props.letter.title}

@@ -31,7 +31,7 @@ module.exports = {
                         document.id,
                         token.accountId,
                         token.sub,
-                        document.receiverAccountId,
+                        document.receiverEmail,
                         document.title,
                         document.createdDate,
                         document.body,
@@ -59,10 +59,10 @@ module.exports = {
         } else {
             metricService.createMetric(metricService.NEW_LETTER_CREATED, {accountId: token.accountId});
             documentsDao.putDocument(
-                document.id,
+                undefined,
                 token.accountId,
                 token.sub,
-                document.receiverAccountId,
+                document.receiverEmail,
                 document.title,
                 document.createdDate,
                 document.body,

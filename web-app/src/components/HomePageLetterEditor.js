@@ -1,9 +1,9 @@
 import React from 'react';
 import './../styles/HomePageLetterEditor.css';
 import './../App.css';
-import flowOutlineStationery from "../img/flow-outline-stationery.jpeg";
-import pumpkinStationary from "../img/pumpkin-stationery.jpeg";
-import vintageBirds from "../img/vintage-bird-roses-stationary.jpeg";
+import balloons from "../img/stationary/balloons.PNG";
+import coffee from "../img/stationary/coffee.PNG";
+import loveGradient from "../img/stationary/love-gradient.PNG";
 
 class HomePageLetterEditor extends React.Component {
 
@@ -11,11 +11,11 @@ class HomePageLetterEditor extends React.Component {
         super(props);
         this.state = {
             previewText: "",
-            stationary: flowOutlineStationery,
+            stationary: loveGradient,
             font: "Snell Roundhand, cursive"
         }
 
-        this.stationaryArray = [flowOutlineStationery, pumpkinStationary, vintageBirds];
+        this.stationaryArray = [balloons, coffee, loveGradient];
         this.fontFamiliesArray = ["Luminari, fantasy", "Snell Roundhand, cursive", "Chalkduster, fantasy", "fantasy", "URW Chancery L, cursive"];
         this.updatePreviewText = this.updatePreviewText.bind(this);
         this.updateStationary = this.updateStationary.bind(this);
