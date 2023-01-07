@@ -3,6 +3,102 @@
   background-color: #F8FBFD;
 }
 
+input[type="text"],
+input[type="button"],
+input[type="password"] {
+     -webkit-appearance: none;
+     border-radius: 0;
+}
+
+@media (max-width:400px)  { /* smartphones, portrait iPhone, portrait 480x320 phones (Android) */ 
+  .App {
+    width: 100vh;
+  }
+
+  .preview-background-image {
+    width: 100%;
+  }
+
+  .letter-preview-content {
+    font-size: 1.3em;
+  }
+
+  .how-it-works-icon {
+    height: 50px;
+    width: 50px;
+  }
+
+  .how-it-works-description-container {
+    padding: 20px;
+    max-width: 45%;
+  }
+
+  .how-it-works-header {
+    font-size: 1.5em
+  }
+
+  .menu-button {
+    font-size: 20px;
+  }
+
+  .vertical-app-menu-container {
+    width: 15%;
+  }
+
+  .view-container {
+    min-height: 80vh;
+  }
+
+  .single-letter-view-container {
+    min-height: 80vh;
+  }
+}
+@media (max-width:480px)  { /* smartphones, Android phones, landscape iPhone */ 
+
+}
+@media (min-width:600px)  { /* portrait tablets, portrait iPad, e-readers (Nook/Kindle), landscape 800x480 phones (Android) */ }
+@media (min-width:801px)  { 
+  .preview-background-image {
+    width: 55vh;
+  }
+
+  .editor-text-area {
+    min-width: 55vh;
+  }
+
+  .how-it-works-icon {
+    height: 75px;
+    width: 75px;
+  }
+
+  .how-it-works-description-container {
+    padding: 60px;
+    max-width: 40%;
+  }
+
+  .how-it-works-header {
+    font-size: 3em
+  }
+
+  .menu-button {
+    font-size: 25px;
+  }
+
+  .vertical-app-menu-container {
+    width: 5%;
+  }
+
+  .view-container {
+    min-height: 100vh;
+  }
+
+  .single-letter-view-container {
+    min-height: 100vh;
+  }
+}
+@media (min-width:1025px) { /* big landscape tablets, laptops, and desktops */ }
+@media (min-width:1281px) { /* hi-res laptops and desktops */ }
+
 body {
   min-height: 100vh;
 }
@@ -28,7 +124,7 @@ body {
   color: white;
   background-color: #0D67B4;
   border: none;
-  font-size: 25px;
+  cursor: pointer;
 }
 
 .menu-button::after {

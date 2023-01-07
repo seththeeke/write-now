@@ -11,7 +11,7 @@
 
 .editor-text-area {
     height: 65vh;
-    min-width: 55vh;
+    /* min-width: 55vh; */
     outline: none;
     border-radius: 15px;
     padding: 31px;
@@ -30,7 +30,8 @@
     display: inline-block;
     border-radius: 15px;
     height: 60vh;
-    width: 55vh;
+    /* width: 55vh; */
+    /* width: 100%; */
     background-repeat: no-repeat;
     background-size: 100% 100%;
 }

@@ -7,8 +7,6 @@
 .how-it-works-description-container {
     display: inline-block;
     background-color: black;
-    max-width: 40%;
-    padding: 60px;
     margin: -10px 0 0 10px;
     float: left;
     text-align: left;
@@ -18,12 +16,11 @@
 .how-it-works-header {
     font-weight: bold;
     color: white;
-    font-size: 3em;
 }
 
 .how-it-works-description {
     color: white;
-    font-size: 1.2em;
+    font-size: 1em;
     padding-top: 10px;
     line-height: 1.7;
 }
@@ -43,6 +40,6 @@
 }
 
 .how-it-works-icon {
-    height: 75px;
-    width: 75px;
+    /* height: 75px;
+    width: 75px; */
 }
