@@ -10,19 +10,19 @@ var uuid = require('uuid');
 
 module.exports = {
 
-    deleteDocument: function(token, documentId, completedCallback) {
+    deleteDocument: function(token, documentId, callback) {
         this._getDocumentForAccountId(token.accountId, documentId, function(response){
             if (response && response.response && response.response.id) {
                 documentsDao.deleteDocumentById(
                     token.accountId,
                     documentId,
                     function(response){
-                        completedCallback(response);
+                        callback(response);
                     }
                 );
             } else {
                 metricService.createMetric(metricService.DOCUMENT_NOT_AUTHORIZED_FAILURE, {accountId: token.accountId, documentId: documentId});
-                completedCallback("Not Authorized to Delete Document");
+                callback("Not Authorized to Delete Document");
             }
         });
     },
