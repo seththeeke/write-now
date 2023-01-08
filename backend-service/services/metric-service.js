@@ -12,6 +12,7 @@ module.exports = {
     SHARE_LETTER_FAILURE: "SHARE_LETTER_FAILURE",
     NEW_LETTER_CREATED: "NEW_LETTER_CREATED",
     DOCUMENT_UNLOCK: "DOCUMENT_UNLOCK",
+    DISTRIBUTE_EVENT_FAILURE: "DISTRIBUTE_EVENT_FAILURE",
 
     createMetric: function(metricCode, metricBody){
         if (metricBody) {

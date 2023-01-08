@@ -1,0 +1,41 @@
+import * as cdk from '@aws-cdk/core';
+import * as ddb from '@aws-cdk/aws-dynamodb';
+import * as sns from '@aws-cdk/aws-sns';
+import * as sqs from '@aws-cdk/aws-sqs';
+import * as snsSubs from '@aws-cdk/aws-sns-subscriptions';
+import { DocumentEventDistributorLambda } from './lambda/document-event-distributor-lambda';
+import { ShareLetterConfirmationLambda } from './lambda/share-letter-confirmation-lambda';
+
+export interface EventProcessingProps {
+    documentTable: ddb.Table
+}
+export class EventProcessing extends cdk.Construct {
+    documentTopic: sns.Topic;
+    shareLetterQueue: sqs.Queue;
+    shareLetterDlq: sqs.Queue;
+
+    constructor(scope: cdk.Construct, id: string, props: EventProcessingProps) {
+        super(scope, "EventProcessing");
+
+        this.documentTopic = new sns.Topic(this, "DocumentTopic");
+
+        const documentDistributorLambda = new DocumentEventDistributorLambda(this, "DocumentEventDistributorLambda", {
+            documentTable: props.documentTable,
+            documentTopic: this.documentTopic
+        });
+
+        this.shareLetterQueue = new sqs.Queue(this, "ShareLetterQueue", {
+            visibilityTimeout: cdk.Duration.seconds(310)
+        });
+        this.shareLetterDlq = new sqs.Queue(this, "ShareLetterConfirmationDLQ", {
+            visibilityTimeout: cdk.Duration.seconds(310)
+        });
+
+        this.documentTopic.addSubscription(new snsSubs.SqsSubscription(this.shareLetterQueue));
+
+        const shareLetterConfirmationLambda = new ShareLetterConfirmationLambda(this, "ShareLetterConfirmationLambda", {
+            shareLetterDlq: this.shareLetterDlq,
+            shareLetterQueue: this.shareLetterQueue
+        });
+    }
+}

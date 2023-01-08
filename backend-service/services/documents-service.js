@@ -1,6 +1,11 @@
+var AWSXRay = require('aws-xray-sdk');
+var AWS = AWSXRay.captureAWS(require('aws-sdk'));
+AWS.config.update({region: process.env.AWS_REGION});
+var sns = new AWS.SNS({apiVersion: '2010-03-31'});
 var documentsDao = require('./../dao/documents-dao');
 var constants = require('./../util/constants');
 var metricService = require('./metric-service');
+var emailService = require('./email-service');
 var uuid = require('uuid');
 
 module.exports = {
@@ -191,6 +196,50 @@ module.exports = {
                 completedCallback("Document Not Found");
             }
         });
+    },
+
+    distributeDocumentEvents: function(event, callback){
+        let recordCount = event.Records ? event.Records.length : 0;
+        console.log("Distributing " + recordCount + " document events");
+        let records = event.Records;
+        for (let i in records) {
+            let record = records[i];
+            var snsParams = {
+                Message: JSON.stringify(record),
+                MessageDeduplicationId: record.eventId,
+                TopicArn: process.env.DOCUMENT_TOPIC_ARN
+            };
+            sns.publish(snsParams, function(err, data) {
+                if (err) {
+                    metricService.createMetric(metricService.DISTRIBUTE_EVENT_FAILURE, {eventId: record.eventId});
+                    console.log("Failed to distrubute document event", err, JSON.stringify(snsParams));
+                }
+                console.log(data);
+                callback(null, data);
+            });
+        }
+    },
+
+    sendShareLetterConfirmation: function(event, callback) {
+        let record = JSON.parse(event.Records[0].body);
+        let message = JSON.parse(record.Message);
+        let documentToShare = message.dynamodb.NewImage;
+        if (this._shouldSendShareConfirmation(message.eventName, documentToShare, message.dynamodb.OldImage)) {
+            emailService.sendShareLetterConfirmation(documentToShare, function(response) {
+                console.log(response);
+                callback(null, response);
+            });
+        } else {
+            console.log("Ignoring event, event is not of interest for share confirmation");
+            callback(null, "Ignoring event");
+        }
+    },
+
+    _shouldSendShareConfirmation: function(eventName, newDocument, oldDocument) {
+        return (eventName === "MODIFY" 
+            && newDocument.type.S === "DOCUMENT" 
+            && parseInt(newDocument.sentTimestamp.N) !== 0
+            && parseInt(newDocument.sentTimestamp.N) > parseInt(oldDocument.sentTimestamp.N));
     },
 
     _getDocumentForAccountId: function(accountId, documentId, completedCallback) {

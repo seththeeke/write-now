@@ -5,6 +5,7 @@ import { PostConfirmationLambda } from './authentication/post-confirmation-handl
 import { Storage } from './storage/storage';
 import { AuthorizedApiGateway } from './api/authorized-api-gateway';
 import { PublicApiGateway } from './api/public-api-gateway';
+import { EventProcessing } from './event-processing/event-processing';
 
 export class WriteNowInfraStack extends cdk.Stack {
   constructor(scope: cdk.Construct, id: string, props?: cdk.StackProps) {
@@ -23,6 +24,10 @@ export class WriteNowInfraStack extends cdk.Stack {
 
     new PublicApiGateway(this, "PublicApiGateway", {
       documentTable: tables.documentTable,
+    });
+
+    new EventProcessing(this, "EventProcessing", {
+      documentTable: tables.documentTable
     });
   }
 }
