@@ -32,12 +32,15 @@ class UnlockLetterComponent extends React.Component {
                 let letter = response.data.Item;
                 this.setState({
                     isLoading: false,
-                    redirectId: letter.id.S
+                    redirectId: letter.id.S,
+                    showInvalidLetterCodeError: false
                 });
             }.bind(this),
             function(error){
-                console.log(error);
-                this.setState({isLoading: false});
+                this.setState({
+                    showInvalidLetterCodeError: true,
+                    isLoading: false
+                });
             }.bind(this)
         );
     }
@@ -64,8 +67,10 @@ class UnlockLetterComponent extends React.Component {
                     Enter your secret key below and unlock your letter!
                 </div>
                 <input id="unlockLetterInput" className="unlock-letter-input" onKeyPress={this.onLetterCodeInputHandler.bind(this)}></input>
-                <div hidden={!this.state.showInvalidLetterCodeError} className="letter-code-error-message-wrapper">
-                    Letter not found, try again :/
+                <div hidden={!this.state.showInvalidLetterCodeError} className="modal-message-wrapper">
+                    <div className="modal-message failure">
+                        Letter not found, try again :/
+                    </div>
                 </div>
                 <div className="modal-button-container">
                     <div className="primary-button-container">
