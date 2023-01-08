@@ -52,6 +52,10 @@ input[type="password"] {
   .single-letter-view-container {
     min-height: 80vh;
   }
+
+  .font-family-selection-window {
+    font-size: 9px;
+  }
 }
 @media (max-width:480px)  { /* smartphones, Android phones, landscape iPhone */ 
 

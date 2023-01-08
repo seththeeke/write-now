@@ -18,6 +18,8 @@ import { Link } from "react-router-dom";
 import DocumentsService from './services/DocumentsService';
 import AmplifyRequestService from './services/AmplifyRequestService.js';
 import PublicDocumentsService from './services/PublicDocumentsService';
+import WebFont from 'webfontloader';
+import fontsImport from './font-data';
 
 Amplify.configure(awsconfig);
 
@@ -36,6 +38,11 @@ class App extends React.Component {
     this.publicBackendServiceName = "PublicBackend";
     this.amplifyRequestService = new AmplifyRequestService();
     this.publicDocumentsService = new PublicDocumentsService(this.amplifyRequestService, this.publicBackendServiceName);
+    WebFont.load({
+      google: {
+        families: fontsImport
+      }
+    });
   }
 
   componentDidMount() {

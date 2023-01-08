@@ -9,12 +9,13 @@ import Modal from '@material-ui/core/Modal';
 import Backdrop from '@material-ui/core/Backdrop';
 import Fade from '@material-ui/core/Fade';
 import ShareDocumentComponent from './../components/ShareDocumentComponent';
+import fontsImport from './../font-data';
 
 import {userContext} from './../userContext';
 
 var PLACEHOLDER_TEXT = "Write your letter here!"
 var AUTH_PRIVATE = "PRIVATE";
-var DEFAULT_FONT_FAMILY = "Luminari";
+var DEFAULT_FONT_FAMILY = "Moon Dance";
 var DEFAULT_TITLE = "Untitled";
 var _20_SECONDS = 20000;
 var STATIONARY_BASE_URL = "https://stationary-bucket.s3.us-east-1.amazonaws.com/stationary/";
@@ -103,8 +104,7 @@ class LetterEditorPage extends React.Component {
     }
 
     generateFontOptions() {
-        // load these from database
-        let fonts = ["Luminari, fantasy", "Snell Roundhand, cursive", "Chalkduster, fantasy", "fantasy", "URW Chancery L, cursive", "Helvetica, sans-serif", "Arial, sans-serif", "Arial Black, sans-serif", "Verdana, sans-serif", "Tahoma, sans-serif", "Trebuchet MS, sans-serif", "Impact, sans-serif", "Gill Sans, sans-serif", "Times New Roman, serif", "Georgia, serif", "Palatino, serif", "Baskerville, serif", "Andalé Mono, monospace", "Courier, monospace", "Lucida, monospace", "Monaco, monospace", "Bradley Hand, cursive", "Brush Script MT, cursive", "Comic Sans MS, cursive"];
+        let fonts = fontsImport;
         let options = [];
         for (let i in fonts){
             let font = fonts[i];

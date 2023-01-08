@@ -6,7 +6,7 @@ import "react-multi-carousel/lib/styles.css";
 
 class FontCarousel extends React.Component {
     render() {
-        let fontFamiliesArray = ["Luminari, fantasy", "Snell Roundhand, cursive", "Chalkduster, fantasy", "fantasy", "URW Chancery L, cursive"];
+        let fontFamiliesArray = ["Moon Dance", "Alex Brush", "Amatic SC", "WindSong", "Smooch"];
         let fontFamiliesItems = [];
         for (let i in fontFamiliesArray){
             let key = "font-carousel-" + i;

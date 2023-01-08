@@ -12,11 +12,11 @@ class HomePageLetterEditor extends React.Component {
         this.state = {
             previewText: "",
             stationary: loveGradient,
-            font: "Snell Roundhand, cursive"
+            font: "Moon Dance"
         }
 
         this.stationaryArray = [balloons, coffee, loveGradient];
-        this.fontFamiliesArray = ["Luminari, fantasy", "Snell Roundhand, cursive", "Chalkduster, fantasy", "fantasy", "URW Chancery L, cursive"];
+        this.fontFamiliesArray = ["Moon Dance", "Alex Brush", "Amatic SC", "WindSong", "Smooch"];
         this.updatePreviewText = this.updatePreviewText.bind(this);
         this.updateStationary = this.updateStationary.bind(this);
         this.updateFontFamily = this.updateFontFamily.bind(this);
