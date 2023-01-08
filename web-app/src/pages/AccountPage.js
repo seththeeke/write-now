@@ -3,6 +3,7 @@ import './../styles/AccountPage.css';
 import './../App.css';
 import AppHeader from './../components/AppHeader';
 import VerticalMenu from '../components/VerticalMenu';
+import AccountBody from '../components/AccountBody';
 
 class AccountPage extends React.Component {
     render() {
@@ -11,7 +12,7 @@ class AccountPage extends React.Component {
                 <AppHeader></AppHeader>
                 <div className="letter-view-container">
                     <VerticalMenu></VerticalMenu>
-                    This is the account page
+                    <AccountBody></AccountBody>
                 </div>
             </div>
         )
