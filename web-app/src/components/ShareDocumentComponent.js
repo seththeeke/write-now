@@ -86,6 +86,9 @@ class ShareDocumentComponent extends React.Component {
     }
 
     generateShareUrl() {
+        if (!this.allowGenerateUrl("receiverEmailAddress")) {
+            return;
+        }
         this.setState({
             isLoadingUrl: true
         });
@@ -108,6 +111,9 @@ class ShareDocumentComponent extends React.Component {
     }
 
     generateQRCode() {
+        if (!this.allowGenerateUrl("receiverEmailAddressQrCode")) {
+            return;
+        }
         this.setState({
             isLoadingShareOutput: true
         });
@@ -130,6 +136,9 @@ class ShareDocumentComponent extends React.Component {
     }
 
     generateSecretKey() {
+        if (!this.allowGenerateUrl("receiverEmailAddressSecretKey")) {
+            return;
+        }
         this.setState({
             isLoadingShareOutput: true
         });
@@ -146,11 +155,11 @@ class ShareDocumentComponent extends React.Component {
         }.bind(this));
     }
 
-    allowGenerateUrl() {
-        if (this.state.letterAuthorization === PUBLIC_AUTH) {
+    allowGenerateUrl(emailAddressInputId) {
+        if ([URL_VIEW, QR_CODE_VIEW].includes(this.state.shareView) && this.state.letterAuthorization === PUBLIC_AUTH) {
             return true;
         } else {
-            let receiverEmailAddress = document.getElementById("receiverEmailAddress");
+            let receiverEmailAddress = document.getElementById(emailAddressInputId);
             return receiverEmailAddress && receiverEmailAddress.value && receiverEmailAddress.value.length > 0;
         }
     }
@@ -219,7 +228,7 @@ class ShareDocumentComponent extends React.Component {
                             </div>
                         </div>
                         <div className="primary-button-wrapper">
-                            <button className="primary-button" onClick={this.generateShareUrl} disabled={!this.allowGenerateUrl}>Generate URL</button>
+                            <button className="primary-button" onClick={this.generateShareUrl}>Generate URL</button>
                         </div>
                         <div className="loading-spinner-container" hidden={!this.state.isLoadingUrl}>
                             <CircularProgress />
