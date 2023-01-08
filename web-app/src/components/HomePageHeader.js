@@ -48,6 +48,9 @@ class HomePageHeader extends React.Component {
         this.sendVerificationCode = this.sendVerificationCode.bind(this);
         this.saveForgotPassword = this.saveForgotPassword.bind(this);
         this.checkForEnter = this.checkForEnter.bind(this);
+
+        // To encourage users to create an account if they hangaround on the page for 10 seconds
+        setTimeout(this.openLoginModal, 10000);
     }
 
     async signup(){
