@@ -9,7 +9,8 @@ class DeleteDocumentComponent extends React.Component {
     constructor(props){
         super(props);
         this.state = {
-            isLoading: false
+            isLoading: false,
+            showDeleteFailedMessage: false
         }
 
         this.deleteLetter = this.deleteLetter.bind(this);
@@ -25,12 +26,18 @@ class DeleteDocumentComponent extends React.Component {
         this.setState({isLoading: true});
         this.documentsService.deleteLetter(this.props.letterId).then(
             function(response){
-                this.setState({isLoading: false});
+                this.setState({
+                    showDeleteFailedMessage: false,
+                    isLoading: false
+                });
                 this.props.closeComponent();
             }.bind(this),
             function(error){
                 console.log(error);
-                this.setState({isLoading: false});
+                this.setState({
+                    showDeleteFailedMessage: true,
+                    isLoading: false
+                });
             }.bind(this)
         );
     }
@@ -53,6 +60,11 @@ class DeleteDocumentComponent extends React.Component {
                     </div>
                     <div className="loading-spinner-container" hidden={!this.state.isLoading}>
                         <CircularProgress />
+                    </div>
+                </div>
+                <div hidden={!this.state.showDeleteFailedMessage} className="modal-message-wrapper">
+                    <div className="modal-message failure">
+                        Failed to delete letter, please try again later
                     </div>
                 </div>
             </div>
