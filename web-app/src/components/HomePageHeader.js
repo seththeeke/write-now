@@ -370,7 +370,7 @@ class HomePageHeader extends React.Component {
                     <img src={appLogo} className="home-page-app-logo" alt="app-logo"></img>
                 </div>
                 <div className="menu-button-container">
-                    <button className="menu-button">Contact Us</button>
+                    <button className="menu-button"><a href="mailto:letsgowriteitnow@gmail.com">Contact Us</a></button>
                 </div>
                 <div className="menu-button-container">
                     <button className="menu-button" onClick={this.openLoginModal}>Login</button>
