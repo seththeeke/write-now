@@ -194,7 +194,7 @@ class LetterEditorPage extends React.Component {
             this.setState({
                 body: newText
             });
-            if ((new Date().getTime() - this.state.lastModifiedTimestamp) > _20_SECONDS) {
+            if ((this.state.title !== DEFAULT_TITLE) && (new Date().getTime() - this.state.lastModifiedTimestamp) > _20_SECONDS) {
                 // autosaving
                 this.save();
             }

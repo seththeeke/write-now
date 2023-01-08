@@ -1,0 +1,11 @@
+version = 0.1
+[default]
+[default.deploy]
+[default.deploy.parameters]
+stack_name = "WriteNowWebInfra"
+s3_prefix = "WriteNowWebInfra"
+region = "us-east-1"
+profile = "write-now"
+confirm_changeset = true
+capabilities = "CAPABILITY_IAM"
+parameter_overrides = "S3StaticWebsiteBucketNameParameter=\"writenow.social\" DomainNameParameter=\"writenow.social\" HostedZoneNameParameter=\"writenow.social.\""
