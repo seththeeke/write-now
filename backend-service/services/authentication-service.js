@@ -11,10 +11,8 @@ module.exports = {
     getUserClaimsOverrides: function(username, completedCallback){
         accountsDao.queryUserByUsername(username, function(user){
             completedCallback({
-                "membershipType": user.membershipType.S,
                 "createdTimestamp": user.createdTimestamp.N,
-                "accountId": user.id.S,
-                "emailPreferences": user.emailPreferences ? user.emailPreferences.S : true
+                "accountId": user.id.S
             });
         });
     }

@@ -15,7 +15,8 @@ class AccountBody extends React.Component {
             isLoading: false,
             passwordChangeSuccess: false,
             emailSubscriptionChangeSuccess: false,
-            showInvalidPassword: false
+            showInvalidPassword: false,
+            isLoadingEmailPreferenceUpdate: false
         }
 
         this.updatePassword = this.updatePassword.bind(this);
@@ -30,11 +31,20 @@ class AccountBody extends React.Component {
 
     updateEmailPreferences(){
         let emailPref = document.getElementById("emailPreferencesInput").checked;
+        this.setState({
+            isLoadingEmailPreferenceUpdate: true,
+            emailSubscriptionChangeSuccess: false
+        });
         this.accountsService.updateEmailPreferences(emailPref).then(function(response) {
-            console.log(response);
+            this.setState({
+                isLoadingEmailPreferenceUpdate: false,
+                emailSubscriptionChangeSuccess: true
+            });
         }.bind(this),
         function(error) {
-            console.log(error);
+            this.setState({
+                isLoadingEmailPreferenceUpdate: false
+            });
         }.bind(this));
     }
 
@@ -107,7 +117,6 @@ class AccountBody extends React.Component {
         let createdTimestamp = this.context.user[0] ? new Date(parseInt(this.context.user[0][0].idToken.payload.createdTimestamp)).toLocaleDateString('en-US') : undefined;
         let emailPreferencesEnabled = this.context.user[0] ? this.context.user[0][0].idToken.payload.emailPreferences : false;
         let emailPreferenceInput = emailPreferencesEnabled ? <input id="emailPreferencesInput" type="checkbox" defaultChecked></input> : <input id="emailPreferencesInput" type="checkbox"></input>
-        console.log(this.context.user[0]);
         return (
             <div className="account-body-container">
                 <userContext.Consumer>
@@ -165,7 +174,7 @@ class AccountBody extends React.Component {
                                             Successfully updated email preferences
                                         </div>
                                     </div>
-                                    <div className="loading-spinner-container" hidden={!this.state.isLoading}>
+                                    <div className="loading-spinner-container" hidden={!this.state.isLoadingEmailPreferenceUpdate}>
                                         <CircularProgress />
                                     </div>
                                 </div>
