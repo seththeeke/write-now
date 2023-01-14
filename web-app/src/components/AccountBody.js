@@ -14,10 +14,28 @@ class AccountBody extends React.Component {
         this.state = {
             isLoading: false,
             passwordChangeSuccess: false,
+            emailSubscriptionChangeSuccess: false,
             showInvalidPassword: false
         }
 
         this.updatePassword = this.updatePassword.bind(this);
+        this.updateEmailPreferences = this.updateEmailPreferences.bind(this);
+    }
+
+    componentDidMount() {
+        if (this.context.accountsService) {
+            this.accountsService = this.context.accountsService;
+        }
+    }
+
+    updateEmailPreferences(){
+        let emailPref = document.getElementById("emailPreferencesInput").checked;
+        this.accountsService.updateEmailPreferences(emailPref).then(function(response) {
+            console.log(response);
+        }.bind(this),
+        function(error) {
+            console.log(error);
+        }.bind(this));
     }
 
     isValidPasswords() {
@@ -87,6 +105,9 @@ class AccountBody extends React.Component {
     render() {
         let username = this.context.user[0] ? this.context.user[0][0].idToken.payload["cognito:username"] : undefined;
         let createdTimestamp = this.context.user[0] ? new Date(parseInt(this.context.user[0][0].idToken.payload.createdTimestamp)).toLocaleDateString('en-US') : undefined;
+        let emailPreferencesEnabled = this.context.user[0] ? this.context.user[0][0].idToken.payload.emailPreferences : false;
+        let emailPreferenceInput = emailPreferencesEnabled ? <input id="emailPreferencesInput" type="checkbox" defaultChecked></input> : <input id="emailPreferencesInput" type="checkbox"></input>
+        console.log(this.context.user[0]);
         return (
             <div className="account-body-container">
                 <userContext.Consumer>
@@ -123,6 +144,25 @@ class AccountBody extends React.Component {
                                     <div hidden={!this.state.showInvalidPassword} className="modal-message-wrapper">
                                         <div className="modal-message failure">
                                             Password criteria not met, password must include 1 capital letter, 1 lowercase letter, 1 number, 1 special character, and be at least 8 characters long
+                                        </div>
+                                    </div>
+                                    <div className="loading-spinner-container" hidden={!this.state.isLoading}>
+                                        <CircularProgress />
+                                    </div>
+                                </div>
+                                <div className="email-subscription-preferences-container">
+                                    <div>
+                                        <label class="container">
+                                            {emailPreferenceInput}
+                                            <span class="checkmark">Email Notifications Enabled</span>
+                                        </label>
+                                    </div>
+                                    <div className="primary-button-wrapper">
+                                        <button className="primary-button" onClick={this.updateEmailPreferences}>Save Email Preferences</button>
+                                    </div>
+                                    <div hidden={!this.state.emailSubscriptionChangeSuccess} className="modal-message-wrapper">
+                                        <div className="modal-message success">
+                                            Successfully updated email preferences
                                         </div>
                                     </div>
                                     <div className="loading-spinner-container" hidden={!this.state.isLoading}>

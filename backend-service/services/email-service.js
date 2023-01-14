@@ -13,6 +13,7 @@ module.exports = {
     sendShareLetterConfirmation: function(document, callback) {
         console.log("Preparing to send confirmation for letter " + document.id.S);
         // lookup user's account
+        // check user email preferences
         let sendEmailParams = undefined;
         if (document.shareType.S === constants.URL_SHARE_TYPE && document.authorization.S === constants.AUTH_PRIVATE) {
             sendEmailParams = this._getPrivateUrlConfiguration(document);

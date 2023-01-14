@@ -19,7 +19,8 @@ export class WriteNowInfraStack extends cdk.Stack {
     new AuthorizedApiGateway(this, "AuthorizedApiGateway", {
       documentTable: tables.documentTable,
       stationaryTable: tables.stationaryTable,
-      userPoolArn: "arn:aws:cognito-idp:us-east-1:036186083327:userpool/us-east-1_EPB1LcOrg"
+      userPoolArn: "arn:aws:cognito-idp:us-east-1:036186083327:userpool/us-east-1_EPB1LcOrg",
+      accountsTable: tables.accountTable
     });
 
     new PublicApiGateway(this, "PublicApiGateway", {

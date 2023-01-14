@@ -20,6 +20,7 @@ import AmplifyRequestService from './services/AmplifyRequestService.js';
 import PublicDocumentsService from './services/PublicDocumentsService';
 import WebFont from 'webfontloader';
 import fontsImport from './font-data';
+import AccountsService from './services/AccountsService';
 
 Amplify.configure(awsconfig);
 
@@ -105,6 +106,7 @@ class App extends React.Component {
   setUpServices(idToken){
     this.amplifyRequestService.setIdToken(idToken);
     this.documentsService = new DocumentsService(this.amplifyRequestService, this.secureBackendServiceName);
+    this.accountsService = new AccountsService(this.amplifyRequestService, this.secureBackendServiceName);
   }
 
   render() {
@@ -119,6 +121,7 @@ class App extends React.Component {
       isSigninLoading: this.state.isSigninLoading,
       signinFailed: this.state.signinFailed,
       documentsService: this.documentsService,
+      accountsService: this.accountsService,
       redirectPath: this.redirectUrl
     }
 

@@ -7,11 +7,13 @@ import { DeleteDocumentLambda } from './lambda/delete-document-lambda';
 import { ShareLetterLambda } from './lambda/share-letter-lambda';
 import { GetStationaryLambda } from './lambda/get-stationary-lambda';
 import { UnlockLetterLambda } from './lambda/unlock-letter-lambda';
+import { UpdateEmailPreferenceLambda } from './lambda/update-email-preference-lambda';
 
 export interface AuthorizedApiGatewayProps {
     userPoolArn: string;
     documentTable: ddb.Table;
     stationaryTable: ddb.Table;
+    accountsTable: ddb.Table;
 }
 export class AuthorizedApiGateway extends cdk.Construct {
     authorizedAPIGateway: apigateway.RestApi;
@@ -33,6 +35,7 @@ export class AuthorizedApiGateway extends cdk.Construct {
         const shareResource = this.authorizedAPIGateway.root.addResource('share');
         const stationaryResource = this.authorizedAPIGateway.root.addResource('stationaries');
         const unlockLetterResource = this.authorizedAPIGateway.root.addResource('unlock-letter');
+        const accountsResource = this.authorizedAPIGateway.root.addResource('accounts');
 
         const cognitoAuthorizer = new apigateway.CfnAuthorizer(this, 'CognitoAuthorizer', {
             name: 'CognitoAuthorizer',
@@ -102,6 +105,17 @@ export class AuthorizedApiGateway extends cdk.Construct {
         });
         const unlockLetterLambdaIntegration = new apigateway.LambdaIntegration(unlockLetterLambda);
         unlockLetterResource.addMethod('POST', unlockLetterLambdaIntegration, {
+            authorizationType: apigateway.AuthorizationType.COGNITO,
+            authorizer: {
+                authorizerId: cognitoAuthorizer.ref
+            }
+        });
+
+        const updateEmailPreferenceLambda = new UpdateEmailPreferenceLambda(this, "UpdateEmailPreferenceLambda", {
+            accountsTable: props.accountsTable
+        });
+        const updateEmailPreferenceLambdaIntegration = new apigateway.LambdaIntegration(updateEmailPreferenceLambda);
+        accountsResource.addMethod('POST', updateEmailPreferenceLambdaIntegration, {
             authorizationType: apigateway.AuthorizationType.COGNITO,
             authorizer: {
                 authorizerId: cognitoAuthorizer.ref

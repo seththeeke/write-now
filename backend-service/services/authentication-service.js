@@ -13,7 +13,8 @@ module.exports = {
             completedCallback({
                 "membershipType": user.membershipType.S,
                 "createdTimestamp": user.createdTimestamp.N,
-                "accountId": user.id.S
+                "accountId": user.id.S,
+                "emailPreferences": user.emailPreferences ? user.emailPreferences.S : true
             });
         });
     }

@@ -26,6 +26,9 @@ module.exports = {
                 },
                 "authenticationReferenceId": {
                     S: authenticationReferenceId
+                },
+                "emailPreferences": {
+                    S: "true"
                 }
             },
             TableName: process.env.ACCOUNT_TABLE_NAME
@@ -37,6 +40,35 @@ module.exports = {
                 console.log("Failed to add user to account table", err);
             }
             completedCallback('Completed User Creation');
+        });
+    },
+
+    updateEmailPreference: function(id, emailPreference, callback) {
+        let updateEmailParams = {
+            ExpressionAttributeNames: {
+                "#emailPreferences": "emailPreferences"
+            }, 
+            ExpressionAttributeValues: {
+                ":pref": {
+                    S: emailPreference.toString()
+                }
+            }, 
+            Key: {
+                "id": {
+                    S: id
+                }
+            }, 
+            ReturnValues: "ALL_NEW", 
+            TableName: process.env.ACCOUNT_TABLE_NAME, 
+            UpdateExpression: "SET #emailPreferences = :pref"
+        }
+
+        ddb.updateItem(updateEmailParams, function(err, data){
+            if (err) {
+                metricService.createMetric(metricService.EMAIL_PREFERENCE_UPDATE_FAILURE, id);
+                console.log("Failed to update email preference for user", err);
+            }
+            callback('Completed email preference updates');
         });
     },
 
