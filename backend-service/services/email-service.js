@@ -15,10 +15,18 @@ module.exports = {
         // lookup user's account
         // check user email preferences
         let sendEmailParams = undefined;
-        if (document.shareType.S === constants.URL_SHARE_TYPE && document.authorization.S === constants.AUTH_PRIVATE) {
-            sendEmailParams = this._getPrivateUrlConfiguration(document);
+        if (document.authorization.S === constants.AUTH_PRIVATE) {
+            if (document.shareType.S === constants.URL_SHARE_TYPE) {
+                sendEmailParams = this._getPrivateUrlConfiguration(document);
+            }
+            if (document.shareType.S === constants.QR_CODE) {
+                sendEmailParams = this._getPrivateQrCodeConfiguration(document);
+            }
+            if (document.shareType.S === constants.SECRET_KEY) {
+                sendEmailParams = this._getSecretKeyConfiguration(document);
+            }
         }
-
+        
         if (sendEmailParams) {
             ses.sendTemplatedEmail(sendEmailParams, function(err, data) {
                 if (err) {
@@ -56,6 +64,45 @@ module.exports = {
                     "letterName": document.title.S,
                     "letterUrl": BASE_URL + document.id.S,
                     "receiverEmailAddress": document.receiverEmail.S
+                }
+            ),
+            Source: 'support@writenow.social',
+        }
+    },
+
+    _getPrivateQrCodeConfiguration: function(document) {
+        return {
+            Destination: {
+              ToAddresses: [
+                "seththeeke@gmail.com",
+              ]
+            },
+            Template: 'ShareLetterViaUrlConfirmation',
+            TemplateData: JSON.stringify(
+                {
+                    "letterName": document.title.S,
+                    "letterUrl": BASE_URL + document.id.S,
+                    "receiverEmailAddress": document.receiverEmail.S
+                }
+            ),
+            Source: 'support@writenow.social',
+        }
+    },
+
+    _getSecretKeyConfiguration: function(document) {
+        return {
+            Destination: {
+              ToAddresses: [
+                "seththeeke@gmail.com",
+              ]
+            },
+            Template: 'ShareLetterViaSecretCodeConfirmation',
+            TemplateData: JSON.stringify(
+                {
+                    "letterName": document.title.S,
+                    "letterUrl": BASE_URL + document.id.S,
+                    "receiverEmailAddress": document.receiverEmail.S,
+                    "letterCode": document.letterCode.S
                 }
             ),
             Source: 'support@writenow.social',
