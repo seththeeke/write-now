@@ -3,7 +3,8 @@ var AWS = AWSXRay.captureAWS(require('aws-sdk'));
 AWS.config.update({region: process.env.AWS_REGION});
 var constants = require('./../util/constants');
 var metricService = require('./metric-service');
-
+var QRCode = require('qrcode');
+var s3 = new AWS.S3({apiVersion: '2006-03-01'});
 var ses = new AWS.SES({apiVersion: '2010-12-01'});
 
 var BASE_URL = "https://writenow.social/letters/";
@@ -14,33 +15,37 @@ module.exports = {
         console.log("Preparing to send confirmation for letter " + document.id.S);
         // lookup user's account
         // check user email preferences
-        let sendEmailParams = undefined;
-        if (document.authorization.S === constants.AUTH_PRIVATE) {
-            if (document.shareType.S === constants.URL_SHARE_TYPE) {
-                sendEmailParams = this._getPrivateUrlConfiguration(document);
-            }
-            if (document.shareType.S === constants.QR_CODE) {
-                sendEmailParams = this._getPrivateQrCodeConfiguration(document);
-            }
-            if (document.shareType.S === constants.SECRET_KEY) {
-                sendEmailParams = this._getSecretKeyConfiguration(document);
-            }
-        }
-        
-        if (sendEmailParams) {
-            ses.sendTemplatedEmail(sendEmailParams, function(err, data) {
-                if (err) {
-                    console.log("Failed to send email confirmation");
-                    metricService.createMetric(metricService.EMAIL_SEND_FAILURE, {documentId: document.id.S});
-                    callback(err);
-                } else {
-                    console.log("Successfully sent email to email address " + sendEmailParams.Destination.ToAddresses);
-                    callback(data);
-                }
+        if (document.shareType.S === constants.QR_CODE) {
+            this._sendQrCodeEmail(document, function(response){
+                console.log("Successfully sent QR Code email");
+                callback(response);
             });
         } else {
-            console.log("Unsupported share type for email confirmation");
-            callback(null);
+            let sendEmailParams = undefined;
+            if (document.authorization.S === constants.AUTH_PRIVATE) {
+                if (document.shareType.S === constants.URL_SHARE_TYPE) {
+                    sendEmailParams = this._getPrivateUrlConfiguration(document);
+                }
+                if (document.shareType.S === constants.SECRET_KEY) {
+                    sendEmailParams = this._getSecretKeyConfiguration(document);
+                }
+            }
+            
+            if (sendEmailParams) {
+                ses.sendTemplatedEmail(sendEmailParams, function(err, data) {
+                    if (err) {
+                        console.log("Failed to send email confirmation");
+                        metricService.createMetric(metricService.EMAIL_SEND_FAILURE, {documentId: document.id.S});
+                        callback(err);
+                    } else {
+                        console.log("Successfully sent email to email address " + sendEmailParams.Destination.ToAddresses);
+                        callback(data);
+                    }
+                });
+            } else {
+                console.log("Unsupported share type for email confirmation");
+                callback(null);
+            }
         }
     },
 
@@ -70,23 +75,79 @@ module.exports = {
         }
     },
 
-    _getPrivateQrCodeConfiguration: function(document) {
-        return {
-            Destination: {
-              ToAddresses: [
-                "seththeeke@gmail.com",
-              ]
-            },
-            Template: 'ShareLetterViaUrlConfirmation',
-            TemplateData: JSON.stringify(
-                {
-                    "letterName": document.title.S,
-                    "letterUrl": BASE_URL + document.id.S,
-                    "receiverEmailAddress": document.receiverEmail.S
+    _sendQrCodeEmail: function(document, callback) {
+        let letterURL = BASE_URL + document.id.S;
+        QRCode.toDataURL(letterURL, function (err, base64) {
+            const base64Data = new Buffer.from(base64.replace(/^data:image\/\w+;base64,/, ""), 'base64');
+            const type = base64.split(';')[0].split('/')[1];
+            const image_name = Date.now() + "-" + Math.floor(Math.random() * 1000);
+            const params = {
+                Bucket: process.env.QR_CODE_BUCKET_NAME,
+                Key: `${image_name}.${type}`,
+                Body: base64Data,
+                ACL: 'public-read',
+                ContentEncoding: 'base64',
+                ContentType: `image/${type}`
+            }
+            s3.upload(params, function (err, data) {
+                if (err) {
+                    console.log('ERROR MSG: ', err);
+                } else {
+                    let emailParams = {
+                        Destination: {
+                            ToAddresses: [
+                                "seththeeke@gmail.com",
+                            ]
+                        },
+                        Template: 'SharePrivateLetterViaQrCodeConfirmation',
+                        TemplateData: JSON.stringify(
+                            {
+                                "letterName": document.title.S,
+                                "letterUrl": BASE_URL + document.id.S,
+                                "receiverEmailAddress": document.receiverEmail.S,
+                                "qrCodeImageUrl": data.Location
+                            }
+                        ),
+                        Source: 'support@writenow.social',
+                    }
+                    ses.sendTemplatedEmail(emailParams, function(err, data) {
+                        if (err) {
+                            console.log("Failed to send qr code email confirmation");
+                            metricService.createMetric(metricService.EMAIL_SEND_FAILURE, {documentId: document.id.S});
+                            callback(err);
+                        } else {
+                            console.log("Successfully sent qr code email to email address " + emailParams.Destination.ToAddresses);
+                            callback(data);
+                        }
+                    });
+                    console.log('Successfully uploaded data');
                 }
-            ),
-            Source: 'support@writenow.social',
-        }
+            });
+        });
+    },
+
+    _setPrivateQrCodeConfiguration: function(document) {
+        let letterURL = BASE_URL + document.id.S;
+        QRCode.toDataURL(letterURL, function (err, base64) {
+            const base64Data = new Buffer.from(base64.replace(/^data:image\/\w+;base64,/, ""), 'base64');
+            qrCodeSendEmailParams = {
+                Destination: {
+                  ToAddresses: [
+                    "seththeeke@gmail.com",
+                  ]
+                },
+                Template: 'SharePrivateLetterViaQrCodeConfirmation',
+                TemplateData: JSON.stringify(
+                    {
+                        "letterName": document.title.S,
+                        "letterUrl": BASE_URL + document.id.S,
+                        "receiverEmailAddress": document.receiverEmail.S,
+                        "base64QrCode": base64Data
+                    }
+                ),
+                Source: 'support@writenow.social',
+            }
+        });
     },
 
     _getSecretKeyConfiguration: function(document) {

@@ -3,12 +3,14 @@ import * as lambda from '@aws-cdk/aws-lambda';
 import * as ddb from '@aws-cdk/aws-dynamodb';
 import * as sqs from '@aws-cdk/aws-sqs';
 import * as lambdaEventSource from '@aws-cdk/aws-lambda-event-sources';
+import * as s3 from '@aws-cdk/aws-s3';
 import path = require('path');
 import * as iam from '@aws-cdk/aws-iam';
 
 export interface ShareLetterConfirmationLambdaProps {
   shareLetterQueue: sqs.Queue;
   shareLetterDlq: sqs.Queue;
+  qrCodeBucket: s3.Bucket;
 }
 export class ShareLetterConfirmationLambda extends lambda.Function {
   constructor(scope: cdk.Construct, id: string, props: ShareLetterConfirmationLambdaProps) {
@@ -18,6 +20,7 @@ export class ShareLetterConfirmationLambda extends lambda.Function {
       runtime: lambda.Runtime.NODEJS_12_X,
       tracing: lambda.Tracing.ACTIVE,
       environment: {
+        "QR_CODE_BUCKET_NAME": props.qrCodeBucket.bucketName
       },
       timeout: cdk.Duration.seconds(300),
       functionName: "ShareLetterConfirmationLambda",
@@ -44,5 +47,7 @@ export class ShareLetterConfirmationLambda extends lambda.Function {
         ]
     });
     this.addToRolePolicy(emailPolicyStatement);
+
+    props.qrCodeBucket.grantReadWrite(this);
   }
 }

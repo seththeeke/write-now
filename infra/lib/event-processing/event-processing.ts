@@ -3,11 +3,13 @@ import * as ddb from '@aws-cdk/aws-dynamodb';
 import * as sns from '@aws-cdk/aws-sns';
 import * as sqs from '@aws-cdk/aws-sqs';
 import * as snsSubs from '@aws-cdk/aws-sns-subscriptions';
+import * as s3 from '@aws-cdk/aws-s3';
 import { DocumentEventDistributorLambda } from './lambda/document-event-distributor-lambda';
 import { ShareLetterConfirmationLambda } from './lambda/share-letter-confirmation-lambda';
 
 export interface EventProcessingProps {
-    documentTable: ddb.Table
+    documentTable: ddb.Table;
+    qrCodeBucket: s3.Bucket;
 }
 export class EventProcessing extends cdk.Construct {
     documentTopic: sns.Topic;
@@ -35,7 +37,8 @@ export class EventProcessing extends cdk.Construct {
 
         const shareLetterConfirmationLambda = new ShareLetterConfirmationLambda(this, "ShareLetterConfirmationLambda", {
             shareLetterDlq: this.shareLetterDlq,
-            shareLetterQueue: this.shareLetterQueue
+            shareLetterQueue: this.shareLetterQueue,
+            qrCodeBucket: props.qrCodeBucket
         });
     }
 }
