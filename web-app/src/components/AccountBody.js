@@ -16,17 +16,37 @@ class AccountBody extends React.Component {
             passwordChangeSuccess: false,
             emailSubscriptionChangeSuccess: false,
             showInvalidPassword: false,
-            isLoadingEmailPreferenceUpdate: false
+            isLoadingEmailPreferenceUpdate: false,
+            emailPreferenceEnabled: false
         }
 
         this.updatePassword = this.updatePassword.bind(this);
         this.updateEmailPreferences = this.updateEmailPreferences.bind(this);
+        this.loadAccountData = this.loadAccountData.bind(this);
     }
 
     componentDidMount() {
         if (this.context.accountsService) {
             this.accountsService = this.context.accountsService;
+            this.loadAccountData();
         }
+    }
+
+    loadAccountData() {
+        this.accountsService.getAccount().then(function(response) {
+            let emailPref = response.data.emailPreferences;
+            if (emailPref === "true") {
+                emailPref = true;
+            } else {
+                emailPref = false;
+            }
+            this.setState({
+                emailPreferenceEnabled: emailPref
+            });
+        }.bind(this),
+        function(error) {
+            console.log(error);
+        }.bind(this));
     }
 
     updateEmailPreferences(){
@@ -115,8 +135,7 @@ class AccountBody extends React.Component {
     render() {
         let username = this.context.user[0] ? this.context.user[0][0].idToken.payload["cognito:username"] : undefined;
         let createdTimestamp = this.context.user[0] ? new Date(parseInt(this.context.user[0][0].idToken.payload.createdTimestamp)).toLocaleDateString('en-US') : undefined;
-        let emailPreferencesEnabled = this.context.user[0] ? this.context.user[0][0].idToken.payload.emailPreferences : false;
-        let emailPreferenceInput = emailPreferencesEnabled ? <input id="emailPreferencesInput" type="checkbox" defaultChecked></input> : <input id="emailPreferencesInput" type="checkbox"></input>
+        let emailPreferenceInput = this.state.emailPreferenceEnabled ? <input id="emailPreferencesInput" type="checkbox" defaultChecked></input> : <input id="emailPreferencesInput" type="checkbox"></input>
         return (
             <div className="account-body-container">
                 <userContext.Consumer>

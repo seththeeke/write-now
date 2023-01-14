@@ -3,6 +3,10 @@ class AccountsService {
       this.amplifyRequestService = amplifyRequestService;
       this.apiName = apiName;
     }
+
+    getAccount() {
+      return this.amplifyRequestService.requestWithAmplifyToken(this.apiName, '/accounts', "GET");
+    }
   
     updateEmailPreferences(emailPreference) {
       let request = {

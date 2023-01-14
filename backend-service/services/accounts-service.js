@@ -6,6 +6,10 @@ var metricService = require('./metric-service');
 
 module.exports = {
 
+    getAccount: function(accountId, callback) {
+        accountsDao.getAccountById(accountId, callback);
+    },
+
     updateEmailPreferencesForAccount: function(accountId, emailPreference, callback) {
         console.log("Setting email preference for account " + accountId + " to " + emailPreference);
         // accounting for any strange values. Defaulting to false

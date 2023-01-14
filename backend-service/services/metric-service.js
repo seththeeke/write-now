@@ -16,6 +16,7 @@ module.exports = {
     EMAIL_SEND_FAILURE: "EMAIL_SEND_FAILURE",
     EMAIL_PREFERENCE_UPDATE: "EMAIL_PREFERENCE_UPDATE",
     EMAIL_PREFERENCE_UPDATE_FAILURE: "EMAIL_PREFERENCE_UPDATE_FAILURE",
+    ACCOUNT_NOT_FOUND: "ACCOUNT_NOT_FOUND",
 
     createMetric: function(metricCode, metricBody){
         if (metricBody) {

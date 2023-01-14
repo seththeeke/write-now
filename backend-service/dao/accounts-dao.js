@@ -6,6 +6,27 @@ var uuid = require('uuid');
 var metricService = require('./../services/metric-service');
 
 module.exports = {
+
+    getAccountById: function(id, callback) {
+        let getAccountParams = {
+            TableName: process.env.ACCOUNT_TABLE_NAME,
+            KeyConditionExpression: 'id = :id',
+            ExpressionAttributeValues: {
+                ':id': { S: id }
+            }
+        }
+        ddb.query(getAccountParams, function(err, data){
+            if (err) {
+                console.log("Failed to find account", err);
+                metricService.createMetric(metricService.ACCOUNT_NOT_FOUND, {id});
+                callback("Account Not Found");
+            } else {
+                const convertedObjects = data.Items.map((item) => AWS.DynamoDB.Converter.unmarshall(item));
+                callback(convertedObjects[0]);
+            }
+        }); 
+    },
+
     createUser: function(username, email, membershipType, authenticationReferenceId, completedCallback) {
         let newUserParams = {
             Item: {

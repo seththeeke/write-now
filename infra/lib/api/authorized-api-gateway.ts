@@ -8,6 +8,7 @@ import { ShareLetterLambda } from './lambda/share-letter-lambda';
 import { GetStationaryLambda } from './lambda/get-stationary-lambda';
 import { UnlockLetterLambda } from './lambda/unlock-letter-lambda';
 import { UpdateEmailPreferenceLambda } from './lambda/update-email-preference-lambda';
+import { GetAccountsLambda } from './lambda/get-accounts-lambda';
 
 export interface AuthorizedApiGatewayProps {
     userPoolArn: string;
@@ -105,6 +106,17 @@ export class AuthorizedApiGateway extends cdk.Construct {
         });
         const unlockLetterLambdaIntegration = new apigateway.LambdaIntegration(unlockLetterLambda);
         unlockLetterResource.addMethod('POST', unlockLetterLambdaIntegration, {
+            authorizationType: apigateway.AuthorizationType.COGNITO,
+            authorizer: {
+                authorizerId: cognitoAuthorizer.ref
+            }
+        });
+
+        const getAccountsLambda = new GetAccountsLambda(this, "GetAccountsLambda", {
+            accountsTable: props.accountsTable
+        });
+        const getAccountsLambdaIntegration = new apigateway.LambdaIntegration(getAccountsLambda);
+        accountsResource.addMethod('GET', getAccountsLambdaIntegration, {
             authorizationType: apigateway.AuthorizationType.COGNITO,
             authorizer: {
                 authorizerId: cognitoAuthorizer.ref
