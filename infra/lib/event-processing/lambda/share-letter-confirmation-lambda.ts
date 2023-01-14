@@ -4,6 +4,7 @@ import * as ddb from '@aws-cdk/aws-dynamodb';
 import * as sqs from '@aws-cdk/aws-sqs';
 import * as lambdaEventSource from '@aws-cdk/aws-lambda-event-sources';
 import path = require('path');
+import * as iam from '@aws-cdk/aws-iam';
 
 export interface ShareLetterConfirmationLambdaProps {
   shareLetterQueue: sqs.Queue;
@@ -28,5 +29,20 @@ export class ShareLetterConfirmationLambda extends lambda.Function {
         enabled: true
     });
     this.addEventSource(shareLetterQueueSource);
+
+    const emailPolicyStatement = new iam.PolicyStatement({
+      effect: iam.Effect.ALLOW,
+      actions: [
+          "ses:SendEmail",
+          "ses:SendRawEmail",
+          "ses:SendTemplatedEmail",
+          "ses:GetTemplate",
+          "ses:ListTemplates"
+      ],
+      resources: [
+          "*"
+        ]
+    });
+    this.addToRolePolicy(emailPolicyStatement);
   }
 }

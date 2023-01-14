@@ -13,6 +13,7 @@ module.exports = {
     NEW_LETTER_CREATED: "NEW_LETTER_CREATED",
     DOCUMENT_UNLOCK: "DOCUMENT_UNLOCK",
     DISTRIBUTE_EVENT_FAILURE: "DISTRIBUTE_EVENT_FAILURE",
+    EMAIL_SEND_FAILURE: "EMAIL_SEND_FAILURE",
 
     createMetric: function(metricCode, metricBody){
         if (metricBody) {
