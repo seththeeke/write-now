@@ -4,7 +4,8 @@ import * as ddb from '@aws-cdk/aws-dynamodb';
 import path = require('path');
 
 export interface PostConfirmationLambdaProps {
-    accountTable: ddb.Table
+    accountTable: ddb.Table;
+    documentTable: ddb.Table;
 }
 export class PostConfirmationLambda extends lambda.Function {
   constructor(scope: cdk.Construct, id: string, props: PostConfirmationLambdaProps) {
@@ -15,6 +16,7 @@ export class PostConfirmationLambda extends lambda.Function {
       tracing: lambda.Tracing.ACTIVE,
       environment: {
         "ACCOUNT_TABLE_NAME": props.accountTable.tableName,
+        "DOCUMENT_TABLE_NAME": props.documentTable.tableName,
         "USERNAME_INDEX_NAME": "UsernameIndex"
       },
       timeout: cdk.Duration.seconds(300),
@@ -23,5 +25,6 @@ export class PostConfirmationLambda extends lambda.Function {
     });
 
     props.accountTable.grantReadWriteData(this);
+    props.documentTable.grantReadWriteData(this);
   }
 }

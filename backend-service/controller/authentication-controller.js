@@ -1,5 +1,6 @@
 var authenticationService = require('./../services/authentication-service');
 var emailService = require('./../services/email-service');
+var documentsService = require('./../services/documents-service');
 var metricService = require('./../services/metric-service');
 
 exports.postConfirmationHandler = (event, context, callback) => {
@@ -14,7 +15,9 @@ exports.postConfirmationHandler = (event, context, callback) => {
             // emailService.sendNewUserSignupConfirmation(function(status){
             //     callback(null, event);
             // });
-            callback(null, event);
+            documentsService.addNewUserWelcomeLetter(event.request.userAttributes.email, function(response) {
+                callback(null, event);
+            });
         });
     } else {
         console.log("Post confirmation does nothing for trigger source: " + event.triggerSource);

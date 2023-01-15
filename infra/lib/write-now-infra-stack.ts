@@ -12,7 +12,7 @@ export class WriteNowInfraStack extends cdk.Stack {
     super(scope, id, props);
     const tables = new Storage(this);
 
-    new PostConfirmationLambda(this, "PostConfirmationLambda", {accountTable: tables.accountTable});
+    new PostConfirmationLambda(this, "PostConfirmationLambda", {accountTable: tables.accountTable, documentTable: tables.documentTable});
     new PostAuthenticationLambda(this, "PostAuthenticationLambda", {accountTable: tables.accountTable});
     new PreTokenGenerationLambda(this, "PreTokenGenerationLambda", {accountTable: tables.accountTable});
 

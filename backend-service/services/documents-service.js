@@ -236,6 +236,33 @@ module.exports = {
         }
     },
 
+    addNewUserWelcomeLetter: function(email, callback) {
+        documentsDao.putDocument(
+            undefined,
+            "2f65c45b-b221-4ccc-93a0-5cfa8f243f57",
+            "cdd7a821-ade6-4dd9-aaac-77fc1f3c45e5",
+            email,
+            "Welcome to WriteNow!",
+            new Date().getTime().toString(),
+            "Welcome to WriteNow! \n\n This is the only digital letter business in the world. With WriteNow, you can write and send letters on dozens of stationary using hundreds of fonts for free. You can share them in a variety of ways and can throw away that box of letters you have stashed in your closet. We'll keep all your letters safe and sound. We're so glad you decided to use WriteNow. \n\n Sincerely, \n\n The WriteNow Team",
+            "Annie Use Your Telescope",
+            "https://stationary-bucket.s3.us-east-1.amazonaws.com/stationary/balloons.PNG",
+            "DOCUMENT",
+            new Date().getTime().toString(),
+            constants.AUTH_PUBLIC,
+            new Date().getTime().toString(),
+            constants.URL_SHARE_TYPE,
+            undefined,
+            undefined,
+            function(response){
+                callback({
+                    documentId: response.Item.id.S,
+                    lastModifiedTimestamp: response.Item.lastModifiedTimestamp.N
+                });
+            }
+        );
+    },
+
     _shouldSendShareConfirmation: function(eventName, newDocument, oldDocument) {
         return (eventName === "MODIFY" 
             && newDocument.type.S === "DOCUMENT" 
