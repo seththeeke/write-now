@@ -9,6 +9,7 @@ import { ShareLetterConfirmationLambda } from './lambda/share-letter-confirmatio
 
 export interface EventProcessingProps {
     documentTable: ddb.Table;
+    accountsTable: ddb.Table;
     qrCodeBucket: s3.Bucket;
 }
 export class EventProcessing extends cdk.Construct {
@@ -38,7 +39,8 @@ export class EventProcessing extends cdk.Construct {
         const shareLetterConfirmationLambda = new ShareLetterConfirmationLambda(this, "ShareLetterConfirmationLambda", {
             shareLetterDlq: this.shareLetterDlq,
             shareLetterQueue: this.shareLetterQueue,
-            qrCodeBucket: props.qrCodeBucket
+            qrCodeBucket: props.qrCodeBucket,
+            accountsTable: props.accountsTable
         });
     }
 }

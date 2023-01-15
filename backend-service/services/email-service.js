@@ -3,6 +3,7 @@ var AWS = AWSXRay.captureAWS(require('aws-sdk'));
 AWS.config.update({region: process.env.AWS_REGION});
 var constants = require('./../util/constants');
 var metricService = require('./metric-service');
+var accountsDao = require('./../dao/accounts-dao');
 var QRCode = require('qrcode');
 var s3 = new AWS.S3({apiVersion: '2006-03-01'});
 var ses = new AWS.SES({apiVersion: '2010-12-01'});
@@ -13,40 +14,47 @@ module.exports = {
 
     sendShareLetterConfirmation: function(document, callback) {
         console.log("Preparing to send confirmation for letter " + document.id.S);
-        // lookup user's account
-        // check user email preferences
-        if (document.shareType.S === constants.QR_CODE) {
-            this._sendQrCodeEmail(document, function(response){
-                console.log("Successfully sent QR Code email");
-                callback(response);
-            });
-        } else {
-            let sendEmailParams = undefined;
-            if (document.authorization.S === constants.AUTH_PRIVATE) {
-                if (document.shareType.S === constants.URL_SHARE_TYPE) {
-                    sendEmailParams = this._getPrivateUrlConfiguration(document);
-                }
-                if (document.shareType.S === constants.SECRET_KEY) {
-                    sendEmailParams = this._getSecretKeyConfiguration(document);
+        accountsDao.getAccountById(document.accountId.S, function(response){
+            // only send emails if their email preference is set to true or does not exist
+            if (response.emailPreferences !== "false") {
+                if (document.shareType.S === constants.QR_CODE) {
+                    this._sendQrCodeEmail(document, response.email, function(response){
+                        console.log("Successfully sent QR Code email");
+                        callback(response);
+                    });
+                } else {
+                    let sendEmailParams = undefined;
+                    if (document.authorization.S === constants.AUTH_PRIVATE) {
+                        if (document.shareType.S === constants.URL_SHARE_TYPE) {
+                            sendEmailParams = this._getPrivateUrlConfiguration(document, response.email);
+                        }
+                        if (document.shareType.S === constants.SECRET_KEY) {
+                            sendEmailParams = this._getSecretKeyConfiguration(document, response.email,);
+                        }
+                    }
+                    
+                    if (sendEmailParams) {
+                        ses.sendTemplatedEmail(sendEmailParams, function(err, data) {
+                            if (err) {
+                                console.log("Failed to send email confirmation");
+                                metricService.createMetric(metricService.EMAIL_SEND_FAILURE, {documentId: document.id.S});
+                                callback(err);
+                            } else {
+                                console.log("Successfully sent email to email address " + sendEmailParams.Destination.ToAddresses);
+                                callback(data);
+                            }
+                        });
+                    } else {
+                        console.log("Unsupported share type for email confirmation");
+                        callback(null);
+                    }
                 }
             }
-            
-            if (sendEmailParams) {
-                ses.sendTemplatedEmail(sendEmailParams, function(err, data) {
-                    if (err) {
-                        console.log("Failed to send email confirmation");
-                        metricService.createMetric(metricService.EMAIL_SEND_FAILURE, {documentId: document.id.S});
-                        callback(err);
-                    } else {
-                        console.log("Successfully sent email to email address " + sendEmailParams.Destination.ToAddresses);
-                        callback(data);
-                    }
-                });
-            } else {
-                console.log("Unsupported share type for email confirmation");
+            else {
+                console.log("User " + document.accountId.S + " has email preferences set to false");
                 callback(null);
             }
-        }
+        }.bind(this));
     },
 
     sendNewUserSignupConfirmation: function(callback) {
@@ -75,7 +83,7 @@ module.exports = {
         }
     },
 
-    _sendQrCodeEmail: function(document, callback) {
+    _sendQrCodeEmail: function(document, toEmail, callback) {
         let letterURL = BASE_URL + document.id.S;
         QRCode.toDataURL(letterURL, function (err, base64) {
             const base64Data = new Buffer.from(base64.replace(/^data:image\/\w+;base64,/, ""), 'base64');
@@ -96,7 +104,7 @@ module.exports = {
                     let emailParams = {
                         Destination: {
                             ToAddresses: [
-                                "seththeeke@gmail.com",
+                                toEmail,
                             ]
                         },
                         Template: 'SharePrivateLetterViaQrCodeConfirmation',
@@ -126,14 +134,14 @@ module.exports = {
         });
     },
 
-    _setPrivateQrCodeConfiguration: function(document) {
+    _setPrivateQrCodeConfiguration: function(document, toEmail) {
         let letterURL = BASE_URL + document.id.S;
         QRCode.toDataURL(letterURL, function (err, base64) {
             const base64Data = new Buffer.from(base64.replace(/^data:image\/\w+;base64,/, ""), 'base64');
             qrCodeSendEmailParams = {
                 Destination: {
                   ToAddresses: [
-                    "seththeeke@gmail.com",
+                    toEmail,
                   ]
                 },
                 Template: 'SharePrivateLetterViaQrCodeConfirmation',
@@ -150,11 +158,11 @@ module.exports = {
         });
     },
 
-    _getSecretKeyConfiguration: function(document) {
+    _getSecretKeyConfiguration: function(document, toEmail) {
         return {
             Destination: {
               ToAddresses: [
-                "seththeeke@gmail.com",
+                toEmail,
               ]
             },
             Template: 'ShareLetterViaSecretCodeConfirmation',
