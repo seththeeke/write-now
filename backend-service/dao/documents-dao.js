@@ -173,7 +173,9 @@ module.exports = {
                 console.log("Failed to fetch letter to unlock", err);
                 completedCallback("Documents retrieval error");
             } else {
+                
                 const convertedObjects = data.Items.map((item) => AWS.DynamoDB.Converter.unmarshall(item));
+                console.log("Found the following letters with letter code " + letterCode + " and email " + email + " for unlock letter " + JSON.stringify(convertedObjects));
                 completedCallback(convertedObjects[0]);
             }
         });

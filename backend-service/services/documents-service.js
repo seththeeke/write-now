@@ -166,9 +166,10 @@ module.exports = {
     },
 
     unlockLetter: function(token, letterCode, completedCallback) {
+        console.log("Attempting to unlock letter for email " + token.email + " and letter code " + letterCode);
         documentsDao.getDocumentForUnlock(token.email, letterCode, function(response){
             console.log(response);
-            if (response.letterCode === letterCode) {
+            if (response && response.letterCode === letterCode) {
                 let document = response;
                 metricService.createMetric(metricService.DOCUMENT_UNLOCK, {email: token.email, documentId: document.id});
                 documentsDao.putDocument(

@@ -28,7 +28,8 @@ class App extends React.Component {
   constructor(props) {
     super(props);
     this.state = {
-      user: ""
+      user: "",
+      isLoadingWebsite: true
     };
 
     this.logout = this.logout.bind(this);
@@ -98,9 +99,14 @@ class App extends React.Component {
             idToken: data.idToken,
             accessToken: data.accessToken
           }],
+          isLoadingWebsite: false
         })
       }.bind(this))
-      .catch(err => console.log(err));
+      .catch(function(err) {
+        this.setState({
+          isLoadingWebsite: false
+        });
+      }.bind(this));
   }
 
   setUpServices(idToken){
@@ -125,9 +131,14 @@ class App extends React.Component {
       redirectPath: this.redirectUrl
     }
 
+    // Prevents the user from seeing the home page 
+    // briefly while the user token workflow is being executed
+    if (this.state.isLoadingWebsite) {
+      return (<div></div>)
+    }
     return (
       <userContext.Provider value={contextValue}>
-        <div className="App">
+        <div className="App" hidden={this.state.isLoadingWebsite}>
           <BrowserRouter>
             <Routes>
               <Route path="/" element={<PublicHomePage />} />
