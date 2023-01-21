@@ -1,6 +1,7 @@
 import * as cdk from '@aws-cdk/core';
 import * as apigateway from '@aws-cdk/aws-apigateway';
 import * as ddb from '@aws-cdk/aws-dynamodb';
+import * as s3 from '@aws-cdk/aws-s3';
 import { GetDocumentsLambda } from './lambda/get-documents-lambda';
 import { SaveDocumentLambda } from './lambda/save-document-lambda';
 import { DeleteDocumentLambda } from './lambda/delete-document-lambda';
@@ -9,12 +10,14 @@ import { GetStationaryLambda } from './lambda/get-stationary-lambda';
 import { UnlockLetterLambda } from './lambda/unlock-letter-lambda';
 import { UpdateEmailPreferenceLambda } from './lambda/update-email-preference-lambda';
 import { GetAccountsLambda } from './lambda/get-accounts-lambda';
+import { ImportLetterLambda } from './lambda/import-letter-lambda';
 
 export interface AuthorizedApiGatewayProps {
     userPoolArn: string;
     documentTable: ddb.Table;
     stationaryTable: ddb.Table;
     accountsTable: ddb.Table;
+    importLetterBucket: s3.Bucket;
 }
 export class AuthorizedApiGateway extends cdk.Construct {
     authorizedAPIGateway: apigateway.RestApi;
@@ -37,6 +40,7 @@ export class AuthorizedApiGateway extends cdk.Construct {
         const stationaryResource = this.authorizedAPIGateway.root.addResource('stationaries');
         const unlockLetterResource = this.authorizedAPIGateway.root.addResource('unlock-letter');
         const accountsResource = this.authorizedAPIGateway.root.addResource('accounts');
+        const lettersResource = this.authorizedAPIGateway.root.addResource('letters');
 
         const cognitoAuthorizer = new apigateway.CfnAuthorizer(this, 'CognitoAuthorizer', {
             name: 'CognitoAuthorizer',
@@ -128,6 +132,18 @@ export class AuthorizedApiGateway extends cdk.Construct {
         });
         const updateEmailPreferenceLambdaIntegration = new apigateway.LambdaIntegration(updateEmailPreferenceLambda);
         accountsResource.addMethod('POST', updateEmailPreferenceLambdaIntegration, {
+            authorizationType: apigateway.AuthorizationType.COGNITO,
+            authorizer: {
+                authorizerId: cognitoAuthorizer.ref
+            }
+        });
+
+        const importLetterLambda = new ImportLetterLambda(this, "ImportLetterLambda", {
+            documentTable: props.documentTable,
+            importLetterBucket: props.importLetterBucket
+        });
+        const importLetterLambdaIntegration = new apigateway.LambdaIntegration(importLetterLambda);
+        lettersResource.addMethod('PUT', importLetterLambdaIntegration, {
             authorizationType: apigateway.AuthorizationType.COGNITO,
             authorizer: {
                 authorizerId: cognitoAuthorizer.ref

@@ -17,8 +17,8 @@ class LetterDisplayView extends React.Component {
                 sentString = "Sent on " + new Date(letter.sentTimestamp).toLocaleDateString('en-US');
             }
             letterObjects.push(
-                <div className="letter-view-item-container">
-                    <LetterListItem key={key} isReadOnly={isReadOnly} letter={letter} refreshListView={this.props.refreshListView}></LetterListItem>
+                <div key={key} className="letter-view-item-container">
+                    <LetterListItem isReadOnly={isReadOnly} letter={letter} refreshListView={this.props.refreshListView}></LetterListItem>
                     <div className="additional-detail-container">
                         <div>
                             {sentString}

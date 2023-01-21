@@ -2,6 +2,7 @@ var AWSXRay = require('aws-xray-sdk');
 var AWS = AWSXRay.captureAWS(require('aws-sdk'));
 AWS.config.update({region: process.env.AWS_REGION});
 var ddb = new AWS.DynamoDB({apiVersion: '2012-08-10'});
+var s3 = new AWS.S3({apiVersion: '2006-03-01'});
 var uuid = require('uuid');
 var metricService = require('./../services/metric-service');
 
@@ -177,6 +178,32 @@ module.exports = {
                 const convertedObjects = data.Items.map((item) => AWS.DynamoDB.Converter.unmarshall(item));
                 console.log("Found the following letters with letter code " + letterCode + " and email " + email + " for unlock letter " + JSON.stringify(convertedObjects));
                 completedCallback(convertedObjects[0]);
+            }
+        });
+    },
+
+    importLetterImage: function(accountId, letterFileName, file, callback) {
+        const base64Data = new Buffer.from(file.replace(/^data:image\/\w+;base64,/, ""), 'base64');
+        const type = file.split(';')[0].split('/')[1];
+        const s3Params = {
+            Bucket: process.env.IMPORT_LETTER_BUCKET_NAME,
+            Key: `${accountId}.${new Date().getTime().toString()}.${letterFileName}`,
+            Body: base64Data,
+            ACL: 'public-read',
+            ContentEncoding: 'base64',
+            ContentType: `image/${type}`
+        }
+
+        s3.upload(s3Params, function (err, data) {
+            if (err) {
+                console.log('Failed to upload image to S3: ', err);
+                callback("Failed");
+            } else {
+                console.log("Successfully uploading image to S3 for key " + s3Params.Key);
+                callback({
+                    s3Key: data.key,
+                    s3Url: data.Location
+                });
             }
         });
     }

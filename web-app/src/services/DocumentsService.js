@@ -87,6 +87,20 @@ class DocumentsService {
       }
       return this.amplifyRequestService.requestWithAmplifyToken(this.apiName, '/unlock-letter', "POST", queryParams);
     }
+
+    importLetter(letterTitle, letterFrom, letterFileTitle, letter, letterBase64) {
+      let params = {
+        queryStringParameters: {
+          letterTitle,
+          letterFrom,
+          letterFileTitle
+        },
+        body: {
+          letterBase64
+        }
+      }
+      return this.amplifyRequestService.requestWithAmplifyToken(this.apiName, '/letters', "PUT", params);
+    }
   
   }
   

@@ -6,6 +6,7 @@ var documentsDao = require('./../dao/documents-dao');
 var constants = require('./../util/constants');
 var metricService = require('./metric-service');
 var emailService = require('./email-service');
+var rekognitionService = require('./rekognition-service');
 var uuid = require('uuid');
 
 module.exports = {
@@ -261,6 +262,41 @@ module.exports = {
                 });
             }
         );
+    },
+
+    importLetter: function(token, letterTitle, letterFrom, letterFileName, file, callback){
+        console.log("Uploading file with filename " + letterFileName + " to S3");
+        documentsDao.importLetterImage(token.accountId, letterFileName, file, function(response) {
+            console.log("S3 RESPONSE");
+            console.log(response);
+            console.log("Sending image to rekognition for text rekognition for key " + JSON.stringify(response));
+            rekognitionService.extractTextFromLetter(response.s3Key, function(response) {
+                console.log("Creating new letter from imported image with body and confidence " + JSON.stringify(response));
+                // depending on outcome, either generate letter or send error results back to client
+                // need to add the image url to the document model
+                documentsDao.putDocument(
+                    undefined, // will generate a new id
+                    token.accountId, // will be owned by the user who imports it
+                    token.sub, // will be owned by the user who imports it
+                    token.email, // will be marked as sent to the user who imports it, they can change this later
+                    letterTitle, 
+                    new Date().getTime().toString(),
+                    response.textBody,
+                    "Annie Use Your Telescope", // default font
+                    "https://stationary-bucket.s3.us-east-1.amazonaws.com/stationary/balloons.PNG", // default stationary
+                    "DOCUMENT",
+                    new Date().getTime().toString(),
+                    constants.AUTH_PRIVATE,
+                    new Date().getTime().toString(),
+                    constants.IMPORT_SHARE_TYPE,
+                    undefined,
+                    undefined,
+                    function(response){
+                        callback(response);
+                    }
+                );
+            });
+        });
     },
 
     _shouldSendShareConfirmation: function(eventName, newDocument, oldDocument) {

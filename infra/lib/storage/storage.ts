@@ -8,6 +8,7 @@ export class Storage extends cdk.Construct {
     stationaryTable: ddb.Table;
     stationaryBucket: s3.Bucket;
     qrCodeBucket: s3.Bucket;
+    importLetterBucket: s3.Bucket;
 
     constructor(scope: cdk.Construct) {
         super(scope, "WriteNowStorage");
@@ -66,6 +67,11 @@ export class Storage extends cdk.Construct {
 
         this.qrCodeBucket = new s3.Bucket(this, "QRCodeBucket", {
             bucketName: "write-now-qr-code-bucket",
+            publicReadAccess: true
+        });
+
+        this.importLetterBucket = new s3.Bucket(this, "ImportLetterBucket", {
+            bucketName: "write-now-import-letter-bucket",
             publicReadAccess: true
         });
     }

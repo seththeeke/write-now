@@ -60,3 +60,15 @@ exports.unlockLetterHandler = (event, context, callback) => {
         callback(null, syncResponseUtil.respond("Letter code is required", 500));
     }
 };
+
+exports.importLetterHandler = (event, context, callback) => {
+    let decodedToken = syncResponseUtil.decodeJwt(event.headers.Authorization);
+    let file = JSON.parse(event.body);
+    if (event.queryStringParameters && event.queryStringParameters.letterTitle && file){
+        documentsService.importLetter(decodedToken, event.queryStringParameters.letterTitle, event.queryStringParameters.letterFrom, event.queryStringParameters.letterFileTitle, file.letterBase64, function(response) {
+            callback(null, syncResponseUtil.respond(response, 200));
+        });
+    } else {
+        callback(null, syncResponseUtil.respond("Letter title and file are required", 500));
+    }
+};

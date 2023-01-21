@@ -188,3 +188,11 @@ body {
 .modal-message-wrapper {
   text-align: center;
 }
+
+.modal-body-container {
+  padding: 10px;
+}
+
+.modal-component-sub-text {
+  padding-bottom: 10px;
+}
