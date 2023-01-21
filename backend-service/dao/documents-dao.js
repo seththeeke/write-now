@@ -7,7 +7,7 @@ var uuid = require('uuid');
 var metricService = require('./../services/metric-service');
 
 module.exports = {
-    putDocument: function(id, accountId, sub, receiverEmail, title, createdTimestamp, body, fontFamily, stationaryId, type, sentTimestamp, authorization, lastModifiedTimestamp, shareType, letterCode, lockStatus, completedCallback) {
+    putDocument: function(id, accountId, sub, receiverEmail, title, createdTimestamp, body, fontFamily, stationaryId, type, sentTimestamp, authorization, lastModifiedTimestamp, shareType, letterCode, lockStatus, imageUrl, completedCallback) {
         let documentId = id ? id : uuid.v4();
         let documentUpdateRequest = {
             Item: {
@@ -68,6 +68,11 @@ module.exports = {
         if (lockStatus) {
             documentUpdateRequest.Item.lockStatus = {
                 S: lockStatus
+            }
+        }
+        if (imageUrl) {
+            documentUpdateRequest.Item.imageUrl = {
+                S: imageUrl
             }
         }
         ddb.putItem(documentUpdateRequest, function(err, data){

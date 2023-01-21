@@ -6,5 +6,5 @@ module.exports = {
     URL_SHARE_TYPE: "URL",
     SECRET_KEY: "SECRET_KEY",
     QR_CODE: "QR_CODE",
-    IMPORT_SHARE_TYPE: "IMPORT"
+    IMPORT_KEY: "IMPORT"
 }

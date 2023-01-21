@@ -50,6 +50,7 @@ module.exports = {
                         document.shareType,
                         document.letterCode,
                         document.lockStatus,
+                        document.imageUrl,
                         function(response){
                             completedCallback({
                                 documentId: response.Item.id.S,
@@ -81,6 +82,7 @@ module.exports = {
                 document.shareType,
                 document.letterCode,
                 document.lockStatus,
+                document.imageUrl,
                 function(response){
                     completedCallback({
                         documentId: response.Item.id.S,
@@ -155,6 +157,7 @@ module.exports = {
                     shareType,
                     letterCode,
                     lockStatus,
+                    document.imageUrl,
                     function(response) {
                         completedCallback(response);
                     }
@@ -190,6 +193,7 @@ module.exports = {
                     document.shareType,
                     document.letterCode,
                     constants.LETTER_UNLOCKED_STATUS,
+                    document.imageUrl,
                     function(response) {
                         completedCallback(response);
                     }
@@ -255,6 +259,7 @@ module.exports = {
             constants.URL_SHARE_TYPE,
             undefined,
             undefined,
+            undefined,
             function(response){
                 callback({
                     documentId: response.Item.id.S,
@@ -264,12 +269,12 @@ module.exports = {
         );
     },
 
-    importLetter: function(token, letterTitle, letterFrom, letterFileName, file, callback){
+    importLetter: function(token, letterTitle, letterFileName, file, callback){
         console.log("Uploading file with filename " + letterFileName + " to S3");
+        metricService.createMetric(metricService.IMPORT_LETTER, {accountId: token.accountId, letterTitle});
         documentsDao.importLetterImage(token.accountId, letterFileName, file, function(response) {
-            console.log("S3 RESPONSE");
-            console.log(response);
             console.log("Sending image to rekognition for text rekognition for key " + JSON.stringify(response));
+            let s3Url = response.s3Url;
             rekognitionService.extractTextFromLetter(response.s3Key, function(response) {
                 console.log("Creating new letter from imported image with body and confidence " + JSON.stringify(response));
                 // depending on outcome, either generate letter or send error results back to client
@@ -288,9 +293,10 @@ module.exports = {
                     new Date().getTime().toString(),
                     constants.AUTH_PRIVATE,
                     new Date().getTime().toString(),
-                    constants.IMPORT_SHARE_TYPE,
                     undefined,
                     undefined,
+                    undefined,
+                    s3Url,
                     function(response){
                         callback(response);
                     }

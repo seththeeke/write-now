@@ -88,11 +88,10 @@ class DocumentsService {
       return this.amplifyRequestService.requestWithAmplifyToken(this.apiName, '/unlock-letter', "POST", queryParams);
     }
 
-    importLetter(letterTitle, letterFrom, letterFileTitle, letter, letterBase64) {
+    importLetter(letterTitle, letterFileTitle, letterBase64) {
       let params = {
         queryStringParameters: {
           letterTitle,
-          letterFrom,
           letterFileTitle
         },
         body: {

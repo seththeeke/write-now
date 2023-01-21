@@ -30,6 +30,7 @@ class PrivateSingleLetterViewPage extends React.Component {
                     let letter = response.data.response;
                     this.setState({
                         letter: [letter],
+                        imageUrl: letter.imageUrl,
                         isLoadingPage: false
                     });
                 }.bind(this),
@@ -54,6 +55,9 @@ class PrivateSingleLetterViewPage extends React.Component {
                         </div>
                     </div>
                     <div className="single-letter-view-container" hidden={this.state.isLoadingPage}>
+                        <div className="letter-view-import-text-container" hidden={!this.state.imageUrl}>
+                            This letter was imported from an image, see the original image by clicking <a className="view-import-image-anchor" href={this.state.imageUrl}>here</a>
+                        </div>
                         <SingleLetterView letter={this.state.letter}></SingleLetterView>
                     </div>
                 </div>

@@ -73,6 +73,7 @@ class LetterEditorPage extends React.Component {
                         authorization: letter.authorization,
                         lastModifiedTimestamp: letter.lastModifiedTimestamp,
                         receiverEmail: letter.receiverEmail,
+                        imageUrl: letter.imageUrl,
                         isLoadingPage: false
                     });
                     this.generateStationaryOptions();
@@ -216,6 +217,7 @@ class LetterEditorPage extends React.Component {
             authorization: this.state.authorization,
             lastModifiedTimestamp: millisNow,
             receiverEmail: this.state.receiverEmail,
+            imageUrl: this.state.imageUrl,
             type: "DOCUMENT"
         }
         if (this.state.id) {
@@ -268,7 +270,8 @@ class LetterEditorPage extends React.Component {
             stationary: DEFAULT_STATIONARY_URL,
             autoSaveTime: 0,
             isSavingDocument: false,
-            shareModalOpen: false
+            shareModalOpen: false,
+            imageUrl: undefined,
         });
         document.getElementById("letterTextEditor").value = PLACEHOLDER_TEXT;
         document.getElementById("documentTitleInput").value = DEFAULT_TITLE;
@@ -291,6 +294,9 @@ class LetterEditorPage extends React.Component {
                         </div>
                     </div>
                     <div className="letter-editor" hidden={this.state.isLoadingPage}>
+                        <div className="letter-view-import-text-container" hidden={!this.state.imageUrl}>
+                            This letter was imported from an image, see the original image by clicking <a className="view-import-image-anchor" href={this.state.imageUrl}>here</a>
+                        </div>
                         <div className="text-editor-container">
                             <textarea 
                                 id="letterTextEditor" 

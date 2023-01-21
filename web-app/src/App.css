@@ -196,3 +196,15 @@ body {
 .modal-component-sub-text {
   padding-bottom: 10px;
 }
+
+.loading-text {
+  padding: 10px 0;
+}
+
+.single-letter-view-container {
+  padding: 10px;
+}
+
+.letter-view-import-text-container {
+  padding: 10px;
+}
