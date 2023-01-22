@@ -250,6 +250,7 @@ class LetterEditorPage extends React.Component {
     }
 
     openShareModal() {
+        this.save();
         this.setState({
             shareModalOpen: true
         });

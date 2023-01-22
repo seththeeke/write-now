@@ -17,7 +17,7 @@ var PUBLIC_AUTH = "PUBLIC";
 var PRIVATE_AUTH = "PRIVATE";
 var URL_SHARE_TYPE = "URL";
 var QR_CODE_SHARE_TYPE = "QR_CODE";
-var SECRET_KEY_TYPE = "SECRET_KEY"
+var SECRET_KEY_TYPE = "SECRET_KEY";
 var EMAIL_PLACEHOLDER_PRIVATE = "Receiver Email Address";
 var EMAIL_PLACEHOLDER_PUBLIC = "Receiver Email Address(Optional)";
 
@@ -218,15 +218,16 @@ class ShareDocumentComponent extends React.Component {
                 </div>
                 <div className="share-via-url-confirmation" hidden={!(this.state.shareView === URL_VIEW)}>
                     <div className="share-letter-via-url-disclaimer">
-                        <div className="auth-switch-label">Enable Public Access</div>
-                        <Switch checked={this.state.letterAuthorization === PUBLIC_AUTH} onClick={this.toggleLetterAuthorization}></Switch>
-                        <div className="disclaimer-text">By enabling public access, your receiver will not have to login to view your letter. <b>Disclaimer</b>: This also means anyone who has your URL will be able to read your letter.</div>
                         <div className="share-to-user-container">
                             <div className="input-container">
                                 <input id="receiverEmailAddress" className="login-input" placeholder={this.state.letterAuthorization === PRIVATE_AUTH ? EMAIL_PLACEHOLDER_PRIVATE : EMAIL_PLACEHOLDER_PUBLIC} onBlur={this.validateQrCodeEmail} value={this.props.receiver}></input>
                                 <div className="criteria-not-met" hidden={this.state.validEmailForSharing}>Invalid, please use a valid email address, e.g. myname@gmail.com</div>
                             </div>
                         </div>
+                        <div className="share-component-or">OR</div>
+                        <div className="auth-switch-label">Enable Public Access</div>
+                        <Switch checked={this.state.letterAuthorization === PUBLIC_AUTH} onClick={this.toggleLetterAuthorization}></Switch>
+                        <div className="disclaimer-text">By enabling public access, your receiver will not have to login to view your letter. <b>Disclaimer</b>: This also means anyone who has your URL will be able to read your letter.</div>
                         <div className="primary-button-wrapper">
                             <button className="primary-button" onClick={this.generateShareUrl}>Generate URL</button>
                         </div>
@@ -254,15 +255,16 @@ class ShareDocumentComponent extends React.Component {
                 </div>
                 <div className="share-via-url-confirmation" hidden={!(this.state.shareView === QR_CODE_VIEW)}>
                     <div className="share-letter-via-url-disclaimer">
-                        <div className="auth-switch-label">Enable Public Access</div>
-                        <Switch checked={this.state.letterAuthorization === PUBLIC_AUTH} onClick={this.toggleLetterAuthorization}></Switch>
-                        <div className="disclaimer-text">By enabling public access, your receiver will not have to login to view your letter. <b>Disclaimer</b>: This also means anyone who has your URL will be able to read your letter.</div>
                         <div className="share-to-user-container">
                             <div className="input-container">
                                 <input id="receiverEmailAddressQrCode" className="login-input" placeholder={this.state.letterAuthorization === PRIVATE_AUTH ? EMAIL_PLACEHOLDER_PRIVATE : EMAIL_PLACEHOLDER_PUBLIC} onBlur={this.validateQrCodeEmail} value={this.props.receiver}></input>
                                 <div className="criteria-not-met" hidden={this.state.validEmailForSharing}>Invalid, please use a valid email address, e.g. myname@gmail.com</div>
                             </div>
                         </div>
+                        <div className="share-component-or">OR</div>
+                        <div className="auth-switch-label">Enable Public Access</div>
+                        <Switch checked={this.state.letterAuthorization === PUBLIC_AUTH} onClick={this.toggleLetterAuthorization}></Switch>
+                        <div className="disclaimer-text">By enabling public access, your receiver will not have to login to view your letter. <b>Disclaimer</b>: This also means anyone who has your URL will be able to read your letter.</div>
                         <div className="primary-button-wrapper">
                             <button className="primary-button" onClick={this.generateQRCode}>Generate QR Code</button>
                         </div>

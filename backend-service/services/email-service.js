@@ -29,7 +29,7 @@ module.exports = {
                             sendEmailParams = this._getPrivateUrlConfiguration(document, response.email);
                         }
                         if (document.shareType.S === constants.SECRET_KEY) {
-                            sendEmailParams = this._getSecretKeyConfiguration(document, response.email,);
+                            sendEmailParams = this._getSecretKeyConfiguration(document, response.email);
                         }
                     }
                     
@@ -64,11 +64,11 @@ module.exports = {
         callback(null);
     },
 
-    _getPrivateUrlConfiguration: function(document) {
+    _getPrivateUrlConfiguration: function(document, toEmail) {
         return {
             Destination: {
               ToAddresses: [
-                "seththeeke@gmail.com",
+                toEmail,
               ]
             },
             Template: 'ShareLetterViaUrlConfirmation',
