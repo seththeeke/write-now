@@ -52,7 +52,7 @@ module.exports = {
         }
         if (receiverEmail) {
             documentUpdateRequest.Item.receiverEmail = {
-                S: receiverEmail
+                S: receiverEmail.toLowerCase()
             }
         }
         if (shareType) {
