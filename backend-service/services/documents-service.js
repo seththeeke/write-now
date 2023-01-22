@@ -11,6 +11,9 @@ var uuid = require('uuid');
 
 module.exports = {
 
+    WRITE_NOW_INFO_STATIONARY: "https://stationary-bucket.s3.amazonaws.com/stationary/write-now-info-stationary.png",
+    DEFAULT_FONT_FAMILY: "Annie Use Your Telescope",
+
     deleteDocument: function(token, documentId, callback) {
         this._getDocumentForAccountId(token.accountId, documentId, function(response){
             if (response && response.response && response.response.id) {
@@ -250,8 +253,8 @@ module.exports = {
             "Welcome to WriteNow!",
             new Date().getTime().toString(),
             "Welcome to WriteNow! \n\n This is the only digital letter business in the world. With WriteNow, you can write and send letters on dozens of stationary using hundreds of fonts for free. You can share them in a variety of ways and can throw away that box of letters you have stashed in your closet. We'll keep all your letters safe and sound. We're so glad you decided to use WriteNow. \n\n Sincerely, \n\n The WriteNow Team",
-            "Annie Use Your Telescope",
-            "https://stationary-bucket.s3.us-east-1.amazonaws.com/stationary/balloons.PNG",
+            DEFAULT_FONT_FAMILY,
+            WRITE_NOW_INFO_STATIONARY,
             "DOCUMENT",
             new Date().getTime().toString(),
             constants.AUTH_PUBLIC,
@@ -287,8 +290,8 @@ module.exports = {
                     letterTitle, 
                     new Date().getTime().toString(),
                     response.textBody,
-                    "Annie Use Your Telescope", // default font
-                    "https://stationary-bucket.s3.us-east-1.amazonaws.com/stationary/balloons.PNG", // default stationary
+                    DEFAULT_FONT_FAMILY, // default font
+                    WRITE_NOW_INFO_STATIONARY, // default stationary
                     "DOCUMENT",
                     new Date().getTime().toString(),
                     constants.AUTH_PRIVATE,

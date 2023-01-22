@@ -11,6 +11,7 @@ import { UnlockLetterLambda } from './lambda/unlock-letter-lambda';
 import { UpdateEmailPreferenceLambda } from './lambda/update-email-preference-lambda';
 import { GetAccountsLambda } from './lambda/get-accounts-lambda';
 import { ImportLetterLambda } from './lambda/import-letter-lambda';
+import { AddStationaryLambda } from './lambda/add-stationary-lambda';
 
 export interface AuthorizedApiGatewayProps {
     userPoolArn: string;
@@ -148,6 +149,10 @@ export class AuthorizedApiGateway extends cdk.Construct {
             authorizer: {
                 authorizerId: cognitoAuthorizer.ref
             }
+        });
+
+        const addStationaryLambda = new AddStationaryLambda(this, "AddStationaryLambda", {
+            stationaryTable: props.stationaryTable
         });
     }
 }

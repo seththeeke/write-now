@@ -7,3 +7,9 @@ exports.getStationaryHandler = (event, context, callback) => {
         callback(null, syncResponseUtil.respond(response, 200));
     });
 };
+
+exports.addStationaryHandler = async (event, context) => {
+    console.log("Adding stationary from event " + event);
+    let response = await stationaryService.addStationary(event.stationary);
+    return response;
+}
