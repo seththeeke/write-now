@@ -34,6 +34,7 @@
 .letter-content {
     padding: 35px 35px;
     text-align: left;
+    min-height: 500px;
 }
 
 .public-view-container {
