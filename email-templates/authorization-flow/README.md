@@ -1,0 +1,1 @@
+The authorization flow email templates are placed directly in the AWS console to the Cognito User Pool. I maintain a copy of them in the repository.
