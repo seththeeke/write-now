@@ -208,3 +208,8 @@ body {
 .letter-view-import-text-container {
   padding: 10px;
 }
+
+.page-header {
+  font-size: 3em;
+  padding-left: 10px;
+}

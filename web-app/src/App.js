@@ -13,6 +13,7 @@ import PublicSingeLetterViewPage from './pages/PublicSingleLetterViewPage';
 import PrivateSingeLetterViewPage from './pages/PrivateSingleLetterViewPage';
 import AccountPage from './pages/AccountPage';
 import LetterEditorPage from './pages/LetterEditorPage';
+import ShareLetterPage from './pages/ShareLetterPage';
 import InboxPage from './pages/InboxPage';
 import { Link } from "react-router-dom";
 import DocumentsService from './services/DocumentsService';
@@ -148,9 +149,10 @@ class App extends React.Component {
               <Route path="/profile/reminders" element={<RemindersPage />} />
               <Route path="/profile/store" element={<StorePage />} />
               <Route path="/letters/*" element={<PrivateSingeLetterViewPage />} />
-              <Route path="/share/*" element={<PublicSingeLetterViewPage publicDocumentsService={this.publicDocumentsService}></PublicSingeLetterViewPage>} />
+              <Route path="/view/*" element={<PublicSingeLetterViewPage publicDocumentsService={this.publicDocumentsService}></PublicSingeLetterViewPage>} />
               <Route path="/edit/*" element={<LetterEditorPage />} />
               <Route path="/account/*" element={<AccountPage />} />
+              <Route path="/share/*" element={<ShareLetterPage />} />
               {/* <Route path="*" element={<PublicHomePage />} /> */}
             </Routes>
             <Link id="linkHome" to="/"></Link>

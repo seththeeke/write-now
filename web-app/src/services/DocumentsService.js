@@ -19,7 +19,6 @@ class DocumentsService {
       let request = {
         body: document
       }
-      console.log(request);
       if (document.id){
         this.singleDocumentCache[document.id] = undefined;
       }

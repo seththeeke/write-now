@@ -97,7 +97,7 @@ class ShareDocumentComponent extends React.Component {
             let url = document.getElementById("shareUrlInput");
             let urlPath = "/letters/";
             if (this.state.letterAuthorization === PUBLIC_AUTH) {
-                urlPath = "/share/";
+                urlPath = "/view/";
             }
             url.value = window.location.origin + urlPath + this.props.letterId;
             this.setState({
@@ -121,7 +121,7 @@ class ShareDocumentComponent extends React.Component {
         this.documentsService.shareLetter(this.props.letterId, this.state.letterAuthorization, QR_CODE_SHARE_TYPE, receiverEmail).then(function(response){
             let urlPath = "/letters/";
             if (this.state.letterAuthorization === PUBLIC_AUTH) {
-                urlPath = "/share/";
+                urlPath = "/view/";
             }
             let qrCodeValue = window.location.origin + urlPath + this.props.letterId;
             this.setState({

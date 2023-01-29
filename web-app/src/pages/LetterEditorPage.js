@@ -10,6 +10,7 @@ import Backdrop from '@material-ui/core/Backdrop';
 import Fade from '@material-ui/core/Fade';
 import ShareDocumentComponent from './../components/ShareDocumentComponent';
 import fontsImport from './../font-data';
+import { Navigate } from "react-router-dom";
 
 import {userContext} from './../userContext';
 
@@ -225,6 +226,7 @@ class LetterEditorPage extends React.Component {
         }
         this.documentsService.saveDocument(documentToSave).then(function(
             response){
+                console.log(response);
                 this.setState({
                     isSavingDocument: false,
                     id: response.data.documentId,
@@ -252,7 +254,7 @@ class LetterEditorPage extends React.Component {
     openShareModal() {
         this.save();
         this.setState({
-            shareModalOpen: true
+            redirectToShare: true
         });
     }
 
@@ -279,11 +281,25 @@ class LetterEditorPage extends React.Component {
     }
 
     render() {
+        if (this.state.redirectToShare) {
+            let redirectURL = "/share/" + this.state.id;
+            return (
+                <Navigate to={redirectURL} />
+            );
+        }
         let fontOptions = this.generateFontOptions();
         let autoSaveDate = new Date(this.state.lastModifiedTimestamp);
         let time = autoSaveDate.toLocaleTimeString('en-US');
         let date = autoSaveDate.toLocaleDateString('en-US');
         let dateString = time + " " + date;
+        let shareButton = [];
+        if (this.state.id) {
+            shareButton.push(
+                <div className="toolbar-button-wrapper">
+                    <button className="toolbar-button" onClick={this.openShareModal}>Share</button>
+                </div>
+            )
+        }
         return (
             <div>
                 <AppHeader resetLetterEditor={this.resetLetterEditor}></AppHeader>
@@ -344,9 +360,7 @@ class LetterEditorPage extends React.Component {
                             <div className="toolbar-button-wrapper">
                                 <button className="toolbar-button" onClick={this.save}>Save</button>
                             </div>
-                            <div className="toolbar-button-wrapper">
-                                <button className="toolbar-button" onClick={this.openShareModal}>Share</button>
-                            </div>
+                            {shareButton}
                             <div className="loading-spinner-container" hidden={!this.state.isSavingDocument}>
                                 <CircularProgress />
                             </div>

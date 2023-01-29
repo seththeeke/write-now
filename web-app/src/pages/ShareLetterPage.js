@@ -1,0 +1,263 @@
+import React from 'react';
+import './../styles/ShareLetterPage.css';
+import './../App.css';
+import AppHeader from './../components/AppHeader';
+import VerticalMenu from '../components/VerticalMenu';
+import ShareLetterNavigation from '../components/ShareLetterNavigation';
+import ShareLetterType from '../components/ShareLetterType';
+import ShareLetterReceiver from '../components/ShareLetterReceiver';
+import ShareLetterSummary from '../components/ShareLetterSummary';
+import CircularProgress from '@mui/material/CircularProgress';
+import QRCode from "react-qr-code";
+
+import {userContext} from './../userContext';
+import ShareLetterDate from '../components/ShareLetterDate';
+
+var TYPE_VIEW = "TYPE_VIEW";
+var RECEIVER_VIEW = "RECEIVER_VIEW";
+var DATE_VIEW = "DATE_VIEW";
+var SUMMARY_VIEW = "SUMMARY_VIEW";
+var SUCCESS_VIEW = "SUCCESS_VIEW";
+var SCHEDULE_SUCCESS_VIEW = "SCHEDULE_SUCCESS_VIEW";
+var PRIVATE_AUTH = "PRIVATE";
+var PUBLIC_AUTH = "PUBLIC";
+
+var idPropMap = {
+    TYPE_VIEW: "howShareSelection",
+    RECEIVER_VIEW: "whoShareSelection",
+    DATE_VIEW: "dateShareSelection",
+    SUMMARY_VIEW: "summaryShareSelection",
+    URL: "urlShareTypeOption",
+    QR_CODE: "qrCodeShareTypeOption",
+    SECRET_KEY: "secretCodeShareTypeOption"
+}
+
+class ShareLetterPage extends React.Component {
+    constructor(props){
+        super(props);
+        this.state = {
+            view: TYPE_VIEW,
+            isLoadingPage: true
+        }
+
+        this.setView = this.setView.bind(this);
+        this.setShareType = this.setShareType.bind(this);
+        this.setEmailAndAuthoritization = this.setEmailAndAuthoritization.bind(this);
+        this.setDate = this.setDate.bind(this);
+        this.shareLetter = this.shareLetter.bind(this);
+        this.scheduleLetterShare = this.scheduleLetterShare.bind(this);
+    }
+
+    componentDidMount() {
+        this.documentsService = this.context.documentsService;
+        let pathParams = window.location.pathname.split("/");
+        let letterId = undefined;
+        if (pathParams.length > 2) {
+            letterId = pathParams[2];
+        }
+        if (this.documentsService && letterId) {
+            this.documentsService.getDocumentById(letterId).then(
+                function(response){
+                    let letter = response.data.response;
+                    this.setState({
+                        letterAuthorization: letter.authorization,
+                        receiver: letter.receiverEmail,
+                        letter: [letter],
+                        isLoadingPage: false
+                    });
+                }.bind(this),
+                function(error){
+                    console.log(error);
+                    this.setState({
+                        isLoadingPage: false
+                    });
+                }.bind(this));
+        }
+    }
+
+    setView(event, context) {
+        let oldSelection = idPropMap[this.state.view];
+        let newSelection = idPropMap[event];
+        if (oldSelection) {
+            document.getElementById(oldSelection).classList.remove("share-nav-selected");
+        }
+        if (newSelection) {
+            document.getElementById(newSelection).classList.add("share-nav-selected");
+        }
+        this.setState({
+            view: event
+        });
+    }
+
+    setShareType(event, context) {
+        let oldSelection = idPropMap[this.state.shareType];
+        let newSelection = idPropMap[event];
+        if (oldSelection) {
+            document.getElementById(oldSelection).classList.remove("share-type-selected");
+        }
+        document.getElementById(newSelection).classList.add("share-type-selected");
+        this.setState({
+            shareType: event,
+        });
+        this.setView(RECEIVER_VIEW);
+    }
+
+    setEmailAndAuthoritization(email, auth) {
+        this.setState({
+            receiver: email,
+            letterAuthorization: auth
+        });
+        this.setView(DATE_VIEW);
+    }
+
+    setDate(date) {
+        this.setState({
+            sentDate: date
+        });
+        this.setView(SUMMARY_VIEW);
+    }
+
+    shareLetter() {
+        this.setState({
+            isLoadingPage: true
+        });
+        this.documentsService.shareLetter(this.state.letter[0].id, this.state.letterAuthorization ? this.state.letterAuthorization : PRIVATE_AUTH, this.state.shareType, this.state.receiver).then(function(response){
+            let urlPath = "/letters/";
+            if (this.state.letterAuthorization === PUBLIC_AUTH) {
+                urlPath = "/view/";
+            }
+            let urlValue = window.location.origin + urlPath + this.state.letter[0].id
+            if (this.state.shareType === "URL") {
+                let url = document.getElementById("shareUrlInput");
+                url.value = urlValue;
+                this.setState({
+                    view: SUCCESS_VIEW,
+                    isLoadingPage: false
+                });
+            }
+            if (this.state.shareType === "QR_CODE") {
+                this.setState({
+                    view: SUCCESS_VIEW,
+                    isLoadingPage: false,
+                    qrCodeValue: urlValue
+                });
+            }
+            if (this.state.shareType === "SECRET_KEY") {
+                this.setState({
+                    view: SUCCESS_VIEW,
+                    isLoadingPage: false,
+                    secretKey: response.data.Item.letterCode.S
+                });
+            }
+        }.bind(this),
+        function(error){
+            // Need to handle error page
+            console.log(error);
+            this.setState({
+                isLoadingPage: false
+            });
+        }.bind(this));
+    }
+
+    scheduleLetterShare() {
+        this.setState({
+            isLoadingPage: true
+        });
+        // this.documentsService.scheduleShareLetter(this.state.letter[0].id, this.state.letterAuthorization ? this.state.letterAuthorization : PRIVATE_AUTH, this.state.shareType, this.state.receiver).then(function(response){
+            this.setState({
+                view: SCHEDULE_SUCCESS_VIEW,
+                isLoadingPage: false
+            });
+        // }.bind(this),
+        // function(error){
+        //     // Need to handle error page
+        //     console.log(error);
+        //     this.setState({
+        //         isLoadingPage: false
+        //     });
+        // }.bind(this));
+    }
+
+    copyShareURL() {
+        let url = document.getElementById("shareUrlInput");
+        url.select();
+        url.setSelectionRange(0, 99999); // For mobile devices
+        navigator.clipboard.writeText(url.value);
+    }
+
+    render() {
+        return (
+            <div>
+                <AppHeader></AppHeader>
+                <div className="letter-view-container">
+                    <VerticalMenu></VerticalMenu>
+                    <div className="page-loading-spinner" hidden={!this.state.isLoadingPage}>
+                        <div className="page-loading-spinner-container">
+                            <CircularProgress size="5rem" />
+                        </div>
+                    </div>
+                    <div className="letter-share-container" hidden={this.state.isLoadingPage}>
+                        <div className="page-header">Share Letter</div>
+                        <ShareLetterNavigation setView={this.setView}></ShareLetterNavigation>
+                        <div hidden={!(this.state.view === TYPE_VIEW)}>
+                            <ShareLetterType setShareType={this.setShareType}></ShareLetterType>
+                        </div>
+                        <div hidden={!(this.state.view === RECEIVER_VIEW)}>
+                            <ShareLetterReceiver 
+                                shareType={this.state.shareType} 
+                                authorization={this.state.letterAuthorization} 
+                                receiver={this.state.receiver}
+                                setEmailAndAuthoritization={this.setEmailAndAuthoritization}
+                            ></ShareLetterReceiver>
+                        </div>
+                        <div hidden={!(this.state.view === DATE_VIEW)}>
+                            <ShareLetterDate setDate={this.setDate}></ShareLetterDate>
+                        </div>
+                        <div hidden={!(this.state.view === SUMMARY_VIEW)}>
+                            <ShareLetterSummary
+                                shareType={this.state.shareType}
+                                receiver={this.state.receiver}
+                                letterAuthorization={this.state.letterAuthorization}
+                                sentDate={this.state.sentDate}
+                                letter={this.state.letter}
+                                shareLetter={this.shareLetter}
+                                scheduleLetterShare={this.scheduleLetterShare}
+                            ></ShareLetterSummary>
+                        </div>
+                        <div hidden={!(this.state.view === SUCCESS_VIEW)}>
+                            Success
+                            <div hidden={this.state.shareType !== "URL"}>
+                                <div className="share-url-input-container">
+                                    <input id="shareUrlInput" type="text" readOnly className="share-url-input"></input>
+                                    <button onClick={this.copyShareURL} className="share-url-copy-button">Copy URL</button>                  
+                                </div>
+                            </div>
+                            <div hidden={this.state.shareType !== "QR_CODE"}>
+                                <div style={{ background: 'white', padding: '5px' }}>
+                                    <QRCode
+                                        className="qr-code"
+                                        value={this.state.qrCodeValue ? this.state.qrCodeValue : "https://google.com"}
+                                    />
+                                </div>   
+                            </div>
+                            <div hidden={this.state.shareType !== "SECRET_KEY"}>
+                                <div className="secret-code-body-text">
+                                    Your secret code is
+                                </div>
+                                <div className="secret-code">
+                                    {this.state.secretKey}
+                                </div>
+                            </div>
+                        </div>
+                        <div hidden={!(this.state.view === SCHEDULE_SUCCESS_VIEW)}>
+                            Success. You're letter will be shared on insert-date-here with insert-receiver-here. You will receive a share confirmation the day it is shared successfully.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        )
+    }
+}
+
+ShareLetterPage.contextType = userContext;
+export default ShareLetterPage;

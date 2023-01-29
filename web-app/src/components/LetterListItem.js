@@ -6,6 +6,7 @@ import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import SendIcon from '@mui/icons-material/Send';
 import DriveFileMoveIcon from '@mui/icons-material/DriveFileMove';
+import { Navigate } from "react-router-dom";
 import Modal from '@material-ui/core/Modal';
 import Backdrop from '@material-ui/core/Backdrop';
 import Fade from '@material-ui/core/Fade';
@@ -53,8 +54,7 @@ class LetterListItem extends React.Component {
 
     openShareModal() {
         this.setState({
-            modalOpen: true,
-            modalView: SHARE
+            redirectToShare: true
         });
     }
 
@@ -129,6 +129,13 @@ class LetterListItem extends React.Component {
     }
 
     render() {
+        if (this.state.redirectToShare) {
+            let redirectURL = "/share/" + this.props.letter.id;
+            return (
+                <Navigate to={redirectURL} />
+            );
+        }
+
         if (this.props.letter.type === "FOLDER") {
             return (
                 <div className="letter-list-item-container folder">

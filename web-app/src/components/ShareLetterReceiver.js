@@ -1,0 +1,82 @@
+import React from 'react';
+import './../styles/ShareLetterReceiver.css';
+import './../App.css';
+import Switch from '@mui/material/Switch';
+
+var PUBLIC_AUTH = "PUBLIC";
+var PRIVATE_AUTH = "PRIVATE";
+
+class ShareLetterReceiver extends React.Component {
+    constructor(props) {
+        super(props);
+        this.state = {
+            validEmailAddress: true,
+            letterAuth: props.authorization
+        }
+
+        this.toggleLetterAuthorization = this.toggleLetterAuthorization.bind(this);
+        this.validateAndNext = this.validateAndNext.bind(this);
+    }
+
+    toggleLetterAuthorization() {
+        this.setState({
+            letterAuth: this.state.letterAuth === PRIVATE_AUTH ? PUBLIC_AUTH : PRIVATE_AUTH
+        });
+    }
+
+    validateAndNext() {
+        let isValid = this.validateEmail();
+        if (isValid) {
+            this.props.setEmailAndAuthoritization(document.getElementById("receiverInput").value, this.state.letterAuth);
+        }
+    }
+
+    validateEmail() {
+        let email = document.getElementById("receiverInput").value;
+        if (email) {
+            let isValidEmail = this.isValidEmail(email);
+            this.setState({validEmailAddress: isValidEmail});
+            return isValidEmail;
+        }
+    }
+
+    isValidEmail(email) {
+        return email.match(
+            /^(([^<>()[\]\\.,;:\s@\"]+(\.[^<>()[\]\\.,;:\s@\"]+)*)|(\".+\"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/
+        );
+    }
+
+    render() {
+        let disclaimerText = "This also means anyone who has your URL will be able to read your letter.";
+        if (this.props.shareType === "QR_CODE") {
+            disclaimerText = "This also means anyone who has your QR Code or URL will be able to read your letter.";
+        }
+        let letterAuthValue = (this.state.letterAuth === PUBLIC_AUTH);
+        return (
+            <div className="share-menu-section">
+                <div className="share-menu-section-header">
+                    Select Who You Want To Send Your Letter To
+                </div>
+                <div className="share-to-user-wrapper">
+                    <div className="input-container">
+                        <input id="receiverInput" className="login-input page-input" placeholder="Enter Email Address" defaultValue={this.props.receiver}></input>
+                        <div className="criteria-not-met" hidden={this.state.validEmailAddress}>Invalid, please use a valid email address, e.g. myname@gmail.com</div>
+                    </div>
+                    <div hidden={this.props.shareType === "SECRET_KEY"}>
+                        <div className="share-component-or">OR</div>
+                        <div>
+                            <div className="auth-switch-label">Enable Public Access</div>
+                            <Switch checked={letterAuthValue} onClick={this.toggleLetterAuthorization}></Switch>
+                        </div>
+                        <div className="share-disclaimer-text">By enabling public access, your receiver will not have to login to view your letter. <b>Disclaimer</b>: {disclaimerText}</div>
+                    </div>
+                </div>
+                <div className="primary-button-wrapper center-button">
+                    <button className="primary-button" onClick={this.validateAndNext}>Next</button>
+                </div>
+            </div>
+        )
+    }
+}
+
+export default ShareLetterReceiver;
