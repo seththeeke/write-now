@@ -5,6 +5,7 @@ import HomePageLetterEditor from './../components/HomePageLetterEditor';
 import HowItWorksSection from './../components/HowItWorksSection';
 import HomePageHeader from './../components/HomePageHeader';
 import CarouselHomePageSection from '../components/CarouselHomePageSection';
+import ProductStatisticsHomePageSection from '../components/ProductStatisticsHomePageSection';
 
 class PublicHomePage extends React.Component {
     render() {
@@ -13,6 +14,7 @@ class PublicHomePage extends React.Component {
                 <HomePageHeader></HomePageHeader>
                 <HomePageLetterEditor></HomePageLetterEditor>
                 <HowItWorksSection></HowItWorksSection>
+                <ProductStatisticsHomePageSection></ProductStatisticsHomePageSection>
                 <CarouselHomePageSection></CarouselHomePageSection>
             </div>
         )

@@ -1,0 +1,32 @@
+.statistics-boxes-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #153B64;
+    color: white;
+    padding: 25px;
+}
+
+.single-statistic-container {
+    padding: 25px;
+}
+
+.statistics-subtitle-container {
+    padding-top: 10px;
+}
+
+.statistic-number-container {
+    background-color: #4A8DC7;
+    border-radius: 10px;
+    font-size: 25px;
+    display: inline-flex;
+    padding: 10px;
+}
+
+.big-stat-title {
+    font-size: 35px;
+}
+
+.big-stat {
+    font-size: 60px;
+}
