@@ -9,6 +9,7 @@ export class Storage extends cdk.Construct {
     stationaryBucket: s3.Bucket;
     qrCodeBucket: s3.Bucket;
     importLetterBucket: s3.Bucket;
+    scheduledUpdateTable: ddb.Table;
 
     constructor(scope: cdk.Construct) {
         super(scope, "WriteNowStorage");
@@ -58,6 +59,31 @@ export class Storage extends cdk.Construct {
             billingMode: ddb.BillingMode.PAY_PER_REQUEST,
             tableName: "StationaryTable",
             stream: ddb.StreamViewType.NEW_AND_OLD_IMAGES
+        });
+
+        this.scheduledUpdateTable = new ddb.Table(this, "ScheduledUpdateTable", {
+            partitionKey: {
+                name: "id",
+                type: ddb.AttributeType.STRING
+            },
+            pointInTimeRecovery: true,
+            billingMode: ddb.BillingMode.PAY_PER_REQUEST,
+            tableName: "ScheduledUpdateTable",
+            stream: ddb.StreamViewType.NEW_AND_OLD_IMAGES
+        });
+        this.scheduledUpdateTable.addGlobalSecondaryIndex({
+            indexName: "ScheduledDateIndex",
+            partitionKey: {
+                name: "date",
+                type: ddb.AttributeType.STRING
+            }
+        });
+        this.scheduledUpdateTable.addGlobalSecondaryIndex({
+            indexName: "AccountIdIndex",
+            partitionKey: {
+                name: "accountId",
+                type: ddb.AttributeType.STRING
+            }
         });
 
         this.stationaryBucket = new s3.Bucket(this, "StationaryBucket", {

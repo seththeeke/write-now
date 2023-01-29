@@ -12,7 +12,7 @@ var uuid = require('uuid');
 module.exports = {
 
     deleteDocument: function(token, documentId, callback) {
-        this._getDocumentForAccountId(token.accountId, documentId, function(response){
+        this.getDocumentForAccountId(token.accountId, documentId, function(response){
             if (response && response.response && response.response.id) {
                 documentsDao.deleteDocumentById(
                     token.accountId,
@@ -31,7 +31,7 @@ module.exports = {
     saveDocument: function(token, document, completedCallback) {
         console.log("Saving document with id: " + document.id);
         if (document.id) {
-            this._getDocumentForAccountId(token.accountId, document.id, function(response){
+            this.getDocumentForAccountId(token.accountId, document.id, function(response){
                 if (response && response.response && response.response.id) {
                     documentsDao.putDocument(
                         document.id,
@@ -130,7 +130,7 @@ module.exports = {
 
     shareDocument: function(accountId, documentId, authorization, shareType, receiverEmail, completedCallback) {
         metricService.createMetric(metricService.SHARE_LETTER, {accountId, documentId, shareType});
-        this._getDocumentForAccountId(accountId, documentId, function(response) {
+        this.getDocumentForAccountId(accountId, documentId, function(response) {
             if (response.response) {
                 let document = response.response;
                 let letterCode = undefined;
@@ -312,7 +312,7 @@ module.exports = {
             && parseInt(newDocument.sentTimestamp.N) > parseInt(oldDocument.sentTimestamp.N));
     },
 
-    _getDocumentForAccountId: function(accountId, documentId, completedCallback) {
+    getDocumentForAccountId: function(accountId, documentId, completedCallback) {
         documentsDao.getDocumentById(documentId, function(response) {
             if (response.accountId !== accountId) {
                 metricService.createMetric(metricService.DOCUMENT_NOT_AUTHORIZED_FAILURE, {

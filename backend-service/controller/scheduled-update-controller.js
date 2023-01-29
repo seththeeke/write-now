@@ -1,0 +1,26 @@
+var syncResponseUtil = require('./../util/sync-response-util');
+var scheduledUpdatesService = require('./../services/scheduled-updates-service');
+
+exports.getScheduledUpdateHandler = (event, context, callback) => {
+    let decodedToken = syncResponseUtil.decodeJwt(event.headers.Authorization);
+    scheduledUpdatesService.getScheduledUpdates(decodedToken, function(response) {
+        callback(null, syncResponseUtil.respond(response, 200))
+    });
+};
+
+exports.addScheduledUpdateHandler = (event, context, callback) => {
+    let decodedToken = syncResponseUtil.decodeJwt(event.headers.Authorization);
+    let scheduledUpdate = JSON.parse(event.body);
+    scheduledUpdatesService.addScheduledUpdate(decodedToken, scheduledUpdate, function(response) {
+        callback(null, syncResponseUtil.respond(response, 200));
+    });
+};
+
+exports.deleteScheduledUpdateHandler = (event, context, callback) => {
+    let decodedToken = syncResponseUtil.decodeJwt(event.headers.Authorization);
+    if (event.queryStringParameters && event.queryStringParameters.documentId){
+        callback(null, syncResponseUtil.respond("Success", 200));
+    } else {
+        callback(null, syncResponseUtil.respond("No document id provided", 500));
+    }
+};

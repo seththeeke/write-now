@@ -12,6 +12,9 @@ import { UpdateEmailPreferenceLambda } from './lambda/update-email-preference-la
 import { GetAccountsLambda } from './lambda/get-accounts-lambda';
 import { ImportLetterLambda } from './lambda/import-letter-lambda';
 import { AddStationaryLambda } from './lambda/add-stationary-lambda';
+import { AddScheduledUpdateLambda } from './lambda/add-scheduled-update-lambda';
+import { GetScheduledUpdateLambda } from './lambda/get-scheduled-updates-lambda';
+import { DeleteScheduledUpdateLambda } from './lambda/delete-scheduled-update-lambda';
 
 export interface AuthorizedApiGatewayProps {
     userPoolArn: string;
@@ -19,6 +22,7 @@ export interface AuthorizedApiGatewayProps {
     stationaryTable: ddb.Table;
     accountsTable: ddb.Table;
     importLetterBucket: s3.Bucket;
+    scheduledUpdateTable: ddb.Table;
 }
 export class AuthorizedApiGateway extends cdk.Construct {
     authorizedAPIGateway: apigateway.RestApi;
@@ -42,6 +46,7 @@ export class AuthorizedApiGateway extends cdk.Construct {
         const unlockLetterResource = this.authorizedAPIGateway.root.addResource('unlock-letter');
         const accountsResource = this.authorizedAPIGateway.root.addResource('accounts');
         const lettersResource = this.authorizedAPIGateway.root.addResource('letters');
+        const scheduledUpdatesResource = this.authorizedAPIGateway.root.addResource('scheduled-updates');
 
         const cognitoAuthorizer = new apigateway.CfnAuthorizer(this, 'CognitoAuthorizer', {
             name: 'CognitoAuthorizer',
@@ -145,6 +150,40 @@ export class AuthorizedApiGateway extends cdk.Construct {
         });
         const importLetterLambdaIntegration = new apigateway.LambdaIntegration(importLetterLambda);
         lettersResource.addMethod('PUT', importLetterLambdaIntegration, {
+            authorizationType: apigateway.AuthorizationType.COGNITO,
+            authorizer: {
+                authorizerId: cognitoAuthorizer.ref
+            }
+        });
+
+        const addScheduledUpdatesLambda = new AddScheduledUpdateLambda(this, "AddScheduledUpdateLambda", {
+            documentTable: props.documentTable,
+            scheduledUpdateTable: props.scheduledUpdateTable
+        });
+        const addScheduledUpdatesLambdaIntegration = new apigateway.LambdaIntegration(addScheduledUpdatesLambda);
+        scheduledUpdatesResource.addMethod('PUT', addScheduledUpdatesLambdaIntegration, {
+            authorizationType: apigateway.AuthorizationType.COGNITO,
+            authorizer: {
+                authorizerId: cognitoAuthorizer.ref
+            }
+        });
+
+        const getScheduledUpdatesLambda = new GetScheduledUpdateLambda(this, "GetScheduledUpdateLambda", {
+            scheduledUpdateTable: props.scheduledUpdateTable
+        });
+        const getScheduledUpdatesLambdaIntegration = new apigateway.LambdaIntegration(getScheduledUpdatesLambda);
+        scheduledUpdatesResource.addMethod('GET', getScheduledUpdatesLambdaIntegration, {
+            authorizationType: apigateway.AuthorizationType.COGNITO,
+            authorizer: {
+                authorizerId: cognitoAuthorizer.ref
+            }
+        });
+
+        const deleteScheduledUpdatesLambda = new DeleteScheduledUpdateLambda(this, "DeleteScheduledUpdateLambda", {
+            scheduledUpdateTable: props.scheduledUpdateTable
+        });
+        const deleteScheduledUpdatesLambdaIntegration = new apigateway.LambdaIntegration(deleteScheduledUpdatesLambda);
+        scheduledUpdatesResource.addMethod('DELETE', deleteScheduledUpdatesLambdaIntegration, {
             authorizationType: apigateway.AuthorizationType.COGNITO,
             authorizer: {
                 authorizerId: cognitoAuthorizer.ref

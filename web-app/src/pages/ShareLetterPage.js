@@ -50,6 +50,7 @@ class ShareLetterPage extends React.Component {
 
     componentDidMount() {
         this.documentsService = this.context.documentsService;
+        this.scheduledUpdatesService = this.context.scheduledUpdatesService;
         let pathParams = window.location.pathname.split("/");
         let letterId = undefined;
         if (pathParams.length > 2) {
@@ -163,19 +164,26 @@ class ShareLetterPage extends React.Component {
         this.setState({
             isLoadingPage: true
         });
-        // this.documentsService.scheduleShareLetter(this.state.letter[0].id, this.state.letterAuthorization ? this.state.letterAuthorization : PRIVATE_AUTH, this.state.shareType, this.state.receiver).then(function(response){
+        this.scheduledUpdatesService.saveScheduledUpdate({
+            letterId: this.state.letter[0].id,
+            authorization: this.state.letterAuthorization ? this.state.letterAuthorization : PRIVATE_AUTH,
+            shareType: this.state.shareType,
+            receiver: this.state.receiver,
+            date: this.state.sentDate
+        }).then(function(response){
+            console.log(response);
             this.setState({
                 view: SCHEDULE_SUCCESS_VIEW,
                 isLoadingPage: false
             });
-        // }.bind(this),
-        // function(error){
-        //     // Need to handle error page
-        //     console.log(error);
-        //     this.setState({
-        //         isLoadingPage: false
-        //     });
-        // }.bind(this));
+        }.bind(this),
+        function(error){
+            // Need to handle error page
+            console.log(error);
+            this.setState({
+                isLoadingPage: false
+            });
+        }.bind(this));
     }
 
     copyShareURL() {
@@ -250,7 +258,7 @@ class ShareLetterPage extends React.Component {
                             </div>
                         </div>
                         <div hidden={!(this.state.view === SCHEDULE_SUCCESS_VIEW)}>
-                            Success. You're letter will be shared on insert-date-here with insert-receiver-here. You will receive a share confirmation the day it is shared successfully.
+                            Your letter has been successfully scheduled! Navigate to the scheduled updates page to view all your shares that are set to be executed.
                         </div>
                     </div>
                 </div>

@@ -21,7 +21,8 @@ export class WriteNowInfraStack extends cdk.Stack {
       stationaryTable: tables.stationaryTable,
       userPoolArn: "arn:aws:cognito-idp:us-east-1:036186083327:userpool/us-east-1_EPB1LcOrg",
       accountsTable: tables.accountTable,
-      importLetterBucket: tables.importLetterBucket
+      importLetterBucket: tables.importLetterBucket,
+      scheduledUpdateTable: tables.scheduledUpdateTable
     });
 
     new PublicApiGateway(this, "PublicApiGateway", {

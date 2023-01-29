@@ -11,6 +11,7 @@ import RemindersPage from './pages/RemindersPage';
 import StorePage from './pages/StorePage';
 import PublicSingeLetterViewPage from './pages/PublicSingleLetterViewPage';
 import PrivateSingeLetterViewPage from './pages/PrivateSingleLetterViewPage';
+import ScheduledUpdatesPage from './pages/ScheduledUpdatesPage';
 import AccountPage from './pages/AccountPage';
 import LetterEditorPage from './pages/LetterEditorPage';
 import ShareLetterPage from './pages/ShareLetterPage';
@@ -22,6 +23,7 @@ import PublicDocumentsService from './services/PublicDocumentsService';
 import WebFont from 'webfontloader';
 import fontsImport from './font-data';
 import AccountsService from './services/AccountsService';
+import ScheduledUpdatesService from './services/ScheduledUpdatesService';
 
 Amplify.configure(awsconfig);
 
@@ -114,6 +116,7 @@ class App extends React.Component {
     this.amplifyRequestService.setIdToken(idToken);
     this.documentsService = new DocumentsService(this.amplifyRequestService, this.secureBackendServiceName);
     this.accountsService = new AccountsService(this.amplifyRequestService, this.secureBackendServiceName);
+    this.scheduledUpdatesService = new ScheduledUpdatesService(this.amplifyRequestService, this.secureBackendServiceName);
   }
 
   render() {
@@ -129,6 +132,7 @@ class App extends React.Component {
       signinFailed: this.state.signinFailed,
       documentsService: this.documentsService,
       accountsService: this.accountsService,
+      scheduledUpdatesService: this.scheduledUpdatesService,
       redirectPath: this.redirectUrl
     }
 
@@ -146,6 +150,7 @@ class App extends React.Component {
               <Route path="/profile" element={<LetterPage />}></Route>
               <Route path="/profile/letters" element={<LetterPage />} />
               <Route path="/profile/inbox" element={<InboxPage />} />
+              <Route path="/profile/scheduled-shares" element={<ScheduledUpdatesPage />} />
               <Route path="/profile/reminders" element={<RemindersPage />} />
               <Route path="/profile/store" element={<StorePage />} />
               <Route path="/letters/*" element={<PrivateSingeLetterViewPage />} />

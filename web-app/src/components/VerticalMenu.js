@@ -7,6 +7,7 @@ import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
 import StorefrontIcon from '@mui/icons-material/Storefront';
 import ExitToAppIcon from '@mui/icons-material/ExitToApp';
 import InboxIcon from '@mui/icons-material/Inbox';
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import Tooltip from '@mui/material/Tooltip';
 
 import {userContext} from './../userContext';
@@ -33,6 +34,15 @@ class VerticalMenu extends React.Component {
                                     <div>
                                         <Tooltip title="Letters I've Received">
                                             <InboxIcon sx={{ fontSize: 30 }}/>
+                                        </Tooltip>
+                                    </div>
+                                </Link>
+                            </div>
+                            <div className={windowPath.includes("/profile/scheduled-shares") ? "vertical-menu-icon-menu-button vertical-menu-selected" : "vertical-menu-icon-menu-button"}>
+                                <Link to="/profile/scheduled-shares">
+                                    <div>
+                                        <Tooltip title="Scheduled Letters To Be Sent">
+                                            <AccessTimeIcon sx={{ fontSize: 30 }}/>
                                         </Tooltip>
                                     </div>
                                 </Link>
