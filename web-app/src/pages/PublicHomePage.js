@@ -14,7 +14,7 @@ class PublicHomePage extends React.Component {
                 <HomePageHeader></HomePageHeader>
                 <HomePageLetterEditor></HomePageLetterEditor>
                 <HowItWorksSection></HowItWorksSection>
-                <ProductStatisticsHomePageSection></ProductStatisticsHomePageSection>
+                {/* <ProductStatisticsHomePageSection></ProductStatisticsHomePageSection> */}
                 <CarouselHomePageSection></CarouselHomePageSection>
             </div>
         )
