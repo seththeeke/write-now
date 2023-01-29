@@ -115,7 +115,7 @@
 .preview-background {
     display: inline-block;
     border-radius: 15px;
-    height: 74vh;
+    min-height: 74vh;
     width: 57vh;
     background-repeat: no-repeat;
     background-size: 100% 100%;
