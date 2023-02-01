@@ -22,3 +22,9 @@
 .share-container {
     text-align: center;
 }
+
+.share-message {
+    margin: 10px;
+    padding: 10px;
+    width: 30%;
+}
