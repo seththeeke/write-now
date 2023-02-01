@@ -60,13 +60,12 @@ class ScheduledUpdatesBody extends React.Component {
                 let update = scheduledUpdates[i];
                 let letterLink = window.location.origin + "/edit/" + update.id;
                 let idRef = update.id.substring(update.id.length - 6);
-                let formattedDate = this.getFormattedDate(new Date(update.date));
                 let authorizationString = update.authorization === "PUBLIC" ? "Publicly" : "Privately";
                 let key = "scheduledUpdate-" + update.id;
                 rows.push(
                     <tr className="updates-table-row" key={key}>
                         <td className="updates-table-description schedule-update-link"><a href={letterLink}>{idRef}</a></td>
-                        <td className="updates-table-description">{formattedDate}</td>
+                        <td className="updates-table-description">{update.dateField}</td>
                         <td className="updates-table-description">{authorizationString}</td>
                         <td className="updates-table-description">{update.receiver}</td>
                         <td className="updates-table-description">{update.shareType}</td>

@@ -27,3 +27,9 @@ exports.deleteScheduledUpdateHandler = (event, context, callback) => {
         callback(null, syncResponseUtil.respond("No document id provided", 500));
     }
 };
+
+exports.pollScheduledUpdatesHandler = (event, context, callback) => {
+    scheduledUpdatesService.processScheduledUpdates(function(response) {
+        callback(null, response);
+    });
+};

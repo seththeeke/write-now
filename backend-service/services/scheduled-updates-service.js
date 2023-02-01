@@ -1,5 +1,6 @@
 var scheduledUpdatesDao = require('./../dao/scheduled-updates-dao');
 var documentsService = require('./documents-service');
+var dateUtil = require('./../util/date-util');
 
 module.exports = {
 
@@ -23,7 +24,6 @@ module.exports = {
     deleteScheduledUpdate: function(token, id, callback) {
         console.log("Attempting to delete scheduled update with id: " + id);
         scheduledUpdatesDao.getScheduledUpdateById(id, function(response) {
-            console.log(response);
             if (response && response.id) {
                 let update = response;
                 // verify accountid equals the token id
@@ -38,6 +38,13 @@ module.exports = {
                 callback("No scheduled update found for id: " + id);
             }
         })
+    },
+
+    processScheduledUpdates: function(callback) {
+        console.log("Processing scheduled updates for: " + new Date());
+        scheduledUpdatesDao.getScheduledUpdatesForDate(dateUtil.getFormattedDate(new Date()), function(response) {
+            console.log(response);
+        });
     }
 
 }

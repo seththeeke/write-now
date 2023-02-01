@@ -47,6 +47,26 @@ module.exports = {
         });
     },
 
+    getScheduledUpdatesForDate: function(date, callback) {
+        let getScheduledUpdatesForDateParams = {
+            TableName: process.env.SCHEDULED_UPDATE_TABLE_NAME,
+            IndexName: process.env.SCHEDULED_UPDATE_DATE_INDEX_NAME,
+            KeyConditionExpression: 'dateField = :dateField',
+            ExpressionAttributeValues: {
+                ':dateField': { S: date }
+            }
+        }
+        ddb.query(getScheduledUpdatesForDateParams, function(err, data){
+            if (err) {
+                console.log("Failed to fetch scheduled updates for date: " + date, err);
+                callback("Scheduled updates retrieval error");
+            } else {
+                const convertedObjects = data.Items.map((item) => AWS.DynamoDB.Converter.unmarshall(item));
+                callback(convertedObjects);
+            }
+        });
+    },
+
     putScheduledUpdate: function(accountId, letterId, authorization, shareType, receiver, date, callback) {
         let putScheduledUpdateParams = {
             Item: {
@@ -65,7 +85,7 @@ module.exports = {
                 "receiver": {
                     S: receiver
                 },
-                "date": {
+                "dateField": {
                     S: date
                 }
             },

@@ -32,7 +32,8 @@ export class WriteNowInfraStack extends cdk.Stack {
     new EventProcessing(this, "EventProcessing", {
       documentTable: tables.documentTable,
       qrCodeBucket: tables.qrCodeBucket,
-      accountsTable: tables.accountTable
+      accountsTable: tables.accountTable,
+      scheduledUpdatesTable: tables.scheduledUpdateTable
     });
   }
 }

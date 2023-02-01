@@ -61,20 +61,20 @@ export class Storage extends cdk.Construct {
             stream: ddb.StreamViewType.NEW_AND_OLD_IMAGES
         });
 
-        this.scheduledUpdateTable = new ddb.Table(this, "ScheduledUpdateTable", {
+        this.scheduledUpdateTable = new ddb.Table(this, "ScheduledUpdateTableV2", {
             partitionKey: {
                 name: "id",
                 type: ddb.AttributeType.STRING
             },
             pointInTimeRecovery: true,
             billingMode: ddb.BillingMode.PAY_PER_REQUEST,
-            tableName: "ScheduledUpdateTable",
+            tableName: "ScheduledUpdateTableV2",
             stream: ddb.StreamViewType.NEW_AND_OLD_IMAGES
         });
         this.scheduledUpdateTable.addGlobalSecondaryIndex({
             indexName: "ScheduledDateIndex",
             partitionKey: {
-                name: "date",
+                name: "dateField",
                 type: ddb.AttributeType.STRING
             }
         });
