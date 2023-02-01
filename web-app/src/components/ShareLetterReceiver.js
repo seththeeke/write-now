@@ -14,13 +14,18 @@ class ShareLetterReceiver extends React.Component {
             letterAuth: props.authorization
         }
 
+        console.log(props);
+
         this.toggleLetterAuthorization = this.toggleLetterAuthorization.bind(this);
         this.validateAndNext = this.validateAndNext.bind(this);
     }
 
     toggleLetterAuthorization() {
+        // Weird hack because the state is not appropriately set to the property so need to check if state is
+        // first set before making the change to the actual component state
+        let propForCompare = this.state.letterAuth ? this.state.letterAuth : this.props.authorization;
         this.setState({
-            letterAuth: this.state.letterAuth === PRIVATE_AUTH ? PUBLIC_AUTH : PRIVATE_AUTH
+            letterAuth: propForCompare === PRIVATE_AUTH ? PUBLIC_AUTH : PRIVATE_AUTH
         });
     }
 
@@ -51,7 +56,11 @@ class ShareLetterReceiver extends React.Component {
         if (this.props.shareType === "QR_CODE") {
             disclaimerText = "This also means anyone who has your QR Code or URL will be able to read your letter.";
         }
-        let letterAuthValue = (this.state.letterAuth === PUBLIC_AUTH);
+        
+        let letterAuthValue = (this.props.authorization !== PRIVATE_AUTH);
+        if (this.state.letterAuth) {
+            letterAuthValue = (this.state.letterAuth !== PRIVATE_AUTH);
+        }
         return (
             <div className="share-menu-section">
                 <div className="share-menu-section-header">

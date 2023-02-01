@@ -98,7 +98,7 @@ class ShareLetterPage extends React.Component {
         }
         document.getElementById(newSelection).classList.add("share-type-selected");
         this.setState({
-            shareType: event,
+            shareType: event
         });
         this.setView(RECEIVER_VIEW);
     }
@@ -195,6 +195,8 @@ class ShareLetterPage extends React.Component {
 
     render() {
         let scheduledUpdatesLink = window.location.origin + "/profile/scheduled-shares";
+        console.log("Share Letter Page");
+        console.log(this.state.letterAuthorization);
         return (
             <div>
                 <AppHeader></AppHeader>
