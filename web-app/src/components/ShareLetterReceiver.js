@@ -59,7 +59,7 @@ class ShareLetterReceiver extends React.Component {
                 </div>
                 <div className="share-to-user-wrapper">
                     <div className="input-container">
-                        <input id="receiverInput" className="login-input page-input" placeholder="Enter Email Address" defaultValue={this.props.receiver}></input>
+                        <input id="receiverInput" className="login-input page-input" style={{width:'25%'}} placeholder="Enter Email Address" defaultValue={this.props.receiver}></input>
                         <div className="criteria-not-met" hidden={this.state.validEmailAddress}>Invalid, please use a valid email address, e.g. myname@gmail.com</div>
                     </div>
                     <div hidden={this.props.shareType === "SECRET_KEY"}>

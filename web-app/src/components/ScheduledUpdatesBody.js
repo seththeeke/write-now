@@ -65,7 +65,7 @@ class ScheduledUpdatesBody extends React.Component {
                 let key = "scheduledUpdate-" + update.id;
                 rows.push(
                     <tr className="updates-table-row" key={key}>
-                        <td className="updates-table-description"><a href={letterLink}>{idRef}</a></td>
+                        <td className="updates-table-description schedule-update-link"><a href={letterLink}>{idRef}</a></td>
                         <td className="updates-table-description">{formattedDate}</td>
                         <td className="updates-table-description">{authorizationString}</td>
                         <td className="updates-table-description">{update.receiver}</td>
@@ -124,6 +124,7 @@ class ScheduledUpdatesBody extends React.Component {
                         You have no scheduled sharing for any letters. You can create schedules by sharing a letter in the future and they will show up here.
                     </div>
                     <div className="scheduled-updates-table-container" hidden={this.state.tableRows.length === 0}>
+                        <div>Below you'll find all the shares you've scheduled to occur, you can delete them or you can update them by scheduling a new share from the letter page</div>
                         <table>
                             <thead>
                                 <tr className="updates-table-row-header">

@@ -194,6 +194,7 @@ class ShareLetterPage extends React.Component {
     }
 
     render() {
+        let scheduledUpdatesLink = window.location.origin + "/profile/scheduled-shares";
         return (
             <div>
                 <AppHeader></AppHeader>
@@ -233,22 +234,22 @@ class ShareLetterPage extends React.Component {
                             ></ShareLetterSummary>
                         </div>
                         <div hidden={!(this.state.view === SUCCESS_VIEW)}>
-                            Success
-                            <div hidden={this.state.shareType !== "URL"}>
+                            <div className="successful-share-message">Your letter was successful shared! We've emailed you a confirmation and you can see the details below.</div>
+                            <div hidden={this.state.shareType !== "URL"} className="share-container">
                                 <div className="share-url-input-container">
                                     <input id="shareUrlInput" type="text" readOnly className="share-url-input"></input>
                                     <button onClick={this.copyShareURL} className="share-url-copy-button">Copy URL</button>                  
                                 </div>
                             </div>
-                            <div hidden={this.state.shareType !== "QR_CODE"}>
-                                <div style={{ background: 'white', padding: '5px' }}>
+                            <div hidden={this.state.shareType !== "QR_CODE"} className="share-container">
+                                <div style={{ background: '#F8FBFD', padding: '5px' }}>
                                     <QRCode
                                         className="qr-code"
                                         value={this.state.qrCodeValue ? this.state.qrCodeValue : "https://google.com"}
                                     />
                                 </div>   
                             </div>
-                            <div hidden={this.state.shareType !== "SECRET_KEY"}>
+                            <div hidden={this.state.shareType !== "SECRET_KEY"} className="share-container">
                                 <div className="secret-code-body-text">
                                     Your secret code is
                                 </div>
@@ -257,8 +258,8 @@ class ShareLetterPage extends React.Component {
                                 </div>
                             </div>
                         </div>
-                        <div hidden={!(this.state.view === SCHEDULE_SUCCESS_VIEW)}>
-                            Your letter has been successfully scheduled! Navigate to the scheduled updates page to view all your shares that are set to be executed.
+                        <div className="schedule-letter-success" hidden={!(this.state.view === SCHEDULE_SUCCESS_VIEW)}>
+                            Your letter has been successfully scheduled! Navigate to the <a href={scheduledUpdatesLink} className="schedule-update-link">scheduled updates page</a> to view all your shares that are set to be executed.
                         </div>
                     </div>
                 </div>
