@@ -6,6 +6,26 @@ var metricService = require('./../services/metric-service');
 
 module.exports = {
 
+    getScheduledUpdateById: function(id, callback) {
+        let getScheduledUpdateParams = {
+            TableName: process.env.SCHEDULED_UPDATE_TABLE_NAME,
+            KeyConditionExpression: 'id = :id',
+            ExpressionAttributeValues: {
+                ':id': { S: id }
+            }
+        }
+        ddb.query(getScheduledUpdateParams, function(err, data){
+            if (err) {
+                console.log("Failed to find scheduledUpdate", err);
+                metricService.createMetric(metricService.SCHEDULED_UPDATE_NOT_FOUND, {scheduledUpdateId: id});
+                callback("Scheduled update not found");
+            } else {
+                const convertedObjects = data.Items.map((item) => AWS.DynamoDB.Converter.unmarshall(item));
+                callback(convertedObjects[0]);
+            }
+        }); 
+    },
+
     getAllScheduledUpdates: function(accountId, callback) {
         let getScheduledUpdatesParams = {
             TableName: process.env.SCHEDULED_UPDATE_TABLE_NAME,
@@ -58,6 +78,24 @@ module.exports = {
                 console.log("Failed to create a scheduled update", err);
             }
             callback('Completed Scheduled Update Creation');
+        });
+    },
+
+    deleteScheduledUpdate: function(id, callback) {
+        let deleteParams = {
+            Key: {
+                "id": {
+                    S: id
+                }
+            },
+            TableName: process.env.SCHEDULED_UPDATE_TABLE_NAME
+        };
+        ddb.deleteItem(deleteParams, function(err, data){
+            if (err) {
+                metricService.createMetric(metricService.SCHEDULED_UPDATE_DELETE_FAILURE, {accountId, documentId});
+                console.log("Failed to delete scheduled update", err, JSON.stringify(deleteParams));
+            }
+            callback(data);
         });
     }
 }

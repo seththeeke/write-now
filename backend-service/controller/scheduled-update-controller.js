@@ -18,8 +18,11 @@ exports.addScheduledUpdateHandler = (event, context, callback) => {
 
 exports.deleteScheduledUpdateHandler = (event, context, callback) => {
     let decodedToken = syncResponseUtil.decodeJwt(event.headers.Authorization);
+    console.log(event);
     if (event.queryStringParameters && event.queryStringParameters.documentId){
-        callback(null, syncResponseUtil.respond("Success", 200));
+        scheduledUpdatesService.deleteScheduledUpdate(decodedToken, event.queryStringParameters.documentId, function(response) {
+            callback(null, syncResponseUtil.respond(response, 200));
+        });
     } else {
         callback(null, syncResponseUtil.respond("No document id provided", 500));
     }

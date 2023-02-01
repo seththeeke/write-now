@@ -21,10 +21,23 @@ module.exports = {
     },
 
     deleteScheduledUpdate: function(token, id, callback) {
-        // lookup scheduled update by id
-        // verify accountid equals the token id
-        // delete the scheduled update
-        // invoke callback
+        console.log("Attempting to delete scheduled update with id: " + id);
+        scheduledUpdatesDao.getScheduledUpdateById(id, function(response) {
+            console.log(response);
+            if (response && response.id) {
+                let update = response;
+                // verify accountid equals the token id
+                if (update.accountId === token.accountId) {
+                    scheduledUpdatesDao.deleteScheduledUpdate(id, function(response) {
+                        callback(response);
+                    });
+                } else {
+                    callback("User is not authorized to delete scheduled update");
+                }
+            } else {
+                callback("No scheduled update found for id: " + id);
+            }
+        })
     }
 
 }
