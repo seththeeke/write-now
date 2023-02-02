@@ -18,7 +18,6 @@ exports.addScheduledUpdateHandler = (event, context, callback) => {
 
 exports.deleteScheduledUpdateHandler = (event, context, callback) => {
     let decodedToken = syncResponseUtil.decodeJwt(event.headers.Authorization);
-    console.log(event);
     if (event.queryStringParameters && event.queryStringParameters.documentId){
         scheduledUpdatesService.deleteScheduledUpdate(decodedToken, event.queryStringParameters.documentId, function(response) {
             callback(null, syncResponseUtil.respond(response, 200));
@@ -35,7 +34,6 @@ exports.pollScheduledUpdatesHandler = (event, context, callback) => {
 };
 
 exports.scheduledUpdatesQueueProcessingHandler = (event, context, callback) => {
-    console.log(event);
     if (event && event.Records) {
         scheduledUpdatesService.processScheduledUpdateQueue(JSON.parse(event.Records[0].body), function(response) {
             callback(null, response);

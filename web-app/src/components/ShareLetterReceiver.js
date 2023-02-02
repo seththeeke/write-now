@@ -14,8 +14,6 @@ class ShareLetterReceiver extends React.Component {
             letterAuth: props.authorization
         }
 
-        console.log(props);
-
         this.toggleLetterAuthorization = this.toggleLetterAuthorization.bind(this);
         this.validateAndNext = this.validateAndNext.bind(this);
     }

@@ -171,7 +171,6 @@ class ShareLetterPage extends React.Component {
             receiver: this.state.receiver,
             date: this.getFormattedDate(this.state.sentDate)
         }).then(function(response){
-            console.log(response);
             this.setState({
                 view: SCHEDULE_SUCCESS_VIEW,
                 isLoadingPage: false
@@ -207,8 +206,6 @@ class ShareLetterPage extends React.Component {
 
     render() {
         let scheduledUpdatesLink = window.location.origin + "/profile/scheduled-shares";
-        console.log("Share Letter Page");
-        console.log(this.state.letterAuthorization);
         return (
             <div>
                 <AppHeader></AppHeader>

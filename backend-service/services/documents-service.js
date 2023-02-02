@@ -172,7 +172,6 @@ module.exports = {
     unlockLetter: function(token, letterCode, completedCallback) {
         console.log("Attempting to unlock letter for email " + token.email + " and letter code " + letterCode);
         documentsDao.getDocumentForUnlock(token.email, letterCode, function(response){
-            console.log(response);
             if (response && response.letterCode === letterCode) {
                 let document = response;
                 metricService.createMetric(metricService.DOCUMENT_UNLOCK, {email: token.email, documentId: document.id});
@@ -220,7 +219,6 @@ module.exports = {
                     metricService.createMetric(metricService.DISTRIBUTE_EVENT_FAILURE, {eventId: record.eventId});
                     console.log("Failed to distrubute document event", err, JSON.stringify(snsParams));
                 }
-                console.log(data);
                 callback(null, data);
             });
         }
@@ -232,7 +230,6 @@ module.exports = {
         let documentToShare = message.dynamodb.NewImage;
         if (this._shouldSendShareConfirmation(message.eventName, documentToShare, message.dynamodb.OldImage)) {
             emailService.sendShareLetterConfirmation(documentToShare, function(response) {
-                console.log(response);
                 callback(null, response);
             });
         } else {

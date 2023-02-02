@@ -226,7 +226,6 @@ class LetterEditorPage extends React.Component {
         }
         this.documentsService.saveDocument(documentToSave).then(function(
             response){
-                console.log(response);
                 this.setState({
                     isSavingDocument: false,
                     id: response.data.documentId,
