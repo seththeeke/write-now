@@ -17,7 +17,8 @@ export class ScheduledUpdatePollerLambda extends lambda.Function {
       tracing: lambda.Tracing.ACTIVE,
       environment: {
         "SCHEDULED_UPDATE_TABLE_NAME": props.scheduledUpdateTable.tableName,
-        "SCHEDULED_UPDATE_DATE_INDEX_NAME": "ScheduledDateIndex"
+        "SCHEDULED_UPDATE_DATE_INDEX_NAME": "ScheduledDateIndex",
+        "SCHEDULED_UPDATE_QUEUE_URL": props.scheduledUpdatesQueue.queueUrl
       },
       timeout: cdk.Duration.seconds(300),
       functionName: "ScheduledUpdatePollerLambda",

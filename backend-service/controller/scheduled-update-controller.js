@@ -33,3 +33,15 @@ exports.pollScheduledUpdatesHandler = (event, context, callback) => {
         callback(null, response);
     });
 };
+
+exports.scheduledUpdatesQueueProcessingHandler = (event, context, callback) => {
+    console.log(event);
+    if (event && event.Records) {
+        scheduledUpdatesService.processScheduledUpdateQueue(JSON.parse(event.Records[0].body), function(response) {
+            callback(null, response);
+        });
+    } else {
+        console.log("No records in event to process");
+        callback("No records to process");
+    }
+}

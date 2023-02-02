@@ -8,6 +8,7 @@ import * as events from '@aws-cdk/aws-events';
 import { DocumentEventDistributorLambda } from './lambda/document-event-distributor-lambda';
 import { ShareLetterConfirmationLambda } from './lambda/share-letter-confirmation-lambda';
 import { ScheduledUpdatePollerLambda } from './lambda/scheduled-update-poller-lambda';
+import { ScheduledUpdateQueueProcessingLambda } from './lambda/scheduled-updates-queue-processing-lambda';
 
 export interface EventProcessingProps {
     documentTable: ddb.Table;
@@ -58,6 +59,13 @@ export class EventProcessing extends cdk.Construct {
         const scheduleUpdatePollerLambda = new ScheduledUpdatePollerLambda(this, "ScheduledUpdatePollerLambda", {
             scheduledUpdateTable: props.scheduledUpdatesTable,
             scheduledUpdatesQueue: this.scheduledUpdatesQueue
+        });
+
+        const scheduledUpdatesQueueProcessorLambda = new ScheduledUpdateQueueProcessingLambda(this, "ScheduledUpdateQueueProcessingLambda", {
+            scheduledUpdateTable: props.scheduledUpdatesTable,
+            scheduledUpdatesQueue: this.scheduledUpdatesQueue,
+            documentTable: props.documentTable,
+            scheduledUpdatesDlq: this.scheduledUpdatesDlq
         });
     }
 }
