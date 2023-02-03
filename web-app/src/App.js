@@ -24,6 +24,7 @@ import WebFont from 'webfontloader';
 import fontsImport from './font-data';
 import AccountsService from './services/AccountsService';
 import ScheduledUpdatesService from './services/ScheduledUpdatesService';
+import StationaryPage from './pages/StationaryPage';
 
 Amplify.configure(awsconfig);
 
@@ -153,6 +154,7 @@ class App extends React.Component {
               <Route path="/profile/scheduled-shares" element={<ScheduledUpdatesPage />} />
               <Route path="/profile/reminders" element={<RemindersPage />} />
               <Route path="/profile/store" element={<StorePage />} />
+              <Route path="/profile/stationary" element={<StationaryPage />} />
               <Route path="/letters/*" element={<PrivateSingeLetterViewPage />} />
               <Route path="/view/*" element={<PublicSingeLetterViewPage publicDocumentsService={this.publicDocumentsService}></PublicSingeLetterViewPage>} />
               <Route path="/edit/*" element={<LetterEditorPage />} />

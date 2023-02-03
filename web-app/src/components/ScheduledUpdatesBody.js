@@ -118,7 +118,7 @@ class ScheduledUpdatesBody extends React.Component {
         return (
             <div className="scheduled-updates-body-container">
                 <div hidden={this.state.isLoadingPage}>
-                    <div className="page-header">Reminders and Scheduled Sharing</div>
+                    <div className="page-subheader">Reminders and Scheduled Sharing</div>
                     <div className="scheduled-updates-empty-container" hidden={this.state.tableRows.length > 0}>
                         You have no scheduled sharing for any letters. You can create schedules by sharing a letter in the future and they will show up here.
                     </div>

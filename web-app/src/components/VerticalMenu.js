@@ -6,8 +6,9 @@ import EmailIcon from '@mui/icons-material/Email';
 import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
 import StorefrontIcon from '@mui/icons-material/Storefront';
 import ExitToAppIcon from '@mui/icons-material/ExitToApp';
-import InboxIcon from '@mui/icons-material/Inbox';
+import DraftsIcon from '@mui/icons-material/Drafts';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import InsertPhotoIcon from '@mui/icons-material/InsertPhoto';
 import Tooltip from '@mui/material/Tooltip';
 
 import {userContext} from './../userContext';
@@ -32,8 +33,8 @@ class VerticalMenu extends React.Component {
                             <div className={windowPath.includes("/profile/inbox") ? "vertical-menu-icon-menu-button vertical-menu-selected" : "vertical-menu-icon-menu-button"}>
                                 <Link to="/profile/inbox">
                                     <div>
-                                        <Tooltip title="Letters I've Received">
-                                            <InboxIcon sx={{ fontSize: 30 }}/>
+                                        <Tooltip title="Inbox">
+                                            <DraftsIcon sx={{ fontSize: 30 }}/>
                                         </Tooltip>
                                     </div>
                                 </Link>
@@ -41,8 +42,17 @@ class VerticalMenu extends React.Component {
                             <div className={windowPath.includes("/profile/scheduled-shares") ? "vertical-menu-icon-menu-button vertical-menu-selected" : "vertical-menu-icon-menu-button"}>
                                 <Link to="/profile/scheduled-shares">
                                     <div>
-                                        <Tooltip title="Scheduled Letters To Be Sent">
+                                        <Tooltip title="Scheduled Letters">
                                             <AccessTimeIcon sx={{ fontSize: 30 }}/>
+                                        </Tooltip>
+                                    </div>
+                                </Link>
+                            </div>
+                            <div className={windowPath.includes("/profile/stationary") ? "vertical-menu-icon-menu-button vertical-menu-selected" : "vertical-menu-icon-menu-button"}>
+                                <Link to="/profile/stationary">
+                                    <div>
+                                        <Tooltip title="Stationary">
+                                            <InsertPhotoIcon sx={{ fontSize: 30 }}/>
                                         </Tooltip>
                                     </div>
                                 </Link>

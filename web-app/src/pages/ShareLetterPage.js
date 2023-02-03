@@ -217,7 +217,7 @@ class ShareLetterPage extends React.Component {
                         </div>
                     </div>
                     <div className="letter-share-container" hidden={this.state.isLoadingPage}>
-                        <div className="page-header">Share Letter</div>
+                        <div className="page-subheader">Share Letter</div>
                         <ShareLetterNavigation setView={this.setView}></ShareLetterNavigation>
                         <div hidden={!(this.state.view === TYPE_VIEW)}>
                             <ShareLetterType setShareType={this.setShareType}></ShareLetterType>

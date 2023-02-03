@@ -116,6 +116,7 @@ class InboxPage extends React.Component {
                         <div id="sentDateSortByInbox" className="sort-by-text sort-by-option" onClick={this.sortBySentDate}>Sent Date</div>
                     </div>
                 </div>
+                <div className="page-subheader">Inbox</div>
                 <LetterDisplayView isReadOnly="true" letters={this.state.letters}></LetterDisplayView>
             </div>
         );
@@ -133,6 +134,7 @@ class InboxPage extends React.Component {
                 <AppHeader></AppHeader>
                 <div className="letter-view-container">
                     <VerticalMenu></VerticalMenu>
+
                     {webBody}
                 </div>
             </div>

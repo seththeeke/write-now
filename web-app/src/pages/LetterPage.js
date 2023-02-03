@@ -139,6 +139,7 @@ class LetterPage extends React.Component {
                         </div>
                     </div> */}
                 </div>
+                <div className="page-subheader">My Letters</div>
                 <LetterDisplayView letters={this.state.letters} refreshListView={this.refreshListView}></LetterDisplayView>
                 <div className="empty-letters-page-container" hidden={this.state.letters.length !== 0 || this.state.showErrorView}>
                     <div>You have no letters, but don't wait, Write Now!</div>
