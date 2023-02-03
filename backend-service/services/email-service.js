@@ -8,7 +8,9 @@ var QRCode = require('qrcode');
 var s3 = new AWS.S3({apiVersion: '2006-03-01'});
 var ses = new AWS.SES({apiVersion: '2010-12-01'});
 
-var BASE_URL = "https://writenow.social/letters/";
+var BASE_URL = "https://writenow.social";
+var PRIVATE_PATH = "/letters/";
+var PUBLIC_PATH = "/view/";
 
 module.exports = {
 
@@ -24,13 +26,12 @@ module.exports = {
                     });
                 } else {
                     let sendEmailParams = undefined;
-                    if (document.authorization.S === constants.AUTH_PRIVATE) {
-                        if (document.shareType.S === constants.URL_SHARE_TYPE) {
-                            sendEmailParams = this._getPrivateUrlConfiguration(document, response.email);
-                        }
-                        if (document.shareType.S === constants.SECRET_KEY) {
-                            sendEmailParams = this._getSecretKeyConfiguration(document, response.email);
-                        }
+                    if (document.shareType.S === constants.URL_SHARE_TYPE) {
+                            sendEmailParams = this._getUrlConfiguration(document, response.email);
+                    } else if (document.shareType.S === constants.SECRET_KEY) {
+                        sendEmailParams = this._getSecretKeyConfiguration(document, response.email);
+                    } else {
+                        console.log("Unsupported share type for confirmation email: " + document.shareType.S);
                     }
                     
                     if (sendEmailParams) {
@@ -64,7 +65,8 @@ module.exports = {
         callback(null);
     },
 
-    _getPrivateUrlConfiguration: function(document, toEmail) {
+    _getUrlConfiguration: function(document, toEmail) {
+        let letterUrl = this._getShareUrl(document);
         return {
             Destination: {
               ToAddresses: [
@@ -75,7 +77,7 @@ module.exports = {
             TemplateData: JSON.stringify(
                 {
                     "letterName": document.title.S,
-                    "letterUrl": BASE_URL + document.id.S,
+                    "letterUrl": letterUrl,
                     "receiverEmailAddress": document.receiverEmail.S
                 }
             ),
@@ -84,8 +86,8 @@ module.exports = {
     },
 
     _sendQrCodeEmail: function(document, toEmail, callback) {
-        let letterURL = BASE_URL + document.id.S;
-        QRCode.toDataURL(letterURL, function (err, base64) {
+        let letterUrl = this._getShareUrl(document);
+        QRCode.toDataURL(letterUrl, function (err, base64) {
             const base64Data = new Buffer.from(base64.replace(/^data:image\/\w+;base64,/, ""), 'base64');
             const type = base64.split(';')[0].split('/')[1];
             const image_name = Date.now() + "-" + Math.floor(Math.random() * 1000);
@@ -111,7 +113,7 @@ module.exports = {
                         TemplateData: JSON.stringify(
                             {
                                 "letterName": document.title.S,
-                                "letterUrl": BASE_URL + document.id.S,
+                                "letterUrl": letterUrl,
                                 "receiverEmailAddress": document.receiverEmail.S,
                                 "qrCodeImageUrl": data.Location
                             }
@@ -134,31 +136,8 @@ module.exports = {
         });
     },
 
-    _setPrivateQrCodeConfiguration: function(document, toEmail) {
-        let letterURL = BASE_URL + document.id.S;
-        QRCode.toDataURL(letterURL, function (err, base64) {
-            const base64Data = new Buffer.from(base64.replace(/^data:image\/\w+;base64,/, ""), 'base64');
-            qrCodeSendEmailParams = {
-                Destination: {
-                  ToAddresses: [
-                    toEmail,
-                  ]
-                },
-                Template: 'SharePrivateLetterViaQrCodeConfirmation',
-                TemplateData: JSON.stringify(
-                    {
-                        "letterName": document.title.S,
-                        "letterUrl": BASE_URL + document.id.S,
-                        "receiverEmailAddress": document.receiverEmail.S,
-                        "base64QrCode": base64Data
-                    }
-                ),
-                Source: 'support@writenow.social',
-            }
-        });
-    },
-
     _getSecretKeyConfiguration: function(document, toEmail) {
+        let letterUrl = this._getShareUrl(document);
         return {
             Destination: {
               ToAddresses: [
@@ -169,12 +148,20 @@ module.exports = {
             TemplateData: JSON.stringify(
                 {
                     "letterName": document.title.S,
-                    "letterUrl": BASE_URL + document.id.S,
+                    "letterUrl": letterUrl,
                     "receiverEmailAddress": document.receiverEmail.S,
                     "letterCode": document.letterCode.S
                 }
             ),
             Source: 'support@writenow.social',
         }
+    },
+
+    _getShareUrl: function(document) {
+        let url = BASE_URL + PRIVATE_PATH + document.id.S;
+        if (document.authorization.S === "PUBLIC") {
+            url = BASE_URL + PUBLIC_PATH + document.id.S;
+        }
+        return url;
     }
 }

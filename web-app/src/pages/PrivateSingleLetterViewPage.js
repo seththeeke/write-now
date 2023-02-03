@@ -28,9 +28,10 @@ class PrivateSingleLetterViewPage extends React.Component {
             this.documentsService.getDocumentById(letterId).then(
                 function(response){
                     let letter = response.data.response;
+                    let imageUrl = letter ? letter.imageUrl : undefined
                     this.setState({
                         letter: [letter],
-                        imageUrl: letter.imageUrl,
+                        imageUrl: imageUrl,
                         isLoadingPage: false
                     });
                 }.bind(this),

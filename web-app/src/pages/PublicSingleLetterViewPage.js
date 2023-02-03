@@ -24,9 +24,10 @@ class PublicSingleLetterViewPage extends React.Component {
     loadLetter(letterId) {
         this.props.publicDocumentsService.getLetterById(letterId).then(
             function(response){
+                let imageUrl = response.data.response ? response.data.response.imageUrl : undefined;
                 this.setState({
                     letter: [response.data.response],
-                    imageUrl: response.data.response.imageUrl,
+                    imageUrl: imageUrl,
                     isLoadingPage: false
                 });
             }.bind(this),
