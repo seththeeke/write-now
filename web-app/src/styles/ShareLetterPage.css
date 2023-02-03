@@ -88,12 +88,18 @@
     border-right: none;
     width: 30%;
     outline: none;
+    font-size: 20px;
+    padding: 10px;
 }
 
 .share-url-copy-button {
     border-radius: 0 5px 5px 0;
     border: 1px solid black;
     cursor: pointer;
+    font-size: 20px;
+    padding: 10px;
+    color: white;
+    background-color: #86B3DA;
 }
 
 .auth-switch-label {

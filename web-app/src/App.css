@@ -7,7 +7,6 @@ input[type="text"],
 input[type="button"],
 input[type="password"] {
      -webkit-appearance: none;
-     border-radius: 0;
 }
 
 @media (max-width:400px)  { /* smartphones, portrait iPhone, portrait 480x320 phones (Android) */ 

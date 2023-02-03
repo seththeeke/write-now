@@ -249,7 +249,7 @@ class ShareLetterPage extends React.Component {
                             <div hidden={this.state.shareType !== "URL"} className="share-container">
                                 <div className="share-url-input-container">
                                     <input id="shareUrlInput" type="text" readOnly className="share-url-input"></input>
-                                    <button onClick={this.copyShareURL} className="share-url-copy-button">Copy URL</button>                  
+                                    <button onClick={this.copyShareURL} className="share-url-copy-button">Copy</button>                  
                                 </div>
                             </div>
                             <div hidden={this.state.shareType !== "QR_CODE"} className="share-container">
