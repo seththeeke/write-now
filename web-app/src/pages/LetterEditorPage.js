@@ -5,10 +5,6 @@ import AppHeader from './../components/AppHeader';
 import VerticalMenu from '../components/VerticalMenu';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import CircularProgress from '@mui/material/CircularProgress';
-import Modal from '@material-ui/core/Modal';
-import Backdrop from '@material-ui/core/Backdrop';
-import Fade from '@material-ui/core/Fade';
-import ShareDocumentComponent from './../components/ShareDocumentComponent';
 import fontsImport from './../font-data';
 import { Navigate } from "react-router-dom";
 
@@ -44,8 +40,7 @@ class LetterEditorPage extends React.Component {
         this.toggleFontFamilySelect = this.toggleFontFamilySelect.bind(this);
         this.updateText = this.updateText.bind(this);
         this.save = this.save.bind(this);
-        this.closeModal = this.closeModal.bind(this);
-        this.openShareModal = this.openShareModal.bind(this);
+        this.redirectToShare = this.redirectToShare.bind(this);
         this.resetLetterEditor = this.resetLetterEditor.bind(this);
     }
 
@@ -244,13 +239,7 @@ class LetterEditorPage extends React.Component {
         this.setState({fontFamilySelectOpen: !this.state.fontFamilySelectOpen});
     }
 
-    closeModal() {
-        this.setState({
-            shareModalOpen: false
-        });
-    }
-
-    openShareModal() {
+    redirectToShare() {
         this.save();
         this.setState({
             redirectToShare: true
@@ -294,8 +283,8 @@ class LetterEditorPage extends React.Component {
         let shareButton = [];
         if (this.state.id) {
             shareButton.push(
-                <div className="toolbar-button-wrapper">
-                    <button className="toolbar-button" onClick={this.openShareModal}>Share</button>
+                <div key="letter-editor-share-button" className="toolbar-button-wrapper">
+                    <button className="toolbar-button" onClick={this.redirectToShare}>Share</button>
                 </div>
             )
         }
@@ -367,25 +356,6 @@ class LetterEditorPage extends React.Component {
                         </div>
                     </div>
                 </div>
-                <Modal
-                    aria-labelledby="transition-modal-title"
-                    aria-describedby="transition-modal-description"
-                    open={this.state.shareModalOpen}
-                    onClose={this.closeModal}
-                    closeAfterTransition
-                    BackdropComponent={Backdrop}
-                    BackdropProps={{
-                        timeout: 500,
-                    }}
-                >
-                    <Fade in={this.state.shareModalOpen}>
-                        <div className="login-modal-wrapper share-modal">
-                            <div>
-                                <ShareDocumentComponent letterId={this.state.id} letterAuthorization={this.state.authorization} receiver={this.state.receiverEmail}></ShareDocumentComponent>
-                            </div>
-                        </div>
-                    </Fade>
-                </Modal>
             </div>
         )
     }

@@ -12,7 +12,6 @@ import Backdrop from '@material-ui/core/Backdrop';
 import Fade from '@material-ui/core/Fade';
 import Tooltip from '@mui/material/Tooltip';
 import MoveDocumentComponent from './MoveDocumentComponent';
-import ShareDocumentComponent from './ShareDocumentComponent';
 import DeleteDocumentComponent from './DeleteDocumentComponent';
 
 var DELETE = "DELETE";
@@ -108,16 +107,9 @@ class LetterListItem extends React.Component {
     getModalContent() {
         let modalContent = (
             <div>
-                <ShareDocumentComponent letterId={this.props.letter.id} letterAuthorization={this.props.letter.authorization} receiver={this.props.letter.receiverEmail}></ShareDocumentComponent>
+                <DeleteDocumentComponent title={this.props.letter.title} letterId={this.props.letter.id} closeComponent={this.handleDeleteDocumentConfirmation}></DeleteDocumentComponent>
             </div>
         );
-        if (this.state.modalView === DELETE) {
-            modalContent = (
-                <div>
-                    <DeleteDocumentComponent title={this.props.letter.title} letterId={this.props.letter.id} closeComponent={this.handleDeleteDocumentConfirmation}></DeleteDocumentComponent>
-                </div>
-            );
-        }
         if (this.state.modalView === MOVE) {
             modalContent = (
                 <div>
