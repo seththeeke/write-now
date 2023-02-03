@@ -11,7 +11,8 @@ class ShareLetterReceiver extends React.Component {
         super(props);
         this.state = {
             validEmailAddress: true,
-            letterAuth: props.authorization
+            letterAuth: props.authorization,
+            showValidationMessage: false
         }
 
         this.toggleLetterAuthorization = this.toggleLetterAuthorization.bind(this);
@@ -28,9 +29,17 @@ class ShareLetterReceiver extends React.Component {
     }
 
     validateAndNext() {
-        let isValid = this.validateEmail();
-        if (isValid) {
-            this.props.setEmailAndAuthoritization(document.getElementById("receiverInput").value, this.state.letterAuth);
+        let isEmailValid = this.validateEmail();
+        let authVal = this.state.letterAuth ? this.state.letterAuth : this.props.authorization;
+        if (isEmailValid || (authVal === "PUBLIC")) {
+            this.setState({
+                showValidationMessage: false
+            });
+            this.props.setEmailAndAuthoritization(document.getElementById("receiverInput").value, authVal);
+        } else {
+            this.setState({
+                showValidationMessage: true
+            });
         }
     }
 
@@ -40,6 +49,8 @@ class ShareLetterReceiver extends React.Component {
             let isValidEmail = this.isValidEmail(email);
             this.setState({validEmailAddress: isValidEmail});
             return isValidEmail;
+        } else {
+            return false;
         }
     }
 
@@ -80,6 +91,11 @@ class ShareLetterReceiver extends React.Component {
                 </div>
                 <div className="primary-button-wrapper center-button">
                     <button className="primary-button" onClick={this.validateAndNext}>Next</button>
+                    <div hidden={!this.state.showValidationMessage} className="modal-message-wrapper">
+                        <div className="modal-message failure">
+                            Make sure to enter a valid email address or enable public sharing
+                        </div>
+                    </div>
                 </div>
             </div>
         )

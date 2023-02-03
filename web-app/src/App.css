@@ -187,6 +187,7 @@ body {
 
 .modal-message-wrapper {
   text-align: center;
+  margin-top: 5px;
 }
 
 .modal-body-container {
