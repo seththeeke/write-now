@@ -33,11 +33,44 @@ module.exports = {
         if (document.id) {
             this.getDocumentForAccountId(token.accountId, document.id, function(response){
                 if (response && response.response && response.response.id) {
+                    // Should pass the response document into the put document request so no properties are lost unintentionally
+                    // https://github.com/seththeeke/write-now/issues/97
+                    console.log("RESPONSE");
+                    console.log(response.response);
+                    console.log("RESPONSE STRINGIFY");
+                    console.log(JSON.stringify(response.response));
+                    console.log("DOCUMENT");
+                    console.log(document);
+                    console.log("DOCUMENT STRINGIFY");
+                    console.log(JSON.stringify(document));
+
+
+                    if (shareType) {
+                        documentUpdateRequest.Item.shareType = {
+                            S: shareType
+                        }
+                    }
+                    if (letterCode) {
+                        documentUpdateRequest.Item.letterCode = {
+                            S: letterCode
+                        }
+                    }
+                    if (lockStatus) {
+                        documentUpdateRequest.Item.lockStatus = {
+                            S: lockStatus
+                        }
+                    }
+                    if (imageUrl) {
+                        documentUpdateRequest.Item.imageUrl = {
+                            S: imageUrl
+                        }
+                    }
+
                     documentsDao.putDocument(
                         document.id,
                         token.accountId,
                         token.sub,
-                        document.receiverEmail,
+                        document.receiverEmail ? document.receiverEmail : response.response.receiverEmail,
                         document.title,
                         document.createdDate,
                         document.body,
@@ -47,10 +80,10 @@ module.exports = {
                         document.sentDate,
                         document.authorization,
                         document.lastModifiedTimestamp,
-                        document.shareType,
-                        document.letterCode,
-                        document.lockStatus,
-                        document.imageUrl,
+                        document.shareType ? document.shareType : response.response.shareType,
+                        document.letterCode ? document.letterCode : response.response.letterCode,
+                        document.lockStatus ? document.lockStatus : response.response.lockStatus,
+                        document.imageUrl ? document.imageUrl : response.response.imageUrl,
                         function(response){
                             completedCallback({
                                 documentId: response.Item.id.S,
