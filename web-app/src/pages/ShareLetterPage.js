@@ -37,12 +37,13 @@ class ShareLetterPage extends React.Component {
         super(props);
         this.state = {
             view: TYPE_VIEW,
-            isLoadingPage: true
+            isLoadingPage: true,
+            notifyReceiver: false
         }
 
         this.setView = this.setView.bind(this);
         this.setShareType = this.setShareType.bind(this);
-        this.setEmailAndAuthoritization = this.setEmailAndAuthoritization.bind(this);
+        this.setReceiverDetails = this.setReceiverDetails.bind(this);
         this.setDate = this.setDate.bind(this);
         this.shareLetter = this.shareLetter.bind(this);
         this.scheduleLetterShare = this.scheduleLetterShare.bind(this);
@@ -103,10 +104,11 @@ class ShareLetterPage extends React.Component {
         this.setView(RECEIVER_VIEW);
     }
 
-    setEmailAndAuthoritization(email, auth) {
+    setReceiverDetails(email, auth, notifyThem) {
         this.setState({
             receiver: email,
-            letterAuthorization: auth
+            letterAuthorization: auth,
+            notifyReceiver: notifyThem
         });
         this.setView(DATE_VIEW);
     }
@@ -122,7 +124,13 @@ class ShareLetterPage extends React.Component {
         this.setState({
             isLoadingPage: true
         });
-        this.documentsService.shareLetter(this.state.letter[0].id, this.state.letterAuthorization ? this.state.letterAuthorization : PRIVATE_AUTH, this.state.shareType, this.state.receiver).then(function(response){
+        this.documentsService.shareLetter(
+            this.state.letter[0].id, 
+            this.state.letterAuthorization ? this.state.letterAuthorization : PRIVATE_AUTH, 
+            this.state.shareType, 
+            this.state.receiver,
+            this.state.notifyReceiver
+        ).then(function(response){
             let urlPath = "/letters/";
             if (this.state.letterAuthorization === PUBLIC_AUTH) {
                 urlPath = "/view/";
@@ -169,7 +177,8 @@ class ShareLetterPage extends React.Component {
             authorization: this.state.letterAuthorization ? this.state.letterAuthorization : PRIVATE_AUTH,
             shareType: this.state.shareType,
             receiver: this.state.receiver,
-            date: this.getFormattedDate(this.state.sentDate)
+            date: this.getFormattedDate(this.state.sentDate),
+            notifyReceiver: this.state.notifyReceiver
         }).then(function(response){
             this.setState({
                 view: SCHEDULE_SUCCESS_VIEW,
@@ -227,7 +236,7 @@ class ShareLetterPage extends React.Component {
                                 shareType={this.state.shareType} 
                                 authorization={this.state.letterAuthorization} 
                                 receiver={this.state.receiver}
-                                setEmailAndAuthoritization={this.setEmailAndAuthoritization}
+                                setReceiverDetails={this.setReceiverDetails}
                             ></ShareLetterReceiver>
                         </div>
                         <div hidden={!(this.state.view === DATE_VIEW)}>

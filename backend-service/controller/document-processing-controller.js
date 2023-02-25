@@ -7,3 +7,7 @@ exports.handleDocumentEvent = (event, context, callback) => {
 exports.handleShareLetterConfirmation = (event, context, callback) => {
     documentsService.sendShareLetterConfirmation(event, callback);
 };
+
+exports.handleNotifyReceiver = (event, context, callback) => {
+    documentsService.sendReceiverNotification(event, callback);
+};

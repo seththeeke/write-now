@@ -9,6 +9,7 @@ import { DocumentEventDistributorLambda } from './lambda/document-event-distribu
 import { ShareLetterConfirmationLambda } from './lambda/share-letter-confirmation-lambda';
 import { ScheduledUpdatePollerLambda } from './lambda/scheduled-update-poller-lambda';
 import { ScheduledUpdateQueueProcessingLambda } from './lambda/scheduled-updates-queue-processing-lambda';
+import { ShareLetterReceiverNotificationLambda } from './lambda/share-letter-receiver-notification-lambda';
 
 export interface EventProcessingProps {
     documentTable: ddb.Table;
@@ -22,6 +23,8 @@ export class EventProcessing extends cdk.Construct {
     shareLetterDlq: sqs.Queue;
     scheduledUpdatesQueue: sqs.Queue;
     scheduledUpdatesDlq: sqs.Queue;
+    receiverNotificationQueue: sqs.Queue;
+    receiverNotificationDlq: sqs.Queue;
 
     constructor(scope: cdk.Construct, id: string, props: EventProcessingProps) {
         super(scope, "EventProcessing");
@@ -40,7 +43,22 @@ export class EventProcessing extends cdk.Construct {
             visibilityTimeout: cdk.Duration.seconds(310)
         });
 
+        this.receiverNotificationQueue = new sqs.Queue(this, "ReceiverNotificationQueue", {
+            visibilityTimeout: cdk.Duration.seconds(310)
+        });
+        this.receiverNotificationDlq = new sqs.Queue(this, "ReceiverNotificationDLQ", {
+            visibilityTimeout: cdk.Duration.seconds(310)
+        });
+
+        this.scheduledUpdatesQueue = new sqs.Queue(this, "ScheduledUpdatesQueue", {
+            visibilityTimeout: cdk.Duration.seconds(310)
+        });
+        this.scheduledUpdatesDlq = new sqs.Queue(this, "ScheduledUpdatesDLQ", {
+            visibilityTimeout: cdk.Duration.seconds(310)
+        });
+
         this.documentTopic.addSubscription(new snsSubs.SqsSubscription(this.shareLetterQueue));
+        this.documentTopic.addSubscription(new snsSubs.SqsSubscription(this.receiverNotificationQueue));
 
         const shareLetterConfirmationLambda = new ShareLetterConfirmationLambda(this, "ShareLetterConfirmationLambda", {
             shareLetterDlq: this.shareLetterDlq,
@@ -49,11 +67,10 @@ export class EventProcessing extends cdk.Construct {
             accountsTable: props.accountsTable
         });
 
-        this.scheduledUpdatesQueue = new sqs.Queue(this, "ScheduledUpdatesQueue", {
-            visibilityTimeout: cdk.Duration.seconds(310)
-        });
-        this.scheduledUpdatesDlq = new sqs.Queue(this, "ScheduledUpdatesDLQ", {
-            visibilityTimeout: cdk.Duration.seconds(310)
+        const shareLetterReceiverNotificationLambda = new ShareLetterReceiverNotificationLambda(this, "ShareLetterReceiverNotificationLambda", {
+            receiverNotificationDlq: this.receiverNotificationDlq,
+            receiverNotificationQueue: this.receiverNotificationQueue,
+            accountsTable: props.accountsTable
         });
 
         const scheduleUpdatePollerLambda = new ScheduledUpdatePollerLambda(this, "ScheduledUpdatePollerLambda", {

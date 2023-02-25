@@ -18,7 +18,7 @@ module.exports = {
         documentsService.getDocumentForAccountId(token.accountId, scheduledUpdate.letterId, function(response){
             if (response && response.response && response.response.id) {
                 metricService.createMetric(metricService.SCHEDULED_UPDATE_CREATED, scheduledUpdate.letterId);
-                scheduledUpdatesDao.putScheduledUpdate(token.accountId, scheduledUpdate.letterId, scheduledUpdate.authorization, scheduledUpdate.shareType, scheduledUpdate.receiver, scheduledUpdate.date, function(response) {
+                scheduledUpdatesDao.putScheduledUpdate(token.accountId, scheduledUpdate.letterId, scheduledUpdate.authorization, scheduledUpdate.shareType, scheduledUpdate.receiver, scheduledUpdate.date, scheduledUpdate.notifyReceiver, function(response) {
                     metricService.createMetric(metricService.SCHEDULED_UPDATE_CREATED, scheduledUpdate.letterId);
                     callback(response);
                 });

@@ -11,7 +11,7 @@ class AppFooter extends React.Component {
                     </div>
                     <div className="app-footer-menu-items">
                         <div className="app-footer-menu-text">
-                            None of the stationary provided by WriteNow can be shared, distributed, or used in any way not already provided by WriteNow. This includes downloading, printing, re-selling, or distributing in any form.
+                            None of the stationery provided by WriteNow can be shared, distributed, or used in any way not already provided by WriteNow. This includes downloading, printing, re-selling, or distributing in any form.
                         </div>
                     </div>
                 </div>);

@@ -58,6 +58,38 @@ module.exports = {
         }.bind(this));
     },
 
+    sendReceiverNotification: function(document, callback) {
+        accountsDao.getAccountById(document.accountId.S, function(response){
+            let letterUrl = this._getShareUrl(document);
+            let sendEmailParams = {
+                Destination: {
+                  ToAddresses: [
+                    document.receiverEmail.S,
+                  ]
+                },
+                Template: 'ReceiverShareLetterNotification',
+                TemplateData: JSON.stringify(
+                    {
+                        "letterName": document.title.S,
+                        "letterUrl": letterUrl,
+                        "fromAddress": response.email
+                    }
+                ),
+                Source: 'support@writenow.social',
+            }
+            ses.sendTemplatedEmail(sendEmailParams, function(err, data) {
+                if (err) {
+                    console.log("Failed to send receiver notification");
+                    metricService.createMetric(metricService.EMAIL_SEND_FAILURE, {documentId: document.id.S});
+                    callback(err);
+                } else {
+                    console.log("Successfully sent email to email address " + sendEmailParams.Destination.ToAddresses);
+                    callback(data);
+                }
+            });
+        }.bind(this));
+    },
+
     sendNewUserSignupConfirmation: function(callback) {
         console.log("Preparing to send confirmation for new user signup");
         // lookup user's account

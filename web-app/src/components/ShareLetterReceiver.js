@@ -31,11 +31,13 @@ class ShareLetterReceiver extends React.Component {
     validateAndNext() {
         let isEmailValid = this.validateEmail();
         let authVal = this.state.letterAuth ? this.state.letterAuth : this.props.authorization;
+        let notifyThemVal = document.getElementById("notifyThemSwitch").value === "on" ? true : false;
+        console.log(notifyThemVal);
         if (isEmailValid || (authVal === "PUBLIC")) {
             this.setState({
                 showValidationMessage: false
             });
-            this.props.setEmailAndAuthoritization(document.getElementById("receiverInput").value, authVal);
+            this.props.setReceiverDetails(document.getElementById("receiverInput").value, authVal, notifyThemVal);
         } else {
             this.setState({
                 showValidationMessage: true
@@ -79,6 +81,10 @@ class ShareLetterReceiver extends React.Component {
                     <div className="input-container">
                         <input id="receiverInput" className="login-input page-input" style={{width:'25%'}} placeholder="Enter Email Address" defaultValue={this.props.receiver}></input>
                         <div className="criteria-not-met" hidden={this.state.validEmailAddress}>Invalid, please use a valid email address, e.g. myname@gmail.com</div>
+                        <div>
+                            <div className="auth-switch-label">Notify Them?</div>
+                            <Switch id="notifyThemSwitch"></Switch>
+                        </div>
                     </div>
                     <div hidden={this.props.shareType === "SECRET_KEY"}>
                         <div className="share-component-or">OR</div>

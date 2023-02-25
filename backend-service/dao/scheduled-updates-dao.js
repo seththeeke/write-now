@@ -67,7 +67,7 @@ module.exports = {
         });
     },
 
-    putScheduledUpdate: function(accountId, letterId, authorization, shareType, receiver, date, callback) {
+    putScheduledUpdate: function(accountId, letterId, authorization, shareType, receiver, date, notifyReceiver, callback) {
         let putScheduledUpdateParams = {
             Item: {
                 "id": {
@@ -87,6 +87,9 @@ module.exports = {
                 },
                 "dateField": {
                     S: date
+                },
+                "notifyReceiver": {
+                    S: notifyReceiver.toString()
                 }
             },
             TableName: process.env.SCHEDULED_UPDATE_TABLE_NAME

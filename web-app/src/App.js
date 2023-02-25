@@ -6,6 +6,7 @@ import PublicHomePage from './pages/PublicHomePage';
 import { Amplify, Auth } from 'aws-amplify';
 import awsconfig from './aws-exports';
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import DraftLetterPage from './pages/DraftLetterPage';
 import LetterPage from './pages/LetterPage';
 import RemindersPage from './pages/RemindersPage';
 import StorePage from './pages/StorePage';
@@ -149,12 +150,13 @@ class App extends React.Component {
             <Routes>
               <Route path="/" element={<PublicHomePage />} />
               <Route path="/profile" element={<LetterPage />}></Route>
+              <Route path="/profile/drafts" element={<DraftLetterPage />} />
               <Route path="/profile/letters" element={<LetterPage />} />
               <Route path="/profile/inbox" element={<InboxPage />} />
               <Route path="/profile/scheduled-shares" element={<ScheduledUpdatesPage />} />
               <Route path="/profile/reminders" element={<RemindersPage />} />
               <Route path="/profile/store" element={<StorePage />} />
-              <Route path="/profile/stationary" element={<StationaryPage />} />
+              <Route path="/profile/stationery" element={<StationaryPage />} />
               <Route path="/letters/*" element={<PrivateSingeLetterViewPage />} />
               <Route path="/view/*" element={<PublicSingeLetterViewPage publicDocumentsService={this.publicDocumentsService}></PublicSingeLetterViewPage>} />
               <Route path="/edit/*" element={<LetterEditorPage />} />

@@ -1,5 +1,6 @@
 .letter-share-container {
     width: 100%;
+    min-height: 90vh;
 }
 
 .share-menu-section-header {

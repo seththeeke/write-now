@@ -62,13 +62,14 @@ class DocumentsService {
       return this.amplifyRequestService.requestWithAmplifyToken(this.apiName, '/documents', "DELETE", queryParams);
     }
 
-    shareLetter(documentId, authorization, shareType, receiverEmail) {
+    shareLetter(documentId, authorization, shareType, receiverEmail, notifyReceiver) {
       let request = {
         body: {
           documentId,
           authorization,
           shareType,
-          receiverEmail
+          receiverEmail,
+          notifyReceiver
         }
       }
       return this.amplifyRequestService.requestWithAmplifyToken(this.apiName, '/share', "POST", request);

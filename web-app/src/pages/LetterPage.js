@@ -42,8 +42,9 @@ class LetterPage extends React.Component {
         if (this.context.documentsService) {
             this.context.documentsService.getAllDocuments().then(function(response){
                 let letters = response.data.response;
+                let sentLetters = letters.filter(letter => letter.sentTimestamp > 0);
                 this.setState({
-                    letters: letters,
+                    letters: sentLetters,
                     isLoadingPage: false,
                     showErrorView: false
                 });
@@ -139,7 +140,7 @@ class LetterPage extends React.Component {
                         </div>
                     </div> */}
                 </div>
-                <div className="page-subheader">My Letters</div>
+                <div className="page-subheader">My Sent Letters</div>
                 <LetterDisplayView letters={this.state.letters} refreshListView={this.refreshListView}></LetterDisplayView>
                 <div className="empty-letters-page-container" hidden={this.state.letters.length !== 0 || this.state.showErrorView}>
                     <div>You have no letters, but don't wait, Write Now!</div>

@@ -35,37 +35,6 @@ module.exports = {
                 if (response && response.response && response.response.id) {
                     // Should pass the response document into the put document request so no properties are lost unintentionally
                     // https://github.com/seththeeke/write-now/issues/97
-                    console.log("RESPONSE");
-                    console.log(response.response);
-                    console.log("RESPONSE STRINGIFY");
-                    console.log(JSON.stringify(response.response));
-                    console.log("DOCUMENT");
-                    console.log(document);
-                    console.log("DOCUMENT STRINGIFY");
-                    console.log(JSON.stringify(document));
-
-
-                    if (shareType) {
-                        documentUpdateRequest.Item.shareType = {
-                            S: shareType
-                        }
-                    }
-                    if (letterCode) {
-                        documentUpdateRequest.Item.letterCode = {
-                            S: letterCode
-                        }
-                    }
-                    if (lockStatus) {
-                        documentUpdateRequest.Item.lockStatus = {
-                            S: lockStatus
-                        }
-                    }
-                    if (imageUrl) {
-                        documentUpdateRequest.Item.imageUrl = {
-                            S: imageUrl
-                        }
-                    }
-
                     documentsDao.putDocument(
                         document.id,
                         token.accountId,
@@ -84,6 +53,7 @@ module.exports = {
                         document.letterCode ? document.letterCode : response.response.letterCode,
                         document.lockStatus ? document.lockStatus : response.response.lockStatus,
                         document.imageUrl ? document.imageUrl : response.response.imageUrl,
+                        document.notifyReceiver ? document.notifyReceiver : response.response.notifyReceiver,
                         function(response){
                             completedCallback({
                                 documentId: response.Item.id.S,
@@ -116,6 +86,7 @@ module.exports = {
                 document.letterCode,
                 document.lockStatus,
                 document.imageUrl,
+                document.notifyReceiver,
                 function(response){
                     completedCallback({
                         documentId: response.Item.id.S,
@@ -161,7 +132,7 @@ module.exports = {
         });
     },
 
-    shareDocument: function(accountId, documentId, authorization, shareType, receiverEmail, completedCallback) {
+    shareDocument: function(accountId, documentId, authorization, shareType, receiverEmail, notifyReceiver, completedCallback) {
         metricService.createMetric(metricService.SHARE_LETTER, {accountId, documentId, shareType});
         this.getDocumentForAccountId(accountId, documentId, function(response) {
             if (response.response) {
@@ -191,6 +162,7 @@ module.exports = {
                     letterCode,
                     lockStatus,
                     document.imageUrl,
+                    notifyReceiver,
                     function(response) {
                         completedCallback(response);
                     }
@@ -208,6 +180,7 @@ module.exports = {
             if (response && response.letterCode === letterCode) {
                 let document = response;
                 metricService.createMetric(metricService.DOCUMENT_UNLOCK, {email: token.email, documentId: document.id});
+                // TODO: This should be a patch api - https://github.com/seththeeke/write-now/issues/108
                 documentsDao.putDocument(
                     document.id, 
                     document.accountId, 
@@ -226,6 +199,7 @@ module.exports = {
                     document.letterCode,
                     constants.LETTER_UNLOCKED_STATUS,
                     document.imageUrl,
+                    document.notifyReceiver,
                     function(response) {
                         completedCallback(response);
                     }
@@ -271,6 +245,20 @@ module.exports = {
         }
     },
 
+    sendReceiverNotification: function(event, callback) {
+        let record = JSON.parse(event.Records[0].body);
+        let message = JSON.parse(record.Message);
+        let document = message.dynamodb.NewImage;
+        if (this._shouldSendReceiverNotifiation(message.eventName, document, message.dynamodb.OldImage)) {
+            emailService.sendReceiverNotification(document, function(response) {
+                callback(null, response);
+            });
+        } else {
+            console.log("Ignoring event, event is not of interest for receiver confirmation");
+            callback(null, "Ignoring event");
+        }
+    },
+
     addNewUserWelcomeLetter: function(email, callback) {
         documentsDao.putDocument(
             undefined,
@@ -287,6 +275,7 @@ module.exports = {
             constants.AUTH_PUBLIC,
             new Date().getTime().toString(),
             constants.URL_SHARE_TYPE,
+            undefined,
             undefined,
             undefined,
             undefined,
@@ -327,12 +316,19 @@ module.exports = {
                     undefined,
                     undefined,
                     s3Url,
+                    undefined,
                     function(response){
                         callback(response);
                     }
                 );
             });
         });
+    },
+
+    _shouldSendReceiverNotifiation: function(eventName, newDocument, oldDocument) {
+        return (this._shouldSendShareConfirmation(eventName, newDocument, oldDocument)
+            && newDocument.notifyReceiver
+            && newDocument.notifyReceiver.S === "true");
     },
 
     _shouldSendShareConfirmation: function(eventName, newDocument, oldDocument) {
