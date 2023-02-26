@@ -1,5 +1,5 @@
 .app-header {
-    background-color: #0D67B4;
+    background-color: white;
     display: flex;
     align-items:center;
     font-family: "proxima-nova-regular";
@@ -12,10 +12,11 @@
 }
 
 .profile-avatar {
-    background-color: #86B3DA;
+    background-color: #5E1914;
     border-radius: 40px;
     margin-right: 20px;
     padding: 10px;
+    color: white;
 }
 
 .app-logo-container {
@@ -33,8 +34,12 @@
 
 .horizontal-menu-icon-button {
     padding: 10px;
-    color: white;
+    color: #EE3E38;
     cursor: pointer;
+}
+
+.secondary-icon-button {
+    color: #5E1914;
 }
 
 .flex-align-right {

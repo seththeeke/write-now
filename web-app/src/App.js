@@ -2,12 +2,11 @@ import React from 'react';
 import {userContext} from './userContext';
 import './App.css';
 import AppFooter from './components/AppFooter';
-import PublicHomePage from './pages/PublicHomePage';
+import WriteNowHomePage from './pages/WriteNowHomePage';
 import { Amplify, Auth } from 'aws-amplify';
 import awsconfig from './aws-exports';
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import DraftLetterPage from './pages/DraftLetterPage';
-import LetterPage from './pages/LetterPage';
+import MyLettersPage from './pages/MyLettersPage';
 import RemindersPage from './pages/RemindersPage';
 import StorePage from './pages/StorePage';
 import PublicSingeLetterViewPage from './pages/PublicSingleLetterViewPage';
@@ -148,10 +147,9 @@ class App extends React.Component {
         <div className="App" hidden={this.state.isLoadingWebsite}>
           <BrowserRouter>
             <Routes>
-              <Route path="/" element={<PublicHomePage />} />
-              <Route path="/profile" element={<LetterPage />}></Route>
-              <Route path="/profile/drafts" element={<DraftLetterPage />} />
-              <Route path="/profile/letters" element={<LetterPage />} />
+              <Route path="/" element={<WriteNowHomePage />} />
+              <Route path="/profile" element={<MyLettersPage />}></Route>
+              <Route path="/profile/letters" element={<MyLettersPage />} />
               <Route path="/profile/inbox" element={<InboxPage />} />
               <Route path="/profile/scheduled-shares" element={<ScheduledUpdatesPage />} />
               <Route path="/profile/reminders" element={<RemindersPage />} />

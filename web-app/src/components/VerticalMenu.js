@@ -23,20 +23,11 @@ class VerticalMenu extends React.Component {
                 {({user, logoutUser}) => {
                     return (
                         <div className="vertical-app-menu-container">
-                            <div className={windowPath.includes("/profile/drafts") ? "vertical-menu-icon-menu-button vertical-menu-selected" : "vertical-menu-icon-menu-button"}>
-                                <Link to="/profile/drafts">
-                                    <div>
-                                        <Tooltip title="My Drafts">
-                                            <DriveFileRenameOutlineIcon sx={{ fontSize: 30 }}/>
-                                        </Tooltip>
-                                    </div>
-                                </Link>
-                            </div>
                             <div className={windowPath.includes("/profile/letters") ? "vertical-menu-icon-menu-button vertical-menu-selected" : "vertical-menu-icon-menu-button"}>
                                 <Link to="/profile/letters">
                                     <div>
-                                        <Tooltip title="My Sent Letters">
-                                            <MarkEmailReadIcon sx={{ fontSize: 30 }}/>
+                                        <Tooltip title="My Letters">
+                                            <DriveFileRenameOutlineIcon sx={{ fontSize: 30 }}/>
                                         </Tooltip>
                                     </div>
                                 </Link>
@@ -59,10 +50,10 @@ class VerticalMenu extends React.Component {
                                     </div>
                                 </Link>
                             </div>
-                            <div className={windowPath.includes("/profile/stationary") ? "vertical-menu-icon-menu-button vertical-menu-selected" : "vertical-menu-icon-menu-button"}>
-                                <Link to="/profile/stationary">
+                            <div className={windowPath.includes("/profile/stationery") ? "vertical-menu-icon-menu-button vertical-menu-selected" : "vertical-menu-icon-menu-button"}>
+                                <Link to="/profile/stationery">
                                     <div>
-                                        <Tooltip title="Stationary">
+                                        <Tooltip title="Stationery">
                                             <InsertPhotoIcon sx={{ fontSize: 30 }}/>
                                         </Tooltip>
                                     </div>

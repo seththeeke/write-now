@@ -1,7 +1,7 @@
 import React from 'react';
 import './../styles/AppHeader.css';
 import './../App.css';
-import appLogo from "../img/WriteNow-logos.jpeg";
+import appLogo from "../img/logos/canva-logo.png";
 import { Navigate, Link } from "react-router-dom";
 import NoteAddIcon from '@mui/icons-material/NoteAdd';
 import Tooltip from '@mui/material/Tooltip';
@@ -56,14 +56,14 @@ class AppHeader extends React.Component {
                             <div className="app-logo-container">
                                 <img src={appLogo} className="app-logo" alt="app-logo"></img>
                             </div>
-                            <div className="horizontal-menu-icon-button flex-align-right" onClick={this.openHeaderModal.bind(this, UNLOCK_LETTER_VIEW)}>
+                            <div className="horizontal-menu-icon-button secondary-icon-button flex-align-right" onClick={this.openHeaderModal.bind(this, UNLOCK_LETTER_VIEW)}>
                                 <div>
                                     <Tooltip title="Unlock a Letter">
                                         <LockOpenIcon sx={{ fontSize: 30 }}/>
                                     </Tooltip>
                                 </div>
                             </div>
-                            <div className="horizontal-menu-icon-button" onClick={this.openHeaderModal.bind(this, IMPORT_LETTER_VIEW)}>
+                            <div className="horizontal-menu-icon-button secondary-icon-button" onClick={this.openHeaderModal.bind(this, IMPORT_LETTER_VIEW)}>
                                 <div>
                                     <Tooltip title="Import a Letter">
                                         <UploadFileIcon sx={{ fontSize: 30 }}/>
@@ -71,7 +71,7 @@ class AppHeader extends React.Component {
                                 </div>
                             </div>
                             <div className="horizontal-menu-icon-button" onClick={this.props.resetLetterEditor}>
-                                <Link to="/edit">
+                                <Link to="/profile/stationery">
                                     <div>
                                         <Tooltip title="Create New Letter">
                                             <NoteAddIcon sx={{ fontSize: 30 }}/>

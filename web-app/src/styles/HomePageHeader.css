@@ -1,9 +1,8 @@
 .home-page-header {
-    background-color: #0D67B4;
-    margin-bottom: 10px;
+    background-color: white;
     display: flex;
     align-items:center;
-    justify-content: center;
+    justify-content: left;
     font-family: "proxima-nova-regular";
     position: sticky; 
     top: 0;
@@ -12,10 +11,11 @@
 
 .app-logo-container {
     display: inline-block;
+    padding: 0 20px;
 }
 
 .home-page-app-logo {
-    height: 150px;
+    height: 100px;
     width: auto;
 }
 
@@ -70,8 +70,12 @@
     border-bottom:1px solid #0D67B4;	
 }
 
+.primary-button-wrapper {
+    padding: 10px 0;
+}
+
 .primary-button {
-    background-color: #0D67B4;
+    background-color: #EE3E38;
 	outline: none;
     border: 0;
     color: #fff;
@@ -94,10 +98,6 @@
 
 .criteria-not-met {
     color: #e74c3c;
-}
-
-.primary-button-wrapper {
-    padding: 10px 0;
 }
 
 .password-requirements-header {
@@ -148,4 +148,10 @@ a {
     color: green;
     background-color: lightgreen;
     border-color: green;
+}
+
+.sign-in-buttons-header-container {
+    display: inline-flex;
+    margin-left: auto;
+    padding: 0 20px;
 }

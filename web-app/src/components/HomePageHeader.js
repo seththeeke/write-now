@@ -4,7 +4,7 @@ import './../App.css';
 import Modal from '@material-ui/core/Modal';
 import Backdrop from '@material-ui/core/Backdrop';
 import Fade from '@material-ui/core/Fade';
-import appLogo from "../img/WriteNow-logos.jpeg";
+import appLogo from "../img/logos/canva-logo.png";
 import { Auth } from 'aws-amplify';
 import { Navigate } from "react-router-dom";
 import CircularProgress from '@mui/material/CircularProgress';
@@ -23,7 +23,7 @@ class HomePageHeader extends React.Component {
         super(props);
 
         this.state = {
-            loginModalOpen: false,
+            loginModalOpen: this.props.loginModalOpen,
             userDetails: [],
             validEmailForSignup: true,
             showLoginSuccessMessage: false,
@@ -112,12 +112,19 @@ class HomePageHeader extends React.Component {
         }
     }
 
-    componentDidUpdate() {
+    componentDidUpdate(prevProps, prevState, snapshot) {
+        console.log(this.props.loginModalOpen);
+        console.log(prevProps);
         if (this.context.user.length > 0 && this.state.userDetails.length === 0) {
             // user has signed in, set the user and then close login modal
             this.setState({
                 loginModalOpen: false,
                 userDetails: this.context.user
+            });
+        }
+        if (this.props.loginModalOpen !== prevProps.loginModalOpen) {
+            this.setState({
+                loginModalOpen: true
             });
         }
     }
@@ -126,10 +133,11 @@ class HomePageHeader extends React.Component {
         this.setState({loginModalOpen: !this.state.loginModalOpen})
     }
 
-    openLoginModal() {
+    openLoginModal(event, context) {
+        let view = event ? SIGN_IN : CREATE_ACCOUNT;
         this.setState({
             loginModalOpen: true,
-            signinModalView: SIGN_IN,
+            signinModalView: view,
             showLoginFailureMessage: false,
             loginFailureMessage: "",
             showLoginSuccessMessage: false,
@@ -360,20 +368,27 @@ class HomePageHeader extends React.Component {
         }
         return (
             <div className="home-page-header">
-                <div className="menu-button-container">
-                    <button className="menu-button"><a href="#top">Home</a></button>
-                </div>
-                <div className="menu-button-container">
-                    <button className="menu-button"><a href="#howItWorksSection">How it Works</a></button>
-                </div>
                 <div className="app-logo-container">
                     <img src={appLogo} className="home-page-app-logo" alt="app-logo"></img>
                 </div>
-                <div className="menu-button-container">
-                    <button className="menu-button"><a href="mailto:support@writenow.social">Contact Us</a></button>
+                <div>
+                    <div className="menu-button-container">
+                        <button className="menu-button"><a href="#top">Home</a></button>
+                    </div>
+                    <div className="menu-button-container">
+                        <button className="menu-button"><a href="#howItWorksSection">How it Works</a></button>
+                    </div>
+                    <div className="menu-button-container">
+                        <button className="menu-button"><a href="mailto:support@writenow.social">Contact Us</a></button>
+                    </div>
                 </div>
-                <div className="menu-button-container">
-                    <button className="menu-button" onClick={this.openLoginModal}>Login</button>
+                <div className="sign-in-buttons-header-container">
+                    <div className="menu-button-container">
+                        <button className="menu-button" onClick={this.openLoginModal.bind(this, SIGN_IN)}>Sign In</button>
+                    </div>
+                    <div className="primary-button-wrapper header-button">
+                        <button className="primary-button" onClick={this.openLoginModal.bind(this, CREATE_ACCOUNT)}>Sign Up</button>
+                    </div>
                 </div>
                 <userContext.Consumer>
                     {({user, logoutUser, loginUser, isSigninLoading, signinFailed}) => {
