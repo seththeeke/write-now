@@ -16,15 +16,19 @@ import {userContext} from './../userContext';
 var CREATED_DATE = "CREATED_DATE";
 var TITLE = "TITLE";
 var SENT_DATE = "SENT_DATE";
+var DRAFT = "DRAFT";
+var SENT = "SENT";
+var LOCKED = "LOCKED";
 
-class DraftLetterPage extends React.Component {
+class MyLettersPage extends React.Component {
     constructor(props) {
         super(props);
         this.state = {
             letters: [],
             sortByProperty: CREATED_DATE,
             isLoadingPage: true,
-            showErrorView: false
+            showErrorView: false,
+            filters: [DRAFT]
         }
 
         this.loadLetters = this.loadLetters.bind(this);
@@ -32,6 +36,7 @@ class DraftLetterPage extends React.Component {
         this.sortByTitle = this.sortByTitle.bind(this);
         this.sortBySentDate = this.sortBySentDate.bind(this);
         this.refreshListView = this.refreshListView.bind(this);
+        this.updateFilter = this.updateFilter.bind(this);
     }
 
     componentDidMount() {
@@ -42,9 +47,24 @@ class DraftLetterPage extends React.Component {
         if (this.context.documentsService) {
             this.context.documentsService.getAllDocuments().then(function(response){
                 let letters = response.data.response;
-                let draftLetters = letters.filter(letter => letter.sentTimestamp === 0);
+                let filteredLetters = letters.filter(function(letter) {
+                    if (this.state && this.state.filters && this.state.filters.length > 0) {
+                        let shouldReturn = false;
+                        if (this.state.filters.includes(DRAFT)) {
+                            shouldReturn = shouldReturn || (letter.sentTimestamp === 0)
+                        }
+                        if (this.state.filters.includes(SENT)) {
+                            shouldReturn = shouldReturn || (letter.sentTimestamp > 0)
+                        }
+                        if (this.state.filters.includes(LOCKED)) {
+                            shouldReturn = shouldReturn || (letter.lockStatus === "LOCKED")
+                        }
+                        return shouldReturn;
+                    }
+                    return true;
+                }.bind(this));
                 this.setState({
-                    letters: draftLetters,
+                    letters: filteredLetters,
                     isLoadingPage: false,
                     showErrorView: false
                 });
@@ -118,6 +138,28 @@ class DraftLetterPage extends React.Component {
         }
     }
 
+    updateFilter(event, context) {
+        let targetClasses = context.target.classList;
+        let updatedFilter = this.state.filters;
+        if (this.state.filters.includes(event)) {
+            updatedFilter = [];
+            for (let i in this.state.filters) {
+                let filter = this.state.filters[i];
+                if (filter !== event) {
+                    updatedFilter.push(filter);
+                }
+            }
+            targetClasses.add("filter-button-disabled");
+        } else {
+            updatedFilter.push(event);
+            targetClasses.remove("filter-button-disabled");
+        }
+        this.setState({
+            filters: updatedFilter
+        });
+        this.loadLetters();
+    }
+
     refreshListView() {
         this.loadLetters();
     }
@@ -126,6 +168,18 @@ class DraftLetterPage extends React.Component {
         let webBody = (
             <div className="view-container">
                 <div className="letter-view-header">
+                    <div>
+                        <div className="sort-by-text sort-by-header">Filter: </div>
+                        <div className="primary-button-wrapper filter-button">
+                            <button className="primary-button" onClick={this.updateFilter.bind(this, DRAFT)}>Drafts</button>
+                        </div>
+                        <div className="primary-button-wrapper filter-button">
+                            <button className="primary-button filter-button-disabled" onClick={this.updateFilter.bind(this, SENT)}>Sent</button>
+                        </div>
+                        <div className="primary-button-wrapper filter-button">
+                            <button className="primary-button filter-button-disabled" onClick={this.updateFilter.bind(this, LOCKED)}>Locked</button>
+                        </div>
+                    </div>
                     <div>
                         <div className="sort-by-text sort-by-header">Sort By: </div>
                         <div id="createdDateSortBy" className="sort-by-text sort-by-option sort-selected" onClick={this.sortByCreatedDate}>Created Date</div>
@@ -140,12 +194,12 @@ class DraftLetterPage extends React.Component {
                         </div>
                     </div> */}
                 </div>
-                <div className="page-subheader">My Drafts</div>
+                <div className="page-subheader">My Letters</div>
                 <LetterDisplayView letters={this.state.letters} refreshListView={this.refreshListView}></LetterDisplayView>
                 <div className="empty-letters-page-container" hidden={this.state.letters.length !== 0 || this.state.showErrorView}>
                     <div>You have no letters, but don't wait, Write Now!</div>
                     <div className="empty-letters-page-icon">
-                        <Link to="/edit">
+                        <Link to="/profile/stationery">
                             <div>
                                 <Tooltip title="Create New Letter">
                                     <NoteAddIcon sx={{ fontSize: 30 }}/>
@@ -184,5 +238,5 @@ class DraftLetterPage extends React.Component {
         )
     }
 }
-DraftLetterPage.contextType = userContext;
-export default DraftLetterPage;
+MyLettersPage.contextType = userContext;
+export default MyLettersPage;

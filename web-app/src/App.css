@@ -1,6 +1,5 @@
 .App {
   text-align: center;
-  background-color: #F8FBFD;
 }
 
 input[type="text"],
@@ -37,7 +36,7 @@ input[type="password"] {
   }
 
   .menu-button {
-    font-size: 20px;
+    font-size: 12px;
   }
 
   .vertical-app-menu-container {
@@ -84,7 +83,7 @@ input[type="password"] {
   }
 
   .menu-button {
-    font-size: 25px;
+    font-size: 18px;
   }
 
   .vertical-app-menu-container {
@@ -122,10 +121,8 @@ body {
 }
 
 .menu-button {
-  display: inline-block;
   position: relative;
-  color: white;
-  background-color: #0D67B4;
+  background-color: white;
   border: none;
   cursor: pointer;
 }
@@ -138,7 +135,7 @@ body {
   height: 2px;
   bottom: 0;
   left: 0;
-  background-color: #0087ca;
+  background-color: #5E1914;
   transform-origin: bottom right;
   transition: transform 0.25s ease-out;
 }
@@ -149,8 +146,12 @@ body {
 }
 
 .menu-button-container {
-  display: inline-block;
+  display: inline-flex;
   padding: 0 15px;
+}
+
+.header-button {
+  display: inline-flex;
 }
 
 .view-container {

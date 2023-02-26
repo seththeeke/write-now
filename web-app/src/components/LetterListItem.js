@@ -13,6 +13,7 @@ import Fade from '@material-ui/core/Fade';
 import Tooltip from '@mui/material/Tooltip';
 import MoveDocumentComponent from './MoveDocumentComponent';
 import DeleteDocumentComponent from './DeleteDocumentComponent';
+import LockIcon from '@mui/icons-material/Lock';
 
 var DELETE = "DELETE";
 var MOVE = "MOVE";
@@ -22,26 +23,15 @@ class LetterListItem extends React.Component {
     constructor(props) {
         super(props);
         this.state = {
-            showIcons: false,
             modalOpen: false
         }
 
         this.refreshListView = this.props.refreshListView;
-        this.showIcons = this.showIcons.bind(this);
-        this.hideIcons = this.hideIcons.bind(this);
         this.openDeleteModal = this.openDeleteModal.bind(this);
         this.openShareModal = this.openShareModal.bind(this);
         this.openMoveModal = this.openMoveModal.bind(this);
         this.closeModal = this.closeModal.bind(this);
         this.handleDeleteDocumentConfirmation = this.handleDeleteDocumentConfirmation.bind(this);
-    }
-
-    showIcons(){
-        this.setState({showIcons: true});
-    }
-
-    hideIcons(){
-        this.setState({showIcons: false});
     }
 
     openDeleteModal(){
@@ -76,30 +66,42 @@ class LetterListItem extends React.Component {
     }
 
     getButtonContainerContent(linkPath) {
-        return (
-            <div className="letter-list-item-icon-container" hidden={!this.state.showIcons}>
-                <div className="list-item-icon" onClick={this.openShareModal}>
-                    <Tooltip title="Share">
-                        <SendIcon />
-                    </Tooltip>
-                </div>
-                <Link to={linkPath}>
-                    <div className="list-item-icon">
-                        <Tooltip title="Edit">
-                            <EditIcon />
+        let letterIcons = [];
+        if (this.props.letter.lockStatus === "LOCKED") {
+            letterIcons.push(
+                <div className="list-item-icon">
+                        <Tooltip title="Locked">
+                            <LockIcon />
                         </Tooltip>
-                    </div>
-                </Link>
-                {/* <div className="list-item-icon" onClick={this.openMoveModal}>
-                    <Tooltip title="Move">
-                        <DriveFileMoveIcon />
-                    </Tooltip>
-                </div> */}
-                <div className="list-item-icon" onClick={this.openDeleteModal}>
-                    <Tooltip title="Delete">
-                        <DeleteIcon />
+                </div>
+            )
+        }
+        letterIcons.push(
+            <div className="list-item-icon" onClick={this.openShareModal}>
+                <Tooltip title="Share">
+                    <SendIcon />
+                </Tooltip>
+            </div>
+        )
+        letterIcons.push(
+            <Link to={linkPath}>
+                <div className="list-item-icon">
+                    <Tooltip title="Edit">
+                        <EditIcon />
                     </Tooltip>
                 </div>
+            </Link>
+        )
+        letterIcons.push(
+            <div className="list-item-icon" onClick={this.openDeleteModal}>
+                <Tooltip title="Delete">
+                    <DeleteIcon />
+                </Tooltip>
+            </div>
+        )
+        return (
+            <div className="letter-list-item-icon-container">
+                {letterIcons}
             </div>
         );
     }
@@ -150,7 +152,7 @@ class LetterListItem extends React.Component {
             letterClickLinkPath = linkPathToEdit;
         }
         return (
-            <div className="letter-list-item-container document" onMouseEnter={this.showIcons} onMouseLeave={this.hideIcons} style={{ backgroundImage: `url(${this.props.letter.stationaryId})` }}>
+            <div className="letter-list-item-container document" onMouseLeave={this.hideIcons} style={{ backgroundImage: `url(${this.props.letter.stationaryId})` }}>
                 <Link to={letterClickLinkPath}>
                     <div className="list-item-title document-title">
                         {this.props.letter.title}

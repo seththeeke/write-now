@@ -75,7 +75,7 @@ class StationaryBody extends React.Component {
         return (
             <div className="stationary-body-container">
                 <div hidden={this.state.isLoadingPage}>
-                    <div className="page-subheader">Stationary</div>
+                    <div className="page-subheader">Pick a Stationery to Get Started</div>
                     {this.state.stationaryListItems}
                 </div>
                 <div className="page-loading-spinner" hidden={!this.state.isLoadingPage}>

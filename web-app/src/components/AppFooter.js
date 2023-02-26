@@ -1,7 +1,7 @@
 import React from 'react';
 import './../styles/AppFooter.css';
 import './../App.css';
-import appLogo from "../img/WriteNow-logos_black.png";
+import appLogo from "../img/logos/footer-logo.png";
 
 class AppFooter extends React.Component {
     render() {

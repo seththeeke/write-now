@@ -145,7 +145,7 @@ class LetterPage extends React.Component {
                 <div className="empty-letters-page-container" hidden={this.state.letters.length !== 0 || this.state.showErrorView}>
                     <div>You have no letters, but don't wait, Write Now!</div>
                     <div className="empty-letters-page-icon">
-                        <Link to="/edit">
+                        <Link to="/profile/stationery">
                             <div>
                                 <Tooltip title="Create New Letter">
                                     <NoteAddIcon sx={{ fontSize: 30 }}/>

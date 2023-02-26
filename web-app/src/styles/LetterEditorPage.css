@@ -69,7 +69,7 @@
 .stationary-option-selected {
     display: inline-block;
     padding: 10px;
-    border: 1px solid blue;
+    border: 1px solid #5E1914;
 }
 
 .stationary-option-img {
@@ -139,7 +139,7 @@
 }
 
 .toolbar-button {
-    background-color: #0D67B4;
+    background-color: #EE3E38;
 	outline: none;
     border: 0;
     color: #fff;

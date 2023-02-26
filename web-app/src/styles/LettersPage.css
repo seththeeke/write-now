@@ -44,3 +44,13 @@
     background-color: lightpink;
     border-color: red;
 }
+
+.filter-button {
+    display: inline-flex;
+    padding: 0 10px;
+}
+
+.filter-button-disabled {
+    color: #EE3E38;
+    background-color: white;
+}
