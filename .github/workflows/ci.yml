@@ -35,6 +35,8 @@ jobs:
       - run: node scripts/run-packages.mjs lint
       - run: node scripts/run-packages.mjs test:coverage
       - run: node scripts/run-packages.mjs build
+      - if: hashFiles('web-app/package.json') != ''
+        run: npx --prefix web-app playwright install --with-deps chromium
       - run: node scripts/run-packages.mjs test:functional
 
   mobile-app:

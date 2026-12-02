@@ -125,3 +125,9 @@ Local-only routes: `GET /local/status`, `POST /local/reset`.
 2. The deployed handler reads `STAGE` as `TEST` or `PROD`; CDK sets it in that form (leg `BI-3`).
 3. Gates: build clean; lint 0 warnings; 71 unit tests, every file at 100% lines and statements, lowest branch coverage 90% (`src/local/settings.ts`); 5 functional tests against the local server with the `ci` preset. The integration test runs in the pipeline once `BI-5` deploys Test.
 4. Vitest 5 needs Node.js 22, not 23; the developer machine uses Homebrew `node@22`.
+
+### `BI-2`, 2026-12-01
+
+1. Built `web-app/`: React 19.3, React Router 8.5, TanStack Query 5, Vite 8 with Tailwind CSS 4, zod 4.6.7, Vitest 5 with jsdom, Playwright 1.65 with axe, ESLint 9.39 (eslint-plugin-jsx-a11y supports ESLint up to 9), all pinned. `config.ts` loads and validates `/config.json` merged with `/config.local.json`; the health service has live and memory implementations behind `services/types.ts`; `useHealth`, `HealthPage` at `/health`, a placeholder `HomePage` until `WEB-3`, `ConfigErrorPage`, the route table, `App.tsx`, `main.tsx`, `public/config.json` pointing at `http://localhost:4000`, and `liveBundleGuard`.
+2. `VITE_DATA_MODE` is set by the npm scripts, and `createServices` tests `import.meta.env.VITE_DATA_MODE` directly, so the live build drops the memory branch; the guard caught the first version, which used a runtime value.
+3. Gates: build clean, live bundle holds no `test-data/` module; lint 0 warnings; 38 unit tests at 100% lines, branches, functions and statements; 4 Playwright functional tests (desktop and mobile) on the local stack with the `ci` preset and zero axe violations. CI installs Chromium before the functional tier.
