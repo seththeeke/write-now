@@ -149,3 +149,15 @@ A review of every legacy table and access path against growth, done 2026-12-01. 
 | `DM-12` | Inbox keyed on the recipient's email address | A person who changes their email loses letters sent to the old address | Accepted | Email change is not offered; a later change would add an address history to the account |
 | `DM-13` | Running totals in one item, `STATS#TOTAL` | A single item accepts about 1,000 writes per second | Accepted | Orders of magnitude above WriteNow's traffic; sharded counters are added if letter writes approach that rate |
 | `DM-14` | `authorizationReferenceId` (legacy Cognito sub) copied onto every letter | Becomes stale when users move to the new pool | Accepted | Ignored by new code; ownership is `accountId` only |
+
+## 7. Pre-Rewrite Backup
+
+Taken 2026-12-01 with the AWS CLI and the `writenow` profile, before any rewrite leg ran.
+
+| Data | Backup | Verified |
+|---|---|---|
+| `AccountTable`, `DocumentTable`, `StationaryTable`, `ScheduledUpdateTableV2` | On-demand DynamoDB backups named `pre-rewrite-<table>-2026-12-01`, which survive deletion of their table | Status `AVAILABLE`, sizes equal to the tables |
+| The same four tables | Point-in-time exports in DynamoDB JSON to bucket `write-now-backup-20261201-<account>` under `dynamodb-exports/<table>/` | All four exports `COMPLETED` |
+| `stationary-bucket`, `write-now-email-images-bucket`, `write-now-import-letter-bucket`, `write-now-qr-code-bucket`, `write-now-support-email-bucket`, `writenow.social` | Copied to the same bucket under `s3/<bucket>/` | Object counts and byte totals equal; the three zero-byte folder markers in `stationary-bucket` are not copied |
+
+The backup bucket is private (public access blocked), versioned, encrypted with S3 managed keys, tagged `Purpose=pre-rewrite-backup`, and outside every stack. It is not deleted by any leg.
