@@ -119,4 +119,9 @@ Local-only routes: `GET /local/status`, `POST /local/reset`.
 
 ## Appendix: Implementation Progress
 
-No legs built yet.
+### `BI-1`, 2026-12-01
+
+1. Built `backend/`: Node.js 22, TypeScript 6.0.3 (the newest release typescript-eslint 8.74 supports), Vitest 5.1.2, ESLint 10, zod 4.6.7, all pinned. The `health` bundle (`healthRoutes.ts`, `handler.ts`, `healthController.ts`), `healthService.ts`, the shared router, route type and responses, `logger.ts` with email redaction, `models/errors.ts`, `models/api/health.ts` and `models/api/error.ts`, `allRoutes.ts`, and the local server (`settings.ts`, `eventAdapter.ts`, `providers.ts`, `server.ts`, `start.ts`) with `/local/status` and `/local/reset`.
+2. The deployed handler reads `STAGE` as `TEST` or `PROD`; CDK sets it in that form (leg `BI-3`).
+3. Gates: build clean; lint 0 warnings; 71 unit tests, every file at 100% lines and statements, lowest branch coverage 90% (`src/local/settings.ts`); 5 functional tests against the local server with the `ci` preset. The integration test runs in the pipeline once `BI-5` deploys Test.
+4. Vitest 5 needs Node.js 22, not 23; the developer machine uses Homebrew `node@22`.

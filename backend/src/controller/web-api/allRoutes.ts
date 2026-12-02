@@ -1,0 +1,7 @@
+import { healthRoutes } from "./health/healthRoutes";
+import type { Route } from "./shared/route";
+
+/** Every bundle's route list, by bundle name, for the local server and route coverage. */
+export const allRoutes: Readonly<Record<string, readonly Route[]>> = {
+  health: healthRoutes,
+};

@@ -1,0 +1,120 @@
+import type { AddressInfo } from "node:net";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createProviders, type Providers } from "../../../src/local/providers";
+import { createLocalServer, handleRequest, LOCAL_WEB_ORIGINS } from "../../../src/local/server";
+import { loadSettings } from "../../../src/local/settings";
+import { memoryLogger } from "../../support/events";
+
+function deps(overrides: Partial<Providers> = {}) {
+  const { log, entries } = memoryLogger();
+  const providers = { ...createProviders(loadSettings({ APP_PRESET: "ci" }), log), ...overrides };
+  return { deps: { providers, log, now: () => new Date("2026-12-01T00:00:00Z") }, entries };
+}
+
+const request = (method: string, url: string) => ({
+  method,
+  url,
+  headers: {},
+  body: "",
+  sourceIp: "127.0.0.1",
+});
+
+describe("handleRequest", () => {
+  it("serves bundle routes through their router", async () => {
+    const reply = await handleRequest(deps().deps, request("GET", "/v1/health"));
+    expect(reply.status).toBe(200);
+    expect(reply.headers).toMatchObject({ "content-type": "application/json" });
+    expect(JSON.parse(reply.body ?? "")).toEqual({ status: "OK", stage: "LOCAL" });
+  });
+
+  it("answers preflight, status and reset", async () => {
+    const reset = vi.fn();
+    const { deps: d } = deps({ reset });
+    expect((await handleRequest(d, request("OPTIONS", "/v1/health"))).status).toBe(204);
+    const status = await handleRequest(d, request("GET", "/local/status"));
+    expect(JSON.parse(status.body ?? "")).toMatchObject({ preset: "ci" });
+    expect((await handleRequest(d, request("POST", "/local/reset"))).status).toBe(204);
+    expect(reset).toHaveBeenCalledOnce();
+  });
+
+  it("returns 404 for unknown paths and bundles without a router", async () => {
+    expect((await handleRequest(deps().deps, request("GET", "/nope"))).status).toBe(404);
+    const { deps: d } = deps({ routers: {} });
+    expect((await handleRequest(d, request("GET", "/v1/health"))).status).toBe(404);
+  });
+
+  it("passes through results without headers or body", async () => {
+    const { deps: d } = deps({ routers: { health: () => Promise.resolve({ statusCode: 204 }) } });
+    expect(await handleRequest(d, request("GET", "/v1/health"))).toEqual({
+      status: 204,
+      headers: {},
+    });
+  });
+});
+
+describe("createLocalServer", () => {
+  let close: (() => Promise<void>) | undefined;
+
+  afterEach(async () => {
+    await close?.();
+  });
+
+  async function listen(d: ReturnType<typeof deps>["deps"]): Promise<string> {
+    const server = createLocalServer(d);
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    close = () =>
+      new Promise((resolve) => {
+        server.close(() => {
+          resolve();
+        });
+      });
+    return `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`;
+  }
+
+  it("serves HTTP with CORS for local web origins only", async () => {
+    const base = await listen(deps().deps);
+    const allowed = await fetch(`${base}/v1/health`, {
+      headers: { origin: LOCAL_WEB_ORIGINS[0] ?? "" },
+    });
+    expect(allowed.status).toBe(200);
+    expect(allowed.headers.get("access-control-allow-origin")).toBe("http://localhost:5173");
+    const other = await fetch(`${base}/v1/health`, { headers: { origin: "https://evil.example" } });
+    expect(other.headers.get("access-control-allow-origin")).toBeNull();
+    const posted = await fetch(`${base}/local/reset`, { method: "POST", body: "{}" });
+    expect(posted.status).toBe(204);
+  });
+
+  it("falls back to defaults for a request without method, URL or address", async () => {
+    const server = createLocalServer(deps().deps);
+    const writeHead = vi.fn();
+    const ended = new Promise<string>((resolve) => {
+      const response = {
+        writeHead,
+        end: (body: string) => {
+          resolve(body);
+        },
+      };
+      const request = {
+        headers: {},
+        socket: {},
+        [Symbol.iterator]: () => [][Symbol.iterator](),
+      };
+      server.emit("request", request, response);
+    });
+    expect(await ended).toBe(
+      JSON.stringify({ error: { code: "NOT_FOUND", message: "No route for GET /.", details: {} } }),
+    );
+    expect(writeHead).toHaveBeenCalledWith(404, { "content-type": "application/json" });
+  });
+
+  it("returns 500 in the error shape when a router throws", async () => {
+    const { deps: d, entries } = deps({
+      routers: { health: () => Promise.reject(new Error("boom")) },
+    });
+    const base = await listen(d);
+    const reply = await fetch(`${base}/v1/health`);
+    expect(reply.status).toBe(500);
+    expect(await reply.json()).toMatchObject({ error: { code: "INTERNAL" } });
+    expect(entries().some((entry) => entry["message"] === "local server failure")).toBe(true);
+  });
+});
