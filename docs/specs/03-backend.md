@@ -1,0 +1,290 @@
+# Backend
+
+Status: Draft, 2026-12-01.
+
+This spec rewrites every backend feature of WriteNow in `backend/` as TypeScript on Node.js 22: accounts, letters with a structured rich text format, the stationery and font catalogs, every share mode, unlock, scheduled shares, notifications, read receipts, folders, safety (block and report), photo import, uploads, public letters, admin and statistics. It fixes every defect in `docs/legacy/README.md` section 4, works against the legacy tables and items unchanged, and runs end to end on the local server before any AWS resource exists.
+
+Related: `docs/brief.md` Clarifications "Identity" 1 to 3, "Letters and Sharing" 1 to 6, "Premium" 1 to 3; `docs/specs/02-infrastructure.md` sections 2 and 3; `docs/specs/05-premium-experience-with-transaction.md`; `docs/legacy/README.md`.
+
+## 1. Scope
+
+1. Bundles `public`, `accounts`, `letters`, `schedules`, `safety` and `admin`, and the asynchronous controllers `notifications` (queue), `scheduledShare` (schedule), `weeklyStats` (schedule) and `migrateUsers` (direct invocation).
+2. The letter content model shared with `web-app/` and `mobile-app/`.
+3. Capabilities: storage, blobs, email, events, scheduler, OCR, push, identity provider.
+4. Unit, functional and integration tests for every route and controller.
+5. Not in this spec: entitlement rules and the monthly cap (`docs/specs/05-premium-experience-with-transaction.md`, which these services call through `EntitlementService`), AI routes (`docs/specs/06-ai-enabled-letter-editing.md`).
+
+## 2. Behavior
+
+### 2.1 Accounts and Identity
+
+1. Every route except public ones takes a Cognito ID token for the stage's `web` or `ios` client. `resolveCaller` reads `sub`, `email`, `email_verified` and `cognito:groups` from the authorizer claims.
+2. Account provisioning runs on every authenticated request through `AccountService.resolve(caller)`, cached per Lambda instance for 5 minutes:
+   1. Find the account by `authenticationReferenceId = sub` (`AuthReferenceIndex`). Found: done.
+   2. Otherwise, with `email_verified` true, find the account by lowercase `email` (`EmailIndex`). Found: set `authenticationReferenceId` to `sub` and `linkedAt` to now, conditional on `authenticationReferenceId` still holding its old value. Done.
+   3. Otherwise create the account (`id` a new UUID, `username` and `email` the lowercase email, `membershipType` `FREE`, `emailPreferences` `"true"`, `createdTimestamp` now) and write the welcome letter from the system account (`WRITENOW_SYSTEM_ACCOUNT_ID`) to the new user.
+3. `GET /v1/me` returns the account, its entitlement summary and preferences. `PATCH /v1/me` updates `firstName`, `lastName` (each 1 to 50 characters, optional), preferences `emailOnShareConfirmation`, `emailOnReceived`, `emailOnOpened`, `pushOnReceived`, `pushOnOpened` (booleans, default true), and `termsAcceptedVersion` (the version of the Terms of Use the user accepted, a date string such as `2026-12-01`). `GET /v1/me` returns `currentTermsVersion`; a client whose account holds an older version shows the Terms screen before anything else. The legacy `emailPreferences` string maps to all email preferences at read and is written alongside them.
+4. The migration job `migrateUsers` lists the legacy pool's users, and for each user with a verified email that has no user in the stage pool: creates the user with `email_verified` true and no invitation, sets a random permanent password, calls `AdminResetUserPassword` so the next sign-in requires a reset code, links the account as in rule 2.2, and sends the email "WriteNow has a new home" explaining the reset. It is idempotent and logs account ids only.
+5. `DELETE /v1/me` deletes the account: its authored letters, their scheduled shares and schedules, its Library items, its uploads, its devices, the Cognito user, and finally the account record. Letters other people sent to the user stay with their authors. The deletion is confirmed in the request body with `{ "confirm": "DELETE" }`.
+
+### 2.2 Letters
+
+1. A letter belongs to one account (`accountId`). Its author can read, update and delete it. Its recipient (verified email equal to `receiverEmail`, letter sent, not removed by moderation) can read it. A `PUBLIC` letter can be read by anyone through the public route. Every other caller gets `404 NOT_FOUND`, never `403`, so letter ids cannot be probed. This replaces the legacy ownership checks (defect `L-1`).
+2. `POST /v1/letters` creates a draft from `title`, `content`, `fontFamily`, `stationeryKey` and optional `folderId`. Creation calls `EntitlementService.consumeLetterCredit(account)`, which rejects with `402 LETTER_LIMIT_REACHED` when a Free account has used its monthly letters.
+3. `PATCH /v1/letters/{id}` updates only the fields present (`title`, `content`, `fontFamily`, `stationeryKey`, `folderId`) with a DynamoDB update expression, never a whole-item put (defects `L-3`, `L-4`). The request carries `expectedRevision`; a mismatch returns `409 REVISION_CONFLICT` with the current revision. Every successful update increments `revision` and sets `lastModifiedTimestamp` from the server clock, and the response returns both, which the editor displays as the saved time (issue #105).
+4. Legacy items without `revision` are revision 0. Legacy items without `content` are served with `content` derived from `body`: one paragraph per blank-line-separated block, line breaks kept. The first update stores `content` and `contentVersion`.
+5. Every update also writes `body`, the plain text projection of `content`, so previews, emails and legacy readers stay correct.
+6. `GET /v1/letters` returns the caller's letters, newest first by `lastModifiedTimestamp`, optionally filtered by `folderId` (`none` for unfiled), with title, preview (first 160 characters of `body`), stationery, font, share state and folder. `GET /v1/letters/{id}` returns the full letter with presigned URLs for its images.
+7. `DELETE /v1/letters/{id}` deletes the letter, its scheduled share and schedule, its read receipts, and its uploads not referenced by another letter.
+
+### 2.3 Letter Content
+
+`models/api/letterContent.ts` defines the document both clients render. Version 1:
+
+| Node | Fields |
+|---|---|
+| `doc` | `version: 1`, `blocks: Block[]` (1 to 500) |
+| `paragraph` | `align` (`LEFT`, `CENTER`, `RIGHT`), `runs: Run[]` |
+| `heading` | `level` (1 or 2), `align`, `runs` |
+| `list` | `style` (`BULLET`, `NUMBER`), `items: Run[][]` (1 to 100) |
+| `closing` | `runs`, rendered right-aligned with extra top spacing as the signature block |
+| `image` | `attachmentId`, `alt` (0 to 200 characters), `size` (`SMALL`, `MEDIUM`, `FULL`) |
+| `Run` | `text` (1 to 5,000 characters), `bold`, `italic`, `underline`, `strike` (booleans), `size` (`SMALL`, `NORMAL`, `LARGE`, `TITLE`), `color` (an ink key: `INK_BLACK`, `INK_BLUE`, `INK_NAVY`, `INK_RED`, `INK_GREEN`, `INK_BROWN`, `INK_PURPLE`, `INK_GRAY`), `font` (a font family from the catalog, overriding the letter's font) |
+
+1. A letter's `content` holds at most 100,000 characters of text and 20 images. Larger content returns `400 VALIDATION_ERROR`.
+2. Unknown node types, marks or ink keys fail validation; clients never store HTML.
+3. The ink key to color mapping lives in `models/api/inkPalette.ts`, so both clients render the same colors.
+
+### 2.4 Stationery and Fonts
+
+1. The stationery catalog is one JSON file per design in `backend/data/stationery/<id>.json`: `id`, `key` (path under `stationary/`), `name`, `category`, `tier` (`FREE` or `PREMIUM`), `orientation` (`PORTRAIT`, `LANDSCAPE`), `sortOrder`. The first files are exported from the Prod `StationaryTable` (leg `BE-3`), keeping each legacy `id` and `stationaryKey`; categories come from the key's folder.
+2. A custom resource writes the catalog to the stage's stationery table on deploy with a version from the content hash. It upserts and never deletes, and writes `membershipTier` equal to `tier` for legacy readers.
+3. `GET /v1/stationery` (public) returns the catalog grouped by category in `sortOrder`, with image paths `/stationery/<key>`.
+4. The font catalog is one JSON file per family in `backend/data/fonts/<slug>.json`: `family`, `slug`, `category` (`HANDWRITING`, `SCRIPT`, `DISPLAY`, `SERIF`, `SANS`), `file` (`/fonts/<slug>.woff2`). It holds the 218 families of the legacy editor. `GET /v1/fonts` (public) returns it.
+5. A letter's `stationeryKey` resolves from its legacy `stationaryId` URL when absent, by taking the path after `stationary/`.
+
+### 2.5 Sharing
+
+1. `POST /v1/letters/{id}/share` takes `mode` (`LINK`, `SECRET_CODE`, `QR_CODE`), `visibility` (`PUBLIC`, `PRIVATE`), `receiverEmail` (required for `PRIVATE` and `SECRET_CODE`), and `notifyReceiver`.
+2. The share sets `receiverEmail` (lowercase), `authorization`, `shareType` (`URL`, `SECRET_KEY`, `QR_CODE`, the legacy values), `sentTimestamp` and `shareEventId` (a new UUID) in one conditional update, and publishes `LetterShared`.
+3. `SECRET_CODE` generates an 8 character code from the alphabet `ABCDEFGHJKMNPQRSTUVWXYZ23456789` with a cryptographic generator, sets `lockStatus` `LOCKED`, and returns the code to the author. Legacy five character codes keep working.
+4. `QR_CODE` generates a PNG of the letter URL, stores it at `public/qr/<letterId>-<shareEventId>.png` in the attachments bucket, and returns its `/media/qr/` URL.
+5. Letter URLs are `https://<site>/view/<id>` for `PUBLIC` and `https://<site>/letters/<id>` for `PRIVATE`, the legacy paths.
+6. A letter has one recipient. Sharing it again replaces the recipient and share settings and publishes a new `LetterShared`.
+7. A share to a recipient who blocked the author succeeds for the author, and the letter never appears in that recipient's inbox and sends them nothing (section 2.8).
+8. An account shares at most 50 times per day; the 51st returns `429 RATE_LIMITED`.
+
+### 2.6 Notifications
+
+1. Services publish domain events (`LetterShared`, `LetterOpened`, `ReportFiled`, `AccountMigrated`) through the `EventPublisher` capability. In AWS it publishes to SNS topic `WriteNow-Events-<Stage>`, which feeds SQS queue `WriteNow-Notifications-<Stage>`. Nothing reads DynamoDB streams.
+2. The `notifications` controller parses each message with zod and sends, per event:
+
+| Event | Email | Push |
+|---|---|---|
+| `LetterShared` | Share confirmation to the author with the link, code or QR image, when `emailOnShareConfirmation`; letter notification to the recipient when `notifyReceiver` and the recipient has not blocked the author | Recipient's devices, when the recipient has an account with `pushOnReceived` |
+| `LetterOpened` | Author, when `emailOnOpened` | Author's devices, when `pushOnOpened` |
+| `ReportFiled` | `support@writenow.social` | None |
+| `AccountMigrated` | The user, "WriteNow has a new home" | None |
+
+3. Each send first writes `NOTIFY#<eventId>` / `<channel>#<target>` to the Library table with a condition that it does not exist; an existing item skips the send. Retries never send twice (issue #113, defect `L-2`). The items expire after 30 days.
+4. A message fails after 3 receives and moves to the dead-letter queue, which alarms.
+5. Emails render from TypeScript templates in `service/notifications/email/templates/` as HTML and text, with the WriteNow brand, the letter title, the action link and a link to email preferences. They are sent with SES v2 from `noreply@writenow.social`, reply-to `support@writenow.social`.
+6. Push uses APNs HTTP/2 with token authentication from the `WriteNow-Apns-<Stage>` secret. A device token APNs reports as unregistered is deleted.
+
+### 2.7 Read Receipts
+
+1. When a signed-in recipient first loads a letter's body, the service writes `LETTER#<id>` / `READ#<accountId>` with `readAt`, conditional on absence, and publishes `LetterOpened` once.
+2. Anonymous reads of a `PUBLIC` letter increment `openCount` on the letter; they publish no event.
+3. `GET /v1/letters/{id}` returns `readAt` of the recipient and `openCount` to the author.
+
+### 2.8 Safety
+
+1. `POST /v1/blocks` with `accountId` or `letterId` blocks the letter's author for the caller; `GET /v1/blocks` lists blocks with the blocked author's name or email; `DELETE /v1/blocks/{accountId}` removes one.
+2. The inbox and notifications exclude letters from blocked authors. A blocked author sees no difference.
+3. `POST /v1/reports` takes `letterId`, `reason` (`HARASSMENT`, `SPAM`, `SEXUAL_CONTENT`, `HATE`, `SELF_HARM`, `OTHER`) and `details` (0 to 500 characters). The letter is hidden from the reporter's inbox at once, and `ReportFiled` emails support.
+4. Admins list open reports (`GET /v1/admin/reports`) and resolve one (`PATCH /v1/admin/reports/{id}`) as `DISMISSED`, `LETTER_REMOVED` (sets `moderationStatus` `REMOVED` on the letter, which hides it from recipients and the public route) or `ACCOUNT_SUSPENDED` (also disables the author's Cognito user).
+
+### 2.9 Folders
+
+1. `GET`, `POST /v1/folders`, `PATCH`, `DELETE /v1/folders/{id}` manage folders: `name` 1 to 60 characters, at most 100 folders per account, one level deep.
+2. A letter is moved with `PATCH /v1/letters/{id}` `folderId`. Deleting a folder moves its letters to unfiled.
+3. The inbox has no folders.
+
+### 2.10 Scheduled Shares and Statistics
+
+1. `POST /v1/letters/{id}/schedule` takes the share request of section 2.5 plus `sendAt` (ISO 8601 local date and time) and `timeZone` (IANA). `sendAt` is 15 minutes to 1 year ahead. It writes the `ScheduledUpdateTableV2` item keyed by the letter id and creates an EventBridge Scheduler one-time schedule `WriteNow-Share-<letterId>` with that time zone, which deletes itself after running (defect `L-6`).
+2. The `scheduledShare` controller re-reads the item, performs the share of section 2.5 as the author, and deletes the item. A missing item (cancelled) is a no-op. A letter deleted meanwhile deletes the item (defect `L-5`).
+3. `GET /v1/scheduled-shares` lists the caller's pending shares; `DELETE /v1/scheduled-shares/{letterId}` cancels one and deletes its schedule.
+4. Services increment daily counters (`STATS#<yyyy-mm-dd>`: letters created, shared, opened, accounts created) and the running total `STATS#TOTAL` with atomic `ADD`. Cutover seeds the total from the table counts.
+5. `GET /v1/stats` (public) returns `lettersWritten` and `lettersShared` totals, cached 1 hour (issue #95). The `weeklyStats` schedule emails the last 7 days' counters and the Premium count to the alert address every Monday at 13:00 UTC (issue #73).
+
+### 2.11 Uploads and Photo Import
+
+1. `POST /v1/uploads` takes `purpose` (`LETTER_IMAGE`, `IMPORT`, `KNOWLEDGE`), `contentType` and `size`, and returns a presigned S3 `POST` for `uploads/<accountId>/<purpose>/<uploadId>` with content type and length conditions, valid 10 minutes. Images are `image/jpeg` or `image/png` up to 10 MB; clients convert HEIC and downscale to 2,048 pixels on the long edge first. `KNOWLEDGE` limits are in `docs/specs/06-ai-enabled-letter-editing.md`.
+2. An upload record (`ACCOUNT#<id>` / `UPLOAD#<uploadId>`) starts `PENDING` and becomes `READY` when first referenced and found with `HeadObject`. An account creates at most 100 uploads per day.
+3. Images are read through presigned `GET` URLs valid 15 minutes, returned with the letter.
+4. `POST /v1/letters/import` takes `uploadId` and `title`. It requires Premium. Textract `DetectDocumentText` reads the image; lines become paragraphs, split on vertical gaps larger than 1.5 line heights. The new letter keeps the photo as `importUploadId` and returns `confidence` (mean line confidence). Import counts as a new letter.
+5. Legacy `imageUrl` values render through `/legacy-imports/<key>`.
+
+### 2.12 Inbox, Unlock and Public Letters
+
+1. `GET /v1/inbox` queries `ReceiverEmailIndex` with the caller's verified email, newest first, paginated 50 per page, excluding letters from blocked authors, reported by the caller or removed (defect `L-7`). Locked letters appear with author and title, and no body.
+2. `POST /v1/inbox/unlock` takes `letterId` and `code`. A match (case-insensitive) sets `lockStatus` `UNLOCKED` with a conditional update and returns the letter. A caller gets 10 attempts per hour; the 11th returns `429 RATE_LIMITED` (defect `L-11`).
+3. `GET /v1/public/letters/{id}` returns a `PUBLIC`, not removed letter, with stationery, font and image URLs, and increments `openCount`. Every other letter returns `404`.
+4. `POST /v1/contact` (public) takes `name`, `email`, `message` (1 to 2,000 characters) and a honeypot field; it emails `support@writenow.social` and accepts 5 messages per hour per source IP hash.
+
+### 2.13 Errors and Logging
+
+1. Every error response has the shape of `docs/standards/coding-conventions.md` section 3.4 (issue #46). Codes: `VALIDATION_ERROR` 400, `UNAUTHORIZED` 401, `LETTER_LIMIT_REACHED` and `PREMIUM_REQUIRED` 402, `FORBIDDEN` 403, `NOT_FOUND` 404, `REVISION_CONFLICT` 409, `RATE_LIMITED` 429, `INTERNAL` 500.
+2. Logs never contain letter text, codes, tokens or full email addresses; the logger redacts emails to the first character and domain.
+
+## 3. Data Model
+
+### 3.1 Legacy-Shaped Tables
+
+Attributes in bold are new; every other attribute keeps its legacy name and type. New code tolerates every legacy value in `docs/legacy/README.md` section 2.3, including the two `notifyReceiver` items holding function text (read as `false`).
+
+| Entity | Table | Key | Attributes | Indexes | Retention |
+|---|---|---|---|---|---|
+| Account | `AccountTable` / `WriteNow-Account-Test` | `id` | `username`, `email`, `membershipType`, `createdTimestamp`, `authenticationReferenceId`, `emailPreferences`, **`firstName`**, **`lastName`**, **`preferences`** (map of booleans), **`linkedAt`**, **`migratedAt`**, **`termsAcceptedVersion`** | `UsernameIndex`, `EmailIndex`, `AuthReferenceIndex` | Until account deletion |
+| Letter | `DocumentTable` / `WriteNow-Document-Test` | `id` | `accountId`, `authorizationReferenceId`, `title`, `body`, `fontFamily`, `stationaryId`, `type` (`DOCUMENT`), `authorization`, `createdTimestamp`, `lastModifiedTimestamp`, `sentTimestamp`, `receiverEmail`, `shareType`, `letterCode`, `lockStatus`, `imageUrl`, `notifyReceiver`, **`content`** (map), **`contentVersion`**, **`revision`**, **`stationeryKey`**, **`folderId`**, **`shareEventId`**, **`qrPath`**, **`openCount`**, **`moderationStatus`**, **`importUploadId`** | `AccountIdIndex`, `ReceiverEmailIndex` | Until deleted by its author |
+| Stationery | `StationaryTable` / `WriteNow-Stationery-Test` | `id` | `stationaryKey`, `membershipTier`, `createdTimestamp`, **`name`**, **`category`**, **`tier`**, **`orientation`**, **`sortOrder`**, **`catalogVersion`** | None | Kept |
+| Scheduled share | `ScheduledUpdateTableV2` / `WriteNow-ScheduledShare-Test` | `id` (letter id) | `accountId`, `authorization`, `shareType`, `receiver`, `notifyReceiver`, **`sendAt`**, **`timeZone`**, **`scheduleName`**, **`mode`**, **`visibility`** | `ScheduledDateIndex`, `AccountIdIndex` | Deleted when run or cancelled |
+
+### 3.2 Library Table
+
+`WriteNow-Library-<Stage>`, keys `PK` and `SK`, index `GSI1` on `GSI1PK` and `GSI1SK`, TTL attribute `ttl`.
+
+| Entity | `PK` | `SK` | `GSI1PK` / `GSI1SK` | Attributes | Retention |
+|---|---|---|---|---|---|
+| Folder | `ACCOUNT#<accountId>` | `FOLDER#<folderId>` | None | `name`, `createdAt` | Until deleted |
+| Block | `ACCOUNT#<accountId>` | `BLOCK#<blockedAccountId>` | None | `createdAt` | Until removed |
+| Report | `REPORT#<reportId>` | `REPORT` | `REPORTS#<status>` / `<createdAt>` | `letterId`, `reporterAccountId`, `authorAccountId`, `reason`, `details`, `status`, `resolvedBy`, `resolvedAt` | Kept |
+| Read receipt | `LETTER#<letterId>` | `READ#<accountId>` | None | `readAt` | Until the letter is deleted |
+| Upload | `ACCOUNT#<accountId>` | `UPLOAD#<uploadId>` | None | `purpose`, `key`, `contentType`, `size`, `status` | Until its owner is deleted |
+| Device | `ACCOUNT#<accountId>` | `DEVICE#<tokenHash>` | None | `token`, `platform` (`IOS`), `environment` (`SANDBOX`, `PRODUCTION`), `updatedAt` | 180 days after last update |
+| Notification sent | `NOTIFY#<eventId>` | `<channel>#<target>` | None | `sentAt` | 30 days |
+| Rate counter | `RATE#<scope>#<subject>` | `<window>` | None | `count` | End of window |
+| Statistics | `STATS#<yyyy-mm-dd>` or `STATS#TOTAL` | `COUNTERS` | None | Counter attributes | Kept |
+| Entitlement, usage | `docs/specs/05-premium-experience-with-transaction.md` section 3 | | | | |
+| Knowledge, recipients, AI usage | `docs/specs/06-ai-enabled-letter-editing.md` section 3 | | | | |
+
+## 4. API
+
+All models live in `backend/src/models/api/`. Tier `PUBLIC` needs no token; `USER` needs a valid ID token; `ADMIN` needs group `admin`.
+
+| Method and path | Tier | Request | Response | Errors |
+|---|---|---|---|---|
+| `GET /v1/stationery` | `PUBLIC` | None | `stationeryCatalog.ts` | None |
+| `GET /v1/fonts` | `PUBLIC` | None | `fontCatalog.ts` | None |
+| `GET /v1/stats` | `PUBLIC` | None | `publicStats.ts` | None |
+| `GET /v1/public/letters/{id}` | `PUBLIC` | None | `publicLetter.ts` | `NOT_FOUND` |
+| `POST /v1/contact` | `PUBLIC` | `contactRequest.ts` | `204` | `VALIDATION_ERROR`, `RATE_LIMITED` |
+| `GET /v1/me` | `USER` | None | `me.ts` | None |
+| `PATCH /v1/me` | `USER` | `updateMeRequest.ts` | `me.ts` | `VALIDATION_ERROR` |
+| `DELETE /v1/me` | `USER` | `deleteMeRequest.ts` | `204` | `VALIDATION_ERROR` |
+| `PUT /v1/me/devices/{token}` | `USER` | `registerDeviceRequest.ts` | `204` | `VALIDATION_ERROR` |
+| `DELETE /v1/me/devices/{token}` | `USER` | None | `204` | None |
+| `GET /v1/letters` | `USER` | Query `folderId`, `cursor` | `letterList.ts` | `VALIDATION_ERROR` |
+| `POST /v1/letters` | `USER` | `createLetterRequest.ts` | `letter.ts` | `VALIDATION_ERROR`, `LETTER_LIMIT_REACHED`, `PREMIUM_REQUIRED` |
+| `GET /v1/letters/{id}` | `USER` | None | `letter.ts` | `NOT_FOUND` |
+| `PATCH /v1/letters/{id}` | `USER` | `updateLetterRequest.ts` | `letterRevision.ts` | `VALIDATION_ERROR`, `NOT_FOUND`, `REVISION_CONFLICT`, `PREMIUM_REQUIRED` |
+| `DELETE /v1/letters/{id}` | `USER` | None | `204` | `NOT_FOUND` |
+| `POST /v1/letters/{id}/share` | `USER` | `shareLetterRequest.ts` | `shareResult.ts` | `VALIDATION_ERROR`, `NOT_FOUND`, `RATE_LIMITED` |
+| `POST /v1/letters/{id}/schedule` | `USER` | `scheduleShareRequest.ts` | `scheduledShare.ts` | `VALIDATION_ERROR`, `NOT_FOUND` |
+| `POST /v1/letters/import` | `USER` | `importLetterRequest.ts` | `importResult.ts` | `VALIDATION_ERROR`, `PREMIUM_REQUIRED`, `LETTER_LIMIT_REACHED` |
+| `POST /v1/uploads` | `USER` | `createUploadRequest.ts` | `uploadTicket.ts` | `VALIDATION_ERROR`, `RATE_LIMITED`, `PREMIUM_REQUIRED` |
+| `GET /v1/inbox` | `USER` | Query `cursor` | `inbox.ts` | None |
+| `POST /v1/inbox/unlock` | `USER` | `unlockRequest.ts` | `letter.ts` | `NOT_FOUND`, `RATE_LIMITED` |
+| `GET /v1/folders` | `USER` | None | `folderList.ts` | None |
+| `POST /v1/folders` | `USER` | `folderRequest.ts` | `folder.ts` | `VALIDATION_ERROR` |
+| `PATCH /v1/folders/{id}` | `USER` | `folderRequest.ts` | `folder.ts` | `VALIDATION_ERROR`, `NOT_FOUND` |
+| `DELETE /v1/folders/{id}` | `USER` | None | `204` | `NOT_FOUND` |
+| `GET /v1/scheduled-shares` | `USER` | None | `scheduledShareList.ts` | None |
+| `DELETE /v1/scheduled-shares/{letterId}` | `USER` | None | `204` | `NOT_FOUND` |
+| `GET /v1/blocks` | `USER` | None | `blockList.ts` | None |
+| `POST /v1/blocks` | `USER` | `blockRequest.ts` | `204` | `VALIDATION_ERROR`, `NOT_FOUND` |
+| `DELETE /v1/blocks/{accountId}` | `USER` | None | `204` | None |
+| `POST /v1/reports` | `USER` | `reportRequest.ts` | `204` | `VALIDATION_ERROR`, `NOT_FOUND` |
+| `GET /v1/admin/reports` | `ADMIN` | Query `status`, `cursor` | `reportList.ts` | None |
+| `PATCH /v1/admin/reports/{id}` | `ADMIN` | `resolveReportRequest.ts` | `report.ts` | `VALIDATION_ERROR`, `NOT_FOUND` |
+| `GET /v1/admin/stats` | `ADMIN` | Query `days` | `adminStats.ts` | None |
+
+Bundles: `public` (catalogs, stats, public letters, contact), `accounts` (`/v1/me`), `letters` (letters, uploads, import, inbox, folders), `schedules`, `safety` (blocks, reports), `admin`. Each route appends to its bundle's `<bundle>Routes.ts`.
+
+## 5. Infrastructure
+
+| Resource | Construct | Stack | Grants |
+|---|---|---|---|
+| `public` bundle | `ApiBundle` | App | Read stationery, Library (`STATS#`, rate counters write), letters (get, update `openCount`); `ses:SendEmail` on the domain identity |
+| `accounts` bundle | `ApiBundle` | App | Read and write accounts, letters (owner query and delete), Library, scheduled shares; `scheduler:DeleteSchedule` on `WriteNow-Share-*`; `s3:DeleteObject` on `uploads/*`; `cognito-idp:AdminDeleteUser` on the stage pool |
+| `letters` bundle | `ApiBundle` | App | Read and write letters, accounts (read), Library; `s3:PutObject`, `GetObject`, `DeleteObject` on `uploads/*` and `public/qr/*`; `textract:DetectDocumentText`; `sns:Publish` on the events topic |
+| `schedules` bundle | `ApiBundle` | App | Read and write scheduled shares, read letters; `scheduler:CreateSchedule`, `DeleteSchedule` on `WriteNow-Share-*`; `iam:PassRole` on the scheduler role |
+| `safety` bundle | `ApiBundle` | App | Read letters and accounts, write Library; `sns:Publish` |
+| `admin` bundle | `ApiBundle` | App | Read and write Library reports, update letters; `cognito-idp:AdminDisableUser` |
+| Events topic, notifications queue and DLQ | `Topic` (new construct), `Queue` | App | Topic to queue subscription |
+| `notifications` controller | `Function` with SQS source, batch 10, partial batch failures | App | Read accounts, letters, Library; write Library `NOTIFY#`; `ses:SendEmail`; read the APNs secret |
+| `scheduledShare` controller, scheduler role | `Function`, `Role` | App | Same data grants as the `letters` share path; the role may invoke only this function |
+| `weeklyStats` | `ScheduledJob` `cron(0 13 ? * MON *)` | App | Read Library `STATS#`, Library entitlements; `ses:SendEmail` |
+| `migrateUsers` | `Function`, invoked by `npm run cutover -- migrate-users` | App | `cognito-idp:ListUsers` on the legacy pool, `AdminCreateUser`, `AdminSetUserPassword`, `AdminResetUserPassword`, `AdminGetUser` on the stage pool; read and write accounts; `sns:Publish` |
+| Stationery catalog writer | Custom resource | App | Write stationery table |
+
+Bundles that touch a legacy table are created in Prod only when `PROD_CUTOVER_COMPLETE` is true (`docs/specs/02-infrastructure.md` section 7.1).
+
+## 6. Local Development
+
+| Capability | AWS implementation | Local implementation | Fake | Setting |
+|---|---|---|---|---|
+| Storage | DynamoDB DAOs | In-memory DAOs | In-memory DAOs | `APP_STORAGE` |
+| Blobs | S3 presigned posts and gets | `backend/.local/blobs/`, upload and read routes on the local server | In-memory map | `APP_BLOBS` |
+| Email | SES v2 | Recording sink at `GET /local/recorded/email` | Recording sink | `APP_EMAIL` |
+| Events | SNS to SQS | In-process dispatch to the `notifications` controller | Recording publisher | `APP_EVENTS` (`inprocess`, `sns`, `recording`) |
+| Scheduler | EventBridge Scheduler | Recorded schedules; `POST /local/run/scheduled-share/<letterId>` and `POST /local/run/weekly-stats` run them | Recording scheduler | `APP_SCHEDULER` (`local`, `eventbridge`, `recording`) |
+| OCR | Textract | macOS Vision text recognition through a Swift helper built by `npm run setup:ocr` | Fixed text keyed by upload | `APP_OCR` (`vision`, `textract`, `fake`) |
+| Push | APNs | Recording sink at `GET /local/recorded/push` | Recording sink | `APP_PUSH` (`recording`, `apns-sandbox`) |
+| Identity provider | Cognito admin APIs | In-memory user directory | In-memory user directory | `APP_IDP` (`memory`, `cognito-test`) |
+| Auth | Cognito JWT authorizer | `x-dev-caller: <tier>:<id>:<email>` header | Same | `APP_AUTH` |
+
+1. `POST /local/seed` loads fixture sets: `empty`, `demo` (three users, letters in every share state, folders, a block, a report) and `legacy` (items copied from the legacy shapes in `docs/legacy/README.md` section 2.3, including the malformed ones).
+2. The local system account and welcome letter come from the `demo` and `legacy` seeds.
+
+## 7. Testing
+
+| Tier | Tests |
+|---|---|
+| Unit | Every controller, service, DAO and model at 90% or more per file. Contract suites run each DAO against its DynamoDB (with `aws-sdk-client-mock`) and in-memory implementations, and each capability against its implementations. Required cases: ownership returns `404` for other accounts on every letter route (`L-1`); duplicate `LetterShared` delivery sends once (`L-2`); `PATCH` with partial fields leaves others intact (`L-3`, `L-4`); scheduled share runs and deletes its item (`L-5`); every malformed legacy item shape loads |
+| Functional | The HTTP suite in `tests/functional/api/` against the local server with the `ci` preset: sign-in provisioning and email linking, create, edit, share in each mode, inbox, unlock with the attempt limit, read receipt, block, report and admin resolution, folders, scheduled share run through `/local/run`, upload and import with the fake OCR, account deletion, the migration job against the in-memory directory |
+| Integration | The same HTTP suite against Test with users created by the suite in the Test pool (`itest-` prefix, deleted afterwards) and emails to the SES mailbox simulator; Prod runs `GET /v1/health`, `GET /v1/stationery`, `GET /v1/fonts`, `GET /v1/stats` and a known public letter, read-only |
+
+## 8. Cost
+
+| Item | Estimated fixed monthly cost |
+|---|---|
+| Lambda, API Gateway, SQS, SNS, EventBridge Scheduler at current traffic | Under 1 US dollar |
+| SES at under 1,000 emails | 0.10 US dollars |
+| Textract at under 100 imports | 0.15 US dollars (usage) |
+| Total fixed | Under 2 US dollars |
+
+## 9. Legs
+
+| Leg | Scope | Packages | Tests |
+|---|---|---|---|
+| `BE-1` | Shared models: `letterContent.ts`, `inkPalette.ts`, errors, `resolveCaller` with ID token claims and the dev header, logger email redaction; storage capability with Account and Letter DAOs (DynamoDB and memory) tolerating every legacy shape; `POST /local/seed` with `empty`, `demo`, `legacy` | `backend` | Unit and contract suites; functional: seed and status; integration: none (no route yet) |
+| `BE-2` | `accounts` bundle: provisioning and linking, welcome letter, `GET` and `PATCH /v1/me`, devices; identity provider capability | `backend`, `cdk` | Unit; functional: provisioning, linking by email; integration: `/v1/me` with an `itest-` user in Test |
+| `BE-3` | Stationery and font catalogs: data files exported read-only from Prod `StationaryTable`, the 218 font files' records, zod validation tests, the catalog custom resource, `public` bundle with catalogs | `backend`, `cdk` | Unit: every data file parses; functional: catalog routes; integration: catalogs in Test |
+| `BE-4` | `letters` bundle: create, list, get, patch with revisions, delete, content derivation from legacy `body` | `backend`, `cdk` | Unit including `L-1`, `L-3`, `L-4`; functional: letter lifecycle; integration: lifecycle in Test |
+| `BE-5` | Uploads capability and route, blobs local routes, letter images with presigned reads | `backend`, `cdk` | Unit; functional: upload then reference; integration: upload in Test |
+| `BE-6` | Sharing in every mode, QR generation, secret codes, inbox, unlock with rate limit, public letter route, legacy URL contracts | `backend`, `cdk` | Unit; functional: each share mode, inbox, unlock limit, public route; integration: share and read between two `itest-` users |
+| `BE-7` | Events and notifications: event publisher, topic, queue, controller, email templates, idempotency, push capability with APNs and recording | `backend`, `cdk` | Unit including `L-2`; functional: recorded emails and pushes per event; integration: share to the SES simulator and a recorded notification item |
+| `BE-8` | Read receipts and `LetterOpened` | `backend` | Unit; functional: open once publishes once; integration: receipt in Test |
+| `BE-9` | `safety` and `admin` bundles: blocks, reports, resolution, account suspension | `backend`, `cdk` | Unit; functional: block hides inbox and notifications, report flow; integration: block and report in Test |
+| `BE-10` | Folders | `backend` | Unit; functional: folder lifecycle and delete moves letters; integration: folders in Test |
+| `BE-11` | `schedules` bundle, scheduler capability, `scheduledShare` controller | `backend`, `cdk` | Unit including `L-5`, `L-6`; functional: schedule, run through `/local/run`, cancel; integration: schedule exists in Test and is cancelled |
+| `BE-12` | Photo import with the OCR capability (Textract, Vision, fake) | `backend`, `cdk` | Unit; functional: import with fake OCR; integration: import of a fixture image in Test |
+| `BE-13` | Statistics counters, `GET /v1/stats`, `GET /v1/admin/stats`, `weeklyStats` job, contact route | `backend`, `cdk` | Unit; functional: counters after a flow, recorded weekly email; integration: stats in Test |
+| `BE-14` | Account deletion and the `migrateUsers` job | `backend`, `cdk` | Unit; functional: deletion removes every owned item, migration against the in-memory directory is idempotent; integration: delete an `itest-` user in Test |
+| `BE-15` | `npm run export:fixtures` for every response model | `backend` | Unit: every fixture parses with its schema |
+
+## Appendix: Implementation Progress
+
+No legs built yet.

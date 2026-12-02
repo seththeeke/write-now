@@ -1,0 +1,152 @@
+# Web App
+
+Status: Draft, 2026-12-01.
+
+This spec rewrites the WriteNow web client in `web-app/` on React, TypeScript, Vite and Tailwind CSS: a new marketing site, the signed-in library, a rich letter editor on stationery, the share and unlock flows, letter views that keep every legacy URL working, account and safety settings, and admin pages. It addresses the owner's usability feedback in issue #109 and every open web issue in `docs/legacy/README.md` section 5. The app runs in memory mode before the backend exists and against the local server through `npm run dev`.
+
+Related: `docs/brief.md` sections 1 and 3.1, Clarifications "Letters and Sharing" 1 to 6, "Clients" 3 and 4; `docs/specs/03-backend.md`; `docs/specs/05-premium-experience-with-transaction.md` section 2.4; `docs/specs/06-ai-enabled-letter-editing.md` section 2.5.
+
+## 1. Scope
+
+1. Marketing pages, authentication pages, the library, editor, share flow, letter views, stationery gallery, account, admin.
+2. The letter renderer shared by the editor, the views and the marketing examples.
+3. Live and memory services for every backend route in `docs/specs/03-backend.md` section 4.
+4. Not in this spec: the paywall and upgrade screens (`docs/specs/05-premium-experience-with-transaction.md`), the AI panel (`docs/specs/06-ai-enabled-letter-editing.md`).
+
+## 2. Behavior
+
+### 2.1 Marketing Site
+
+1. Routes: `/` (home), `/how-it-works`, `/pricing`, `/stationery` (public gallery), `/faq`, `/contact`, `/privacy`, `/terms`, `/support`. Every page has a title, description and Open Graph image, and is crawlable: the build step `scripts/prerender.ts` renders these routes with React's `prerenderToNodeStream` into `dist/<route>/index.html`, and the CloudFront rewrite function serves those files for their paths.
+2. The home page, top to bottom: a hero with the headline "Write a letter worth keeping", a live letter on stationery that types itself once (static when reduced motion is set), and the primary action "Start writing" (issue #109); three live example letters on different stationery and fonts; how it works in four steps (write, choose stationery and font, share by link, code or QR, they read and keep it); share modes explained, with "Unlock a sealed letter" presented as a reveal moment; "Copy text from a photo of a paper letter" (issue #109 wording); statistics from `GET /v1/stats` (issue #95); pricing summary; FAQ excerpt; footer.
+3. The FAQ answers: what WriteNow costs, what Free includes and what Premium adds, whether personal information is safe in a letter and who can see it, how sealed letters work, how photo import works and which files it takes, how to delete an account.
+4. `/contact` posts to `POST /v1/contact` and shows a confirmation; it does not open an email client (issue #109).
+5. The footer links the pages, the App Store badge once the iOS app is live, and the Etsy shop when `config.json` holds `etsyUrl` (issue #103).
+6. The visual design uses the brand colors `#0E67B4` (primary) and `#F7F3E8` (paper), League Gothic for display headings, a serif body face, and paper textures from `docs/legacy/web-images/` where they fit. Layouts work from 320 pixels wide (issue #109 mobile experience).
+
+### 2.2 Design System
+
+1. Tailwind tokens: `primary` `#0E67B4`, `paper` `#F7F3E8`, `ink` `#1B2430`, `success` `#2E7D5B`, `warning` `#B7791F`, `danger` `#B23A48`, each meeting WCAG 2.2 AA against `paper` and white (issue #96).
+2. Components: button, icon button, text field, select, checkbox, switch, dialog, sheet, toast, tabs, menu, tooltip, skeleton, spinner, empty state, error state. Each is under 200 lines and keyboard operable, with visible focus and 44 pixel targets.
+3. Icons are inline SVG with text alternatives.
+
+### 2.3 Authentication
+
+1. `/signup`, `/signin`, `/forgot-password`, `/reset-password`, `/verify-email` use Amplify JS Auth against the stage pool from `config.json`.
+2. Password fields have a show and hide toggle (issue #62) and state the password rules before submission.
+3. Sign up collects email, password, optional first and last name, and acceptance of the Terms of Use, which state that objectionable content and abusive users are not tolerated. A signed-in user whose `termsAcceptedVersion` is older than `currentTermsVersion` sees the Terms screen before anything else.
+4. A user migrated from the legacy system who signs in gets "We moved WriteNow to a new home. Check your email for a reset code" and the reset form.
+5. After sign-in the app goes to the page the user came from, or `/library`.
+6. The ID token is sent as `Authorization: Bearer <token>` on every API call, refreshed by Amplify.
+
+### 2.4 Navigation
+
+1. Signed in, the header holds: Library, Inbox (with unread count), Stationery, the "Write a letter" button, and the user menu (Account, Blocked senders, Admin for admins, Sign out). Sign out lives only in the user menu (issue #109).
+2. On small screens the header collapses to a bottom tab bar with the same items.
+
+### 2.5 Editor
+
+1. `/write` starts a letter, optionally from `?stationery=<key>`; `/write/<id>` edits one. A Free account at its monthly limit sees the limit notice from `docs/specs/05-premium-experience-with-transaction.md` section 2.4 instead of a new draft.
+2. The editor is TipTap on ProseMirror with a schema of exactly the nodes and marks of `docs/specs/03-backend.md` section 2.3, converting to and from `LetterContent` without loss. Pasted content is reduced to that schema.
+3. The page shows the letter on its stationery at the stationery's aspect ratio, in the letter font. A toolbar holds: bold, italic, underline, strikethrough, text size, alignment, bulleted and numbered lists, closing block, ink color, span font, insert photo, undo, redo. Every action has a keyboard shortcut listed in a help dialog.
+4. A side panel (a sheet on small screens) picks stationery by category with Premium sets marked, and the letter font with a live preview of the letter's first line. Stationery thumbnails show a spinner until loaded (issue #98).
+5. Autosave sends `PATCH` 2 seconds after the last change and on blur, with `expectedRevision`. The status reads "Saving", "Saved at 3:42 PM" from the server's `lastModifiedTimestamp` (issue #105), or "Offline, changes kept on this device" with the draft held in IndexedDB and sent when back online. A `REVISION_CONFLICT` shows both versions and lets the user keep one.
+6. Word and character counts show in the status bar. Distraction-free mode hides every control except the letter and the status, toggled with a button or `Ctrl+Shift+F`.
+7. Inserting a photo uploads through `POST /v1/uploads` after converting HEIC to JPEG and downscaling to 2,048 pixels, shows progress, and inserts the image node with alt text the user can edit.
+8. A secret code letter shows its code and lock state in the editor's share summary (issue #101).
+9. "Share" opens the share flow; "Delete" asks for confirmation and returns to the library.
+
+### 2.6 Stationery
+
+1. `/stationery` lists the catalog by category with search by name; selecting one opens `/write?stationery=<key>` (issue #99).
+2. Stationery renders as a CSS background on a `div`, never an `img`, so the browser's save-image menu is absent (issue #102); images load from `/stationery/` through CloudFront.
+
+### 2.7 Library and Inbox
+
+1. `/library` lists the user's letters as cards on their stationery thumbnails, with title, preview, last edited time and a share badge: Draft, Shared by link, Sealed with code (with the code, issue #101), QR code, Scheduled for a date, Opened. Filters: All, Drafts, Shared; sort by edited or created.
+2. Folders appear in a sidebar (a select on small screens): create, rename, delete, and move letters by drag and drop or a "Move to" menu (issue #18).
+3. `/inbox` lists received letters, newest first, with sealed letters shown as an envelope with the author and "Enter the code to open". Each item has a menu with Block sender and Report.
+4. `/scheduled` lists pending scheduled shares with their send time in the user's time zone and a Cancel action.
+5. Every list has loading skeletons, an empty state with a next action, and an error state with retry.
+
+### 2.8 Share Flow
+
+1. A dialog of four steps with Back, Next and Cancel on every step (issue #109): who (an email, or "anyone with the link"), how (link, secret code, QR code, each explained in one sentence), when (now, or a date and time with the user's time zone), confirm (summary and "Notify them by email" checkbox, issue #56).
+2. The result step shows the link with a copy button, the secret code, or the QR image with download, and a "Done" button back to the library.
+
+### 2.9 Letter Views
+
+1. `/view/<id>` renders a public letter for anyone, with a "Write your own letter" call to action for visitors.
+2. `/letters/<id>` renders a private letter for its author or recipient; a signed-out visitor is sent to sign in and returned. A sealed letter shows the envelope and the code form first, then opens with an animated reveal (static with reduced motion).
+3. The renderer draws `LetterContent` on the stationery with fonts loaded from `/fonts/<slug>.woff2`, preserving the editor's layout at every width by scaling the letter as one surface. Legacy plain-text letters render with their line breaks.
+4. Recipients see Block sender and Report in the letter menu; authors see opened state and Edit.
+5. Legacy paths keep working: `/edit/<id>` redirects to `/write/<id>`, `/share/<id>` to `/write/<id>?share=1`, `/profile` and `/profile/letters` to `/library`, `/profile/inbox` to `/inbox`, `/profile/scheduled-shares` to `/scheduled`, `/profile/stationery` to `/stationery`, `/account` to `/account`.
+
+### 2.10 Account
+
+1. `/account` shows name, email, Premium status (from `docs/specs/05-premium-experience-with-transaction.md`), email and push preferences, blocked senders with Unblock, and Delete account with a typed confirmation.
+2. `/admin` (group `admin` only) shows open reports with the letter, reason and actions, statistics for 7, 30 and 90 days, and Premium management from `docs/specs/05-premium-experience-with-transaction.md` section 2.2.
+
+### 2.11 Fonts
+
+1. The 218 font families are self-hosted as `woff2` files in `web-app/public/fonts/`, with a `ttf` copy of each in `web-app/public/fonts/ttf/` for the iOS app, built by `npm run fonts:sync` from the Google Fonts API into the repository, each under its SIL Open Font License, with the licenses in `web-app/public/fonts/LICENSES/`.
+2. Fonts load on demand with `font-display: swap`; the editor's font picker loads previews lazily as they scroll into view.
+
+## 3. Data Model
+
+None on the server. The browser keeps unsent drafts in IndexedDB database `writenow-drafts`, keyed by letter id, deleted after a successful save.
+
+## 4. API
+
+The web app calls the routes of `docs/specs/03-backend.md` section 4 and adds none. Every response is parsed with the zod models from `@api-models`.
+
+## 5. Infrastructure
+
+| Resource | Construct | Stack | Grants |
+|---|---|---|---|
+| Prerendered marketing pages and the app shell | `WebHosting` (`docs/specs/01-baseline-infra.md`) | App | None |
+| Stage `config.json` fields `etsyUrl`, `appStoreUrl` | `WebHosting` | App | None |
+| Content Security Policy additions: `img-src` for the attachments bucket's presigned host and `/legacy-imports/`, `connect-src` for the stage API and Cognito | `WebHosting` | App | None |
+
+## 6. Local Development
+
+| Capability | AWS implementation | Local implementation | Fake | Setting |
+|---|---|---|---|---|
+| Data services | Live services against the stage API | Live services against `http://localhost:4000` | Memory services with `test-data/` | `VITE_DATA_MODE` |
+| Auth | Amplify against the stage pool | `x-dev-caller` header with a user picker shown only in local and memory builds | Same | `config.json` `auth: "dev"` |
+
+1. `npm run dev:memory` runs every page with `test-data/` and no backend, which is how the marketing site and editor are prototyped first.
+2. The local user picker offers `demo` seed users (author, recipient, Premium, admin) and is excluded from live builds by `liveBundleGuard`.
+
+## 7. Testing
+
+| Tier | Tests |
+|---|---|
+| Unit | Every component, hook, service and page at 90% or more per file; the TipTap schema converts every `LetterContent` node and mark both ways without loss, and pasted HTML reduces to the schema; the renderer for every node; autosave timing, revision conflict and offline queue with fake timers; legacy redirects |
+| Functional | Playwright against the local stack with the `ci` preset and axe on every page: visitor reads the home page and a public letter; sign up and provisioning; write with every toolbar action, autosave, reload shows the saved letter; share in each mode and read as the recipient; unlock a sealed letter; block and report; folders; scheduled share cancelled; account deletion; admin resolves a report; each page at 320 and 1280 pixels wide |
+| Integration | The same core flows against Test with `itest-` users and `SMOKE_WRITES=stage`; Prod runs the visitor flows and a public letter read-only |
+
+## 8. Cost
+
+| Item | Estimated fixed monthly cost |
+|---|---|
+| Fonts and prerendered pages in the web bucket (about 15 MB) | Under 0.01 US dollars |
+| CloudFront transfer at current traffic | Free tier |
+
+## 9. Legs
+
+| Leg | Scope | Packages | Tests |
+|---|---|---|---|
+| `WEB-1` | Design system tokens and components, layout shell, header and bottom tabs, error and empty states | `web-app` | Unit for every component; functional: axe on a component gallery page in memory mode |
+| `WEB-2` | Letter renderer, ink palette, font loading, `fonts:sync` with the 218 families and licenses, stationery backgrounds | `web-app` | Unit for every node and legacy text; functional: rendered example letters with axe |
+| `WEB-3` | Marketing site: every route of section 2.1 with prerendering, stats, stationery gallery, contact form, legal pages | `web-app` | Unit; functional: every marketing page at two widths with axe; integration: Test marketing pages and Prod read-only |
+| `WEB-4` | Authentication pages with Amplify, the dev user picker, migrated-user reset path | `web-app` | Unit with Amplify mocked; functional: sign up and sign in on the local stack; integration: sign in with an `itest-` user in Test |
+| `WEB-5` | Library, folders, inbox, scheduled list | `web-app` | Unit; functional: lists, folder moves, empty and error states; integration: library in Test |
+| `WEB-6` | Editor: TipTap schema and conversion, toolbar, stationery and font panel, autosave with revisions and offline queue, counts, distraction-free mode, photo insert | `web-app` | Unit including lossless conversion; functional: every toolbar action, autosave, reload, conflict; integration: write and reload in Test |
+| `WEB-7` | Share flow, letter views, unlock reveal, legacy redirects, read state | `web-app` | Unit; functional: each share mode end to end, unlock, legacy URLs; integration: share and read between two `itest-` users |
+| `WEB-8` | Account page, preferences, blocked senders, account deletion; admin reports and statistics | `web-app` | Unit; functional: deletion and admin flows; integration: preferences in Test |
+| `WEB-9` | Photo import page with upload, progress and the confidence notice | `web-app` | Unit; functional: import with fake OCR; integration: import a fixture image in Test |
+
+## Appendix: Implementation Progress
+
+No legs built yet.

@@ -1,0 +1,120 @@
+# Baseline Infrastructure and Pipeline
+
+Status: Draft, 2026-12-01.
+
+This spec stands up the walking skeleton of `docs/playbooks/walking-skeleton.md` for WriteNow: the four packages with their build, lint and coverage gates, the local stack behind `npm run dev`, a public health route and page, and a self-mutating CodePipeline that deploys a Test and a Prod stage end to end. Every later spec lands on this delivery path. The skeleton deploys beside the legacy stacks without touching them: Test attaches `test.writenow.social` from its first deploy, and Prod serves from its default CloudFront and API Gateway URLs until the cutover in `docs/specs/02-infrastructure.md` section 7 moves `writenow.social` to it.
+
+Related: `docs/brief.md` Clarifications "Project and Repository" 1 to 7, "Data and Infrastructure" 5; `docs/specs/02-infrastructure.md`; `docs/legacy/README.md` section 2.
+
+## 1. Scope
+
+1. `backend/`, `web-app/`, `cdk/` and `mobile-app/` created per their package READMEs, with every gate green.
+2. The local stack: `npm run dev` starts the local server on port 4000 and the web app on port 5173.
+3. The `health` bundle (`GET /v1/health`, public) and the web `/health` page and iOS health screen.
+4. The `WriteNowPipeline` stack with Test and Prod stages, verification steps, the alert topic, failure notifications and the budget.
+5. The first deploy, recorded in `docs/specs/README.md`.
+6. Not in this spec: tables, buckets and the user pool (`docs/specs/02-infrastructure.md`), feature routes (`docs/specs/03-backend.md`), the marketing site and app pages (`docs/specs/04-web-app.md`).
+
+## 2. Behavior
+
+### 2.1 Stages and URLs
+
+| Stage | Web | API | Domain attached |
+|---|---|---|---|
+| Test | `https://test.writenow.social` | `https://api.test.writenow.social` | From the first deploy |
+| Prod | The distribution's default `*.cloudfront.net` URL, then `https://writenow.social` | The API's default `execute-api` URL, then `https://api.writenow.social` | At cutover (`docs/specs/02-infrastructure.md` section 7) |
+
+1. `cdk/lib/cutover.ts` exports `PROD_CUTOVER_COMPLETE`, a boolean constant set to `false`. `domainNames("Prod")` returns `null` while it is `false`, so no Prod certificate or record competes with the legacy `WriteNowWebInfra` stack for `writenow.social`. The cutover leg sets it to `true`.
+2. `domainNames("Test")` returns `test.writenow.social` and `api.test.writenow.social` from the first deploy; neither name exists in the hosted zone today.
+3. The hosted zone is referenced by `fromHostedZoneAttributes` with id and name from `blueprint.config.json`; no stack creates or modifies the zone itself, and no record outside the stage's own names is touched.
+
+### 2.2 Health
+
+1. `GET /v1/health` returns `200` with `{ "status": "OK", "stage": "<LOCAL|TEST|PROD>" }`.
+2. The web page `/health` shows the status and stage from the API. The iOS health screen shows the same.
+3. The health route, page and screen stay as each stage's health check after the skeleton.
+
+### 2.3 Pipeline
+
+1. `WriteNowPipeline` is a CDK Pipelines V2 pipeline, self-mutating, sourcing `seththeeke/write-now` branch `master` through the CodeConnections connection whose ARN is in SSM at `/write-now/github-connection-arn`.
+2. Synth runs `node scripts/run-packages.mjs ci`, `npm run lint`, `npm test`, `npm run build`, `npm run test:functional`, then `cdk synth` with cdk-nag. The iOS package is skipped in CodeBuild (no macOS); GitHub Actions runs its gates on a macOS runner.
+3. Stages run in order: Deploy Test (stateful, then app), VerifyTest (`test:integration` in `backend/`, `web-app/` and `cdk/` with `INTEGRATION_SCOPE=stage`), Deploy Prod, VerifyProd (`INTEGRATION_SCOPE=readonly`).
+4. A failed execution and every alarm notify the topic `WriteNow-Alerts`, which has an email subscription to `seththeeke@gmail.com`.
+5. The AWS Budgets monthly budget is 25 US dollars, notifying at 80% actual, 100% actual and 100% forecast.
+6. The source branch is `github.branch` from `blueprint.config.json` (`master`), overridden by the CDK context value `sourceBranch` when present. Until the rewrite merges, `master` holds the legacy code, so `BI-5` deploys the pipeline with `sourceBranch=rewrite` and every push to `rewrite` starts it. After the merge, the pipeline is deployed once without the override and builds `master` from then on. Before the cutover, Prod deploys only resources that touch no legacy resource (`docs/specs/02-infrastructure.md` section 7.1).
+7. GitHub Actions runs the synth gates on every pull request and push, with no AWS access, plus a macOS job for `mobile-app/` (`make lint`, `make test`).
+
+### 2.4 Local Stack
+
+1. `npm run dev` starts the backend local server with the `local` preset and Vite; `http://localhost:5173/health` shows `OK` and `LOCAL`.
+2. `npm run dev -- --preset ci` starts the same stack with fakes for every capability, which the functional tests use.
+3. `GET /local/status` lists the preset and each capability; `POST /local/reset` clears in-memory state.
+
+## 3. Data Model
+
+None in this spec. The stateful stacks exist and are empty until `docs/specs/02-infrastructure.md`.
+
+## 4. API
+
+| Method and path | Tier | Request | Response | Errors |
+|---|---|---|---|---|
+| `GET /v1/health` | Public | None | `models/api/health.ts` | None |
+
+Bundle: `health`. Route list `healthRoutes.ts`.
+
+## 5. Infrastructure
+
+| Resource | Construct | Stack | Grants |
+|---|---|---|---|
+| Health Lambda | `ApiBundle` with `Function` | `WriteNowApp-<Stage>` | None beyond logs |
+| HTTP API | `HttpApi` | `WriteNowApp-<Stage>` | None |
+| Web hosting bucket, CloudFront distribution, SPA rewrite function, response headers policy, stage `config.json` | `WebHosting` | `WriteNowApp-<Stage>` | CloudFront origin access control read on the bucket |
+| Test site and API domains | `SiteDomain`, `ApiDomain` | `WriteNowApp-Test` | Certificate DNS validation records in zone `writenow.social` |
+| Pipeline, CodeBuild projects | `PipelineStack` | `WriteNowPipeline` | CDK Pipelines defaults; verification steps hold only `cloudformation:DescribeStacks` on the stage stacks |
+| Alert topic, budget | `PipelineStack` | `WriteNowPipeline` | Budgets and CodeStar notifications publish to the topic |
+| Stateful stacks | `StatefulStack` | `WriteNowStateful-<Stage>` | Empty until `docs/specs/02-infrastructure.md` |
+
+1. `CDKToolkit` from 2022 is updated in place by `npx cdk bootstrap --profile writenow`; the qualifier stays `hnb659fds`.
+2. The web hosting bucket is `write-now-web-<stage>-<account>`. It is new; the legacy `writenow.social` bucket is not used.
+
+## 6. Local Development
+
+| Capability | AWS implementation | Local implementation | Fake | Setting |
+|---|---|---|---|---|
+| None in this spec | | | | |
+
+Local-only routes: `GET /local/status`, `POST /local/reset`.
+
+## 7. Testing
+
+| Tier | Tests |
+|---|---|
+| Unit | `backend/`: every file, the lint-rule tests, `routeCoverage.test.ts`. `web-app/`: config loading, the health service (live and memory), `useHealth`, `HealthPage`, `liveBundleGuard`. `cdk/`: every construct and stack for Test and Prod, `domainNames` with `PROD_CUTOVER_COMPLETE` both ways, pipeline stage order and budget thresholds. `mobile-app/`: Kit models, `APIClient`, health view model at 90% or more |
+| Functional | `backend/`: the health route through the local server with the `ci` preset. `web-app/`: Playwright opens `/health` on the local stack and sees `OK`, with axe. `cdk/`: `synth.test.ts` with zero cdk-nag errors. `mobile-app/`: XCUITest of the health screen against the local server |
+| Integration | `backend/`: `health.integration.test.ts` against `API_URL`. `web-app/`: `/health` against `SMOKE_BASE_URL`. `cdk/`: each stage's outputs answer. Prod runs read-only |
+
+## 8. Cost
+
+| Item | Estimated fixed monthly cost |
+|---|---|
+| CodePipeline V2 and CodeBuild (ARM small, about 30 executions) | 2 US dollars |
+| CloudFront, API Gateway, Lambda, S3 at skeleton traffic | Under 1 US dollar (free tier) |
+| Route 53 hosted zone (existing) | 0.50 US dollars |
+| CloudWatch Logs with 14 day retention | Under 1 US dollar |
+| Total | Under 5 US dollars |
+
+## 9. Legs
+
+| Leg | Scope | Packages | Tests |
+|---|---|---|---|
+| `BI-1` | `SK-1` of `docs/playbooks/walking-skeleton.md`: the `backend/` package, `health` bundle, shared router and responses, local server with `/local/status` and `/local/reset` | `backend` | Unit for every file and lint rules; functional: health through the local server; integration: `health.integration.test.ts` |
+| `BI-2` | `SK-2`: the `web-app/` package with Tailwind, React Router, TanStack Query, `config.ts`, health service, `useHealth`, `HealthPage`, `liveBundleGuard`, `public/config.json` | `web-app` | Unit for every file; functional: Playwright `/health` with axe; integration: `/health` against `SMOKE_BASE_URL` |
+| `BI-3` | `SK-3`: the `cdk/` package with `config.ts`, `cutover.ts`, `paths.ts`, `nag.ts`, the stage, empty `StatefulStack`, `AppStack` with `Function`, `HttpApi`, `ApiBundle`, `WebHosting`, `SiteDomain`, `ApiDomain`, the health routes and stage `config.json` | `cdk` | Unit for every construct and stack in Test and Prod, with and without the cutover flag; functional: `synth.test.ts` |
+| `BI-4` | `SK-4`: `PipelineStack` with the source branch context, synth commands, stages, verification steps, alert topic, notifications and budget; `bin/app.ts`; `.github/workflows/ci.yml` with the macOS job | `cdk` | Unit: stage order, synth commands, budget thresholds, verification scopes, source branch context |
+| `BI-5` | `SK-5`: first deploy with the owner: CDK bootstrap update, GitHub connection, push of branch `rewrite`, web build, `npx cdk deploy WriteNowPipeline --context sourceBranch=rewrite --profile writenow`, green run recorded with both stages' URLs | `cdk` | The pipeline's verification steps |
+| `BI-6` | `SK-6`: `docs/runbooks/` updated from the first deploy, `README.md` quick start rewritten for WriteNow | None | None (documentation) |
+| `BI-7` | `SK-7`: the `mobile-app/` package with XcodeGen project `WriteNow`, `WriteNowKit` (models, `APIClient`, health view model), health screen, `Makefile`, `Config/` with the Test and Prod URLs from `BI-5`, deployment target iOS 26.0, bundle id `social.writenow.app` | `mobile-app` | Kit unit tests at 90% or more; functional: XCUITest health screen against the local server; integration: the same against Test |
+
+## Appendix: Implementation Progress
+
+No legs built yet.

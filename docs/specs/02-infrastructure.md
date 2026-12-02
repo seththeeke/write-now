@@ -1,0 +1,195 @@
+# Stateful Infrastructure and Stack Transition
+
+Status: Draft, 2026-12-01.
+
+This spec defines every stateful resource of WriteNow per stage and moves ownership of the legacy production data from the hand-deployed CDK v1 and SAM stacks into the blueprint's `WriteNowStateful-Prod` stack without deleting, replacing or rewriting any table, bucket or item. It also keeps `writenow.social`, its email records and every URL already sent to users working, and ends with a scripted, reversible cutover that retires `WriteNowInfraStack` and `WriteNowWebInfra`.
+
+Related: `docs/brief.md` Clarifications "Data and Infrastructure" 1 to 5, "Identity" 1 and 2, Constraints 2, 3 and 5; `docs/legacy/README.md` section 2; `docs/specs/01-baseline-infra.md`; `docs/specs/03-backend.md` section 3.
+
+## 1. Scope
+
+1. The stateful stack per stage: DynamoDB tables, S3 buckets, the Cognito User Pool and its clients and groups, the APNs secret.
+2. CloudFormation resource import of the four legacy tables and three legacy buckets into `WriteNowStateful-Prod`.
+3. Additive changes to the legacy tables: new global secondary indexes and deletion protection, applied before the import.
+4. Delivery of stationery, legacy imported photos and new attachments through each stage's CloudFront distribution.
+5. Operational alarms (issue #76).
+6. The scripted Prod cutover, its verification and its rollback.
+7. Not in this spec: the code that reads and writes these resources (`docs/specs/03-backend.md`), the web hosting and API constructs (`docs/specs/01-baseline-infra.md`).
+
+## 2. Behavior
+
+### 2.1 Ownership Rules
+
+1. No leg deletes a DynamoDB table, an S3 bucket or an object or item in them, and no leg changes a property that makes CloudFormation replace a stateful resource. `cdk/tests/unit/stacks/statefulGuard.test.ts` asserts, for Prod, that every table and bucket keeps its physical name, logical id, key schema and `DeletionPolicy: Retain`, and fails on any change to them.
+2. Every stateful resource in both stages has `RemovalPolicy.RETAIN`. `WriteNowStateful-Prod` has termination protection. Prod tables have deletion protection and point-in-time recovery.
+3. Prod keeps the legacy physical names of imported resources (section 3). Every resource created new follows `docs/standards/aws.md` section 7.
+4. Resources created by hand before the rewrite and not listed for import stay outside every stack and untouched: buckets `writenow.social`, `write-now-email-images-bucket`, `write-now-support-email-bucket`; the legacy user pool `WriteNowPrototypeUserPool`; the SES identities, templates and receipt rule set `ForwardEmailWriteNowDomain`; the hosted zone and its `MX`, `TXT`, DKIM and validation records.
+5. The stateful stack never references the app stack. The app stack receives tables, buckets, the user pool and the secret as constructor props.
+
+### 2.2 Tables
+
+1. Each stage has five tables. The four legacy-shaped tables keep the legacy key schema `id` (string) so legacy items need no rewrite; the fifth, Library, is a single-table design for every new entity (`docs/specs/03-backend.md` section 3).
+2. The three new indexes on legacy tables are created on the live Prod tables by the cutover script before the import (section 7.1 step 3), one at a time, because DynamoDB creates one global secondary index per table update and the backend needs them from its first Prod request. The import template already contains them, so the imported stack matches the live tables.
+3. Streams stay enabled on the imported tables with their current view type, so no stream ARN changes; no new code consumes them.
+
+### 2.3 Buckets and Content Delivery
+
+1. Each stage's CloudFront distribution serves, besides the web app:
+
+| Path pattern | Origin | Origin path | Access |
+|---|---|---|---|
+| `/stationery/*` | Stationery bucket | `/stationary` | Origin access control |
+| `/legacy-imports/*` | `write-now-import-letter-bucket` (Prod only) | None | Origin access control |
+| `/media/qr/*` | Attachments bucket | `/public` | Origin access control; QR images only, public by design |
+
+2. Stationery keys keep the legacy layout `stationary/<key>` in both stages, so the legacy `stationaryKey` values resolve unchanged.
+3. The stationery source images move from `docs/legacy/stationery/` into `cdk/assets/stationery/`, arranged by the catalog keys, and a `BucketDeployment` with `prune: false` uploads them to the stage's stationery bucket. It never deletes an object.
+4. `write-now-qr-code-bucket` keeps public read on `s3:GetObject`, because QR images in emails already sent link to it directly. New QR images are stored in the attachments bucket under `public/qr/` and linked through `/media/qr/`, which needs no signature.
+5. `stationary-bucket` and `write-now-import-letter-bucket` keep public read until leg `INF-8`, which replaces their bucket policies with origin access control only, after every client reads them through CloudFront. Object ACLs are left as they are; the bucket policy and a bucket-level public access block decide access.
+6. Private uploads are never served through CloudFront; the API returns presigned S3 `GET` URLs valid for 15 minutes (`docs/specs/03-backend.md` section 2.11).
+7. The attachments bucket is new, private, encrypted with S3 managed keys, enforces SSL, has a lifecycle rule aborting incomplete multipart uploads after 1 day, and holds uploads under `uploads/<accountId>/` (letter images, imports, knowledge base files) and `public/qr/`.
+
+### 2.4 User Pool
+
+1. Each stage has the pool `WriteNow-Users-<Stage>`: email as the sign-in name, self sign-up, email verification by code, account recovery by email, password minimum 8 characters with lowercase, uppercase and digits, Essentials feature plan, deletion protection in Prod.
+2. Email is sent through SES from `noreply@writenow.social` with reply-to `support@writenow.social`, using the existing verified domain identity.
+3. Group: `admin`. Premium is an entitlement record, not a group (`docs/specs/05-premium-experience-with-transaction.md` section 2.1).
+4. App clients: `web` and `ios`, both public (no secret), SRP and refresh token auth, access token validity 1 hour, refresh token validity 30 days, token revocation on.
+5. The pool has no Lambda triggers. Accounts are provisioned on the first authenticated API call (`docs/specs/03-backend.md` section 2.1), so the stateful stack never depends on code in the app stack.
+
+### 2.5 Secrets
+
+1. `WriteNow-Apns-<Stage>` in Secrets Manager holds the APNs token key (`.p8` contents, key id, team id) for push notifications. Its value is written once by the owner with `docs/runbooks/apple-developer.md` and never appears in the repository.
+
+## 3. Data Model
+
+### 3.1 Tables Per Stage
+
+| Entity | Test table | Prod table | Key | Indexes after this spec | Retention |
+|---|---|---|---|---|---|
+| Account | `WriteNow-Account-Test` | `AccountTable` (imported) | `id` | `UsernameIndex` (`username`, legacy, kept), `EmailIndex` (`email`), `AuthReferenceIndex` (`authenticationReferenceId`) | Kept until account deletion |
+| Letter | `WriteNow-Document-Test` | `DocumentTable` (imported) | `id` | `AccountIdIndex` (`accountId`, legacy), `ReceiverEmailIndex` (`receiverEmail`, sort `sentTimestamp` number) | Kept until deleted by its author |
+| Stationery | `WriteNow-Stationery-Test` | `StationaryTable` (imported) | `id` | None | Kept |
+| Scheduled share | `WriteNow-ScheduledShare-Test` | `ScheduledUpdateTableV2` (imported) | `id` | `ScheduledDateIndex` (`dateField`, legacy, kept), `AccountIdIndex` (`accountId`, legacy) | Deleted when the share runs or is cancelled |
+| Library | `WriteNow-Library-Test` | `WriteNow-Library-Prod` (new) | `PK`, `SK` | `GSI1` (`GSI1PK`, `GSI1SK`) | Per entity, `ttl` attribute (`docs/specs/03-backend.md` section 3) |
+
+Test tables are created with the same key schemas, stream settings and indexes as their Prod counterparts after this spec, so code is identical across stages. Item attributes are defined in `docs/specs/03-backend.md` section 3.
+
+### 3.2 Buckets Per Stage
+
+| Bucket | Test | Prod |
+|---|---|---|
+| Stationery | `write-now-stationery-test-<account>` (new) | `stationary-bucket` (imported) |
+| Attachments | `write-now-attachments-test-<account>` (new) | `write-now-attachments-prod-<account>` (new) |
+| Legacy QR codes | None | `write-now-qr-code-bucket` (imported, public read kept) |
+| Legacy imports | None | `write-now-import-letter-bucket` (imported) |
+| Web hosting | `write-now-web-test-<account>` (`docs/specs/01-baseline-infra.md`) | `write-now-web-prod-<account>` |
+
+## 4. API
+
+None in this spec.
+
+## 5. Infrastructure
+
+| Resource | Construct | Stack | Grants |
+|---|---|---|---|
+| Five tables per stage | `Table`, with an `importedName` prop for Prod legacy tables | `WriteNowStateful-<Stage>` | Granted per bundle in `docs/specs/03-backend.md` section 5 |
+| Stationery, attachments buckets | `Bucket` (new project construct: private, SSL enforced, S3 managed encryption, `RETAIN`) | `WriteNowStateful-<Stage>` | CloudFront origin access control read; per bundle writes |
+| Legacy QR and import buckets | `Bucket` with `importedName` and `legacyPublicRead` props | `WriteNowStateful-Prod` | Public `s3:GetObject` on the QR bucket; CloudFront read on the import bucket |
+| Stationery upload | `BucketDeployment` from `cdk/assets/stationery/`, `prune: false` | `WriteNowApp-<Stage>` | Write to the stationery bucket prefix `stationary/` |
+| User pool, clients, groups | `UserPool` | `WriteNowStateful-<Stage>` | `ses:SendEmail` for Cognito on the domain identity |
+| APNs secret | `Secret` (new project construct) | `WriteNowStateful-<Stage>` | Read by the notifications bundle only |
+| CloudFront behaviors | `WebHosting` gains `extraOrigins` | `WriteNowApp-<Stage>` | Origin access control per origin |
+| Alarms | `Alarm` | `WriteNowApp-<Stage>` | Publish to `WriteNow-Alerts` |
+
+## 6. Operations
+
+Each alarm notifies `WriteNow-Alerts` (issue #76).
+
+| Alarm | Condition |
+|---|---|
+| API 5xx | HTTP API 5xx count over 5 in 5 minutes |
+| Lambda errors | Any bundle's error count over 3 in 5 minutes |
+| Lambda duration | Any bundle's p95 duration over 80% of its timeout for 15 minutes |
+| Dead-letter queue | Any dead-letter queue depth above 0 |
+| DynamoDB throttles | Any table's throttled requests above 0 in 5 minutes |
+| SES bounce rate | Bounce rate above 4% |
+| Bedrock throttles | The throttling log metric filter above 0 in 5 minutes (`docs/standards/ai-features.md` section 7) |
+
+## 7. Prod Cutover
+
+### 7.1 Sequence
+
+The cutover runs after the Test stage passes every spec's integration tests and the owner gives the go-ahead. `cdk/cutover/cutover.ts` runs each step by name (`npm run cutover -- <step>` in `cdk/`), prints what it will change, and waits for the owner's typed confirmation before each mutating call. Every step is idempotent and records its result in `cdk/cutover/state.json` (git-ignored). Users see a maintenance page for at most 30 minutes.
+
+| Step | Name | Action |
+|---|---|---|
+| 1 | `preflight` | Read-only: confirms the four tables and three buckets exist, their deletion policies are `Retain` in `WriteNowInfraStack`, item counts, that `WriteNowStateful-Prod` and `WriteNowApp-Prod` are deployed and healthy, and that the import template matches each table's live key schema, billing mode, stream and PITR settings |
+| 2 | `backup` | On-demand DynamoDB backups of the four tables named `cutover-<table>-<date>`, and an object listing of the three buckets written to the attachments bucket under `cutover/` |
+| 3 | `indexes` | Additive `UpdateTable` calls on the live tables: `EmailIndex`, then `AuthReferenceIndex` on `AccountTable`, then `ReceiverEmailIndex` on `DocumentTable`, each waiting for `ACTIVE`; then deletion protection on all four. The legacy application keeps working throughout, because it never reads these indexes |
+| 4 | `maintenance` | Replaces `index.html` in bucket `writenow.social` with the maintenance page and invalidates the distribution of `WriteNowWebInfra`, after copying the current object to `index.legacy.html` |
+| 5 | `export-catalog` | Writes the 105 `StationaryTable` items as `backend/data/stationery/<id>.json` files and diffs them against the repository catalog; the step stops when they differ, and the catalog commit lands before step 9 |
+| 6 | `retain-policies` | Updates `WriteNowInfraStack` with its deployed template plus `DeletionPolicy: Retain` on the three bucket policies; the script refuses the change set unless it modifies exactly those three resources without replacement |
+| 7 | `delete-legacy-api` | Deletes `WriteNowInfraStack`. Tables, buckets and bucket policies are retained; Lambdas, APIs, queues, the topic, the schedule rule and event source mappings are deleted |
+| 8 | `import` | Runs the CDK import of `WriteNowStateful-Prod` with context `importLegacy=true` and a resource mapping file for the four tables and three buckets; with `importLegacy=true` the stateful stack synthesizes only its existing resources plus the seven to import, each matching its live configuration including the step 3 indexes |
+| 9 | `cutover-flag` | Commits `PROD_CUTOVER_COMPLETE = true` and pushes; the pipeline deploys the bucket policies, the Prod data bundles and the domain resources; the script follows the pipeline with `scripts/watch-pipeline.mjs` |
+| 10 | `delete-legacy-web` | Deletes `WriteNowWebInfra` with `--retain-resources S3Bucket` after a first attempt fails on the non-empty bucket, which frees the `writenow.social` alias and record; bucket `writenow.social` is retained untouched |
+| 11 | `domain` | Re-runs the Prod deploy that attaches `writenow.social` and `api.writenow.social`, waits for the certificate and distribution, and checks both names answer |
+| 12 | `migrate-users` | Invokes the user migration job (`docs/specs/03-backend.md` section 2.1) and prints each account it linked, by account id only |
+| 13 | `verify` | Runs `test:integration` with `INTEGRATION_SCOPE=readonly` against Prod, opens five legacy `/view/<id>` and `/letters/<id>` URLs, and loads two legacy QR images |
+
+Steps 9 and 11 combine when the certificate validates within the pipeline run. Before step 9, `WriteNowApp-Prod` deploys only the health bundle, the web hosting with the marketing site, and the bundles that use no legacy table.
+
+### 7.2 Rollback
+
+1. Through step 6, rollback restores `index.html` from `index.legacy.html`; nothing else changed.
+2. After step 7, the legacy API cannot be restored from `master`, because its Node.js 12 functions cannot be created. Rollback instead finishes the cutover forward; the backups from step 2 restore data if an item was damaged, by point-in-time recovery or by restoring a backup to a new table and copying items back.
+3. After step 10, rollback of the domain re-creates the `A` record to the Prod distribution only; the legacy distribution is gone.
+
+## 8. Local Development
+
+| Capability | AWS implementation | Local implementation | Fake | Setting |
+|---|---|---|---|---|
+| Storage | The stage's DynamoDB tables | In-memory DAOs | In-memory DAOs | `APP_STORAGE` (`memory`, `dynamodb-test`) |
+| Blob storage | S3 attachments and stationery buckets | `backend/.local/blobs/` served by the local server at `/media/*` and `/stationery/*` | In-memory map | `APP_BLOBS` (`local-dir`, `s3-test`, `memory`) |
+
+1. Locally, `/stationery/*` serves `cdk/assets/stationery/` directly, so the web app and iOS simulator show real stationery with no AWS access.
+2. `dynamodb-test` points the local server at the Test tables with the project profile, for checking data shapes against real DynamoDB.
+
+## 9. Testing
+
+| Tier | Tests |
+|---|---|
+| Unit | `cdk/`: `statefulGuard.test.ts`; every table, bucket, pool and secret for Test and Prod; Prod legacy names and Test new names; the `importLegacy` synthesis containing only importable resources; the CloudFront behaviors; every alarm; `cutover.ts` steps with the AWS SDK mocked |
+| Functional | `cdk/`: `synth.test.ts` with zero cdk-nag errors, with `PROD_CUTOVER_COMPLETE` both ways and with `importLegacy=true` |
+| Integration | `cdk/`: each stage's tables, buckets and pool exist with the expected names, indexes are `ACTIVE`, `/stationery/alphabet/A.png` returns an image through CloudFront, the QR bucket answers anonymously; Prod runs read-only |
+
+## 10. Cost
+
+| Item | Estimated fixed monthly cost |
+|---|---|
+| DynamoDB on demand, five tables per stage at current volume | Under 1 US dollar |
+| PITR on Prod tables (under 1 MB of data) | Under 0.10 US dollars |
+| S3 storage for stationery, attachments, legacy buckets (under 1 GB) | Under 0.10 US dollars |
+| Cognito Essentials under 10,000 monthly active users | 0 US dollars |
+| Secrets Manager, two secrets | 0.80 US dollars |
+| CloudWatch alarms, about 20 | 2 US dollars |
+| On-demand backups at cutover | Under 0.10 US dollars |
+| Total | Under 5 US dollars |
+
+## 11. Legs
+
+| Leg | Scope | Packages | Tests |
+|---|---|---|---|
+| `INF-1` | `Table` construct `importedName` support, `Bucket` and `Secret` constructs, `statefulGuard.test.ts`; Test and Prod stateful stacks with the Library table, attachments bucket, Test stationery bucket, user pool, clients and groups, APNs secret; Prod legacy tables and buckets not yet present | `cdk` | Unit for constructs and both stacks; functional synth; integration: Test pool and tables exist |
+| `INF-2` | Test-only legacy-shaped tables (`WriteNow-Account-Test`, `WriteNow-Document-Test`, `WriteNow-Stationery-Test`, `WriteNow-ScheduledShare-Test`) with the full index set of section 3.1 | `cdk` | Unit: names, keys, indexes; integration: tables `ACTIVE` in Test |
+| `INF-3` | Stationery assets moved to `cdk/assets/stationery/`, `BucketDeployment` with `prune: false`, CloudFront `/stationery/*` and `/media/qr/*` behaviors, local server `/stationery/*` | `cdk`, `backend` | Unit: behaviors and deployment props; functional: local `/stationery/alphabet/A.png`; integration: Test stationery image through CloudFront |
+| `INF-4` | Alarms of section 6 | `cdk` | Unit: each alarm's metric and threshold; integration: alarms exist in Test |
+| `INF-5` | `importLegacy` synthesis of `WriteNowStateful-Prod` with the four legacy tables (including the three new indexes and deletion protection) and three legacy buckets matching their live configuration, and the import resource mapping file | `cdk` | Unit: imported resources' properties equal the recorded live configuration; functional: synth with `importLegacy=true` |
+| `INF-6` | `cdk/cutover/` script with steps 1 to 13, `npm run cutover`, the maintenance page | `cdk` | Unit: every step with mocked SDK clients, idempotency from `state.json`, confirmation prompts, refusal of a change set that touches other resources; integration: `preflight` read-only against Prod |
+| `INF-7` | The cutover run with the owner, steps 1 to 13, including `PROD_CUTOVER_COMPLETE = true` | `cdk` | The pipeline's VerifyProd and step 13 |
+| `INF-8` | Origin access control only on `stationary-bucket` and `write-now-import-letter-bucket`: bucket policies without public read and a bucket-level public access block (issue #102) | `cdk` | Unit: policies; integration: direct S3 URL returns 403, CloudFront URL returns 200 |
+
+## Appendix: Implementation Progress
+
+No legs built yet.
