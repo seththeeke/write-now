@@ -1,0 +1,8 @@
+---
+description: Blueprint working rules
+alwaysApply: true
+---
+
+Follow `AGENTS.md` at the repository root. It holds the binding rules and maps each kind of request to a playbook in `docs/playbooks/`. When a request matches a playbook, read that playbook and follow it step by step.
+
+`.cursor/hooks.json` runs `scripts/guards/aws-profile-guard.py --cursor` before every shell command, so every `aws`, `cdk` and `sam` command passes `--profile` with the profile in `blueprint.config.json`.

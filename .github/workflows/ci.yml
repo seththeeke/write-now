@@ -1,0 +1,50 @@
+name: CI
+
+# Lint, unit tests with coverage gates, builds and functional tests on every
+# pull request and every push to main, with no AWS access
+# (docs/standards/definition-of-done.md). Integration tests run in the AWS
+# pipeline against the deployed Test stage.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  repo-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm run check
+      - run: npm run test:scripts
+
+  packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: node scripts/run-packages.mjs ci
+      - run: node scripts/run-packages.mjs lint
+      - run: node scripts/run-packages.mjs test:coverage
+      - run: node scripts/run-packages.mjs build
+      - run: node scripts/run-packages.mjs test:functional
+
+  mobile-app:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - if: hashFiles('mobile-app/Makefile') != ''
+        run: brew install xcodegen swiftlint
+      - run: node scripts/run-packages.mjs lint --only mobile-app
+      - run: node scripts/run-packages.mjs test:coverage --only mobile-app

@@ -1,70 +1,112 @@
-# Getting Started with Create React App
+# web-app
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Status: Package standard. Created by leg `SK-2` (`docs/playbooks/walking-skeleton.md`).
 
-## Available Scripts
+The web client: React, TypeScript, Vite, Tailwind CSS, React Router, TanStack Query and zod, with Amplify JS for Cognito sign-in once authentication exists. It works on desktop and mobile browsers from the first leg.
 
-In the project directory, you can run:
+## 1. Layout
 
-### `npm start`
+```
+web-app/
+  package.json  package-lock.json  tsconfig.json  vite.config.ts  vitest.config.ts
+  eslint.config.js  eslint.boundaries.js  playwright.config.ts
+  index.html
+  public/
+    config.json             local stage config: apiUrl http://localhost:4000
+  src/
+    main.tsx  App.tsx
+    config.ts               loads and validates /config.json, merged with an optional /config.local.json
+    routes/                 route table and one guard per access tier
+    pages/                  top-level pages
+    components/             reusable components, each under 200 lines
+    hooks/                  data hooks on TanStack Query; components call hooks, never services
+    services/
+      types.ts              one interface per service
+      live/                 fetch-based implementations; every response parsed with zod
+      memory/               in-memory implementations backed by test-data/
+      createServices.ts     picks live or memory from VITE_DATA_MODE
+    models/                 re-exports of backend/src/models/api through @api-models, plus client-only models
+  test-data/                small, hand-written data for memory mode
+  tests/
+    unit/                   mirrors src/; lint/ for lint-rule tests
+    functional/             Playwright against the local stack with the ci preset
+    integration/            Playwright against a deployed stage
+```
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+## 2. Rules
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+1. Components and pages call hooks; hooks call services; services call the API. Enforced by `no-restricted-imports`.
+2. Every service has a live and a memory implementation behind one interface. `VITE_DATA_MODE` (`live` or `memory`) picks them at build time, so a live build tree-shakes the memory code away. Memory state lives on the implementation instance, never at module scope.
+3. `liveBundleGuard`, a Vite plugin in `vite.config.ts`, fails any live build whose output contains `test-data/` modules or a test credential.
+4. Stage values come from `/config.json` at runtime, never from build-time variables, so one build serves every stage. A missing or malformed config is a hard error on the page. `public/config.local.json` is git-ignored and overrides fields locally.
+5. API contract models come from `@api-models` only; nothing imports `../backend` paths directly.
+6. Accessibility follows `docs/standards/coding-conventions.md` section 7, with `eslint-plugin-jsx-a11y` recommended rules as errors and axe checks in every Playwright test.
+7. Layouts are responsive from 320 pixels wide, with touch targets of at least 44 by 44 pixels.
 
-### `npm test`
+## 3. Commands
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+| Command | Does |
+|---|---|
+| `npm run build` | `tsc -p tsconfig.json && vite build` with `VITE_DATA_MODE=live` |
+| `npm run dev` | Vite on `http://localhost:5173`, live services against the local server |
+| `npm run dev:memory` | Vite with `VITE_DATA_MODE=memory`, no backend needed |
+| `npm run lint` | `eslint . --max-warnings 0 && prettier --check .` |
+| `npm test` / `npm run test:coverage` | Vitest unit tier; coverage fails when any file is under 90% |
+| `npm run test:functional` | Playwright against the local stack (`npm run dev -- --preset ci` at the root), started and stopped by the test config's `webServer` |
+| `npm run test:integration` | Playwright against `SMOKE_BASE_URL`; `SMOKE_WRITES=stage` enables tests that write |
 
-### `npm run build`
+## 4. Setup
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+Dependencies: `react`, `react-dom`, `react-router`, `@tanstack/react-query`, `zod`; dev dependencies `vite`, `@vitejs/plugin-react`, `tailwindcss`, `@tailwindcss/vite`, `typescript`, `vitest`, `@vitest/coverage-v8`, `jsdom`, `@testing-library/react`, `@testing-library/user-event`, `@testing-library/jest-dom`, `@playwright/test`, `@axe-core/playwright`, `eslint`, `@eslint/js`, `typescript-eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-jsx-a11y`, `globals`, `prettier`. All pinned exactly.
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+`vite.config.ts`:
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+```ts
+import path from "node:path";
+import tailwindcss from "@tailwindcss/vite";
+import react from "@vitejs/plugin-react";
+import { defineConfig, type Plugin } from "vite";
 
-### `npm run eject`
+const apiModels = path.resolve(import.meta.dirname, "../backend/src/models/api");
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+/** Fails a live build that still ships memory-mode data (web-app/README.md section 2). */
+export function liveBundleGuard(): Plugin {
+  let live = false;
+  return {
+    name: "live-bundle-guard",
+    apply: "build",
+    configResolved(config) {
+      live = config.env["VITE_DATA_MODE"] === "live";
+    },
+    generateBundle(_options, bundle) {
+      if (!live) return;
+      const leaks = Object.values(bundle).flatMap((chunk) =>
+        chunk.type === "chunk" ? Object.keys(chunk.modules).filter((id) => id.includes("/test-data/")) : [],
+      );
+      if (leaks.length > 0) this.error(`Live bundle includes test data:\n  ${leaks.join("\n  ")}`);
+    },
+  };
+}
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+export default defineConfig({
+  plugins: [react(), tailwindcss(), liveBundleGuard()],
+  resolve: { alias: { "@api-models": apiModels }, dedupe: ["zod"] },
+  server: { port: 5173, strictPort: true, fs: { allow: [import.meta.dirname, apiModels] } },
+  build: { sourcemap: true },
+});
+```
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+`vitest.config.ts` merges the Vite config and sets `environment: "jsdom"`, `include: ["tests/unit/**/*.test.{ts,tsx}"]`, and coverage over `src/**/*.{ts,tsx}` with the thresholds and `perFile: true` from `backend/README.md` section 4.
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+`eslint.boundaries.js` holds, beside the shared `local` plugin and the snapshot ban: `no-restricted-imports` of `**/backend/**` everywhere in `src/`, of `**/services` and `**/services/**` in `src/components/**` and `src/pages/**`, and `max-lines` of 200 on `src/components/**`. A later config object replaces earlier `no-restricted-imports` options, so each block lists every pattern it needs.
 
-## Learn More
+## 5. Stage Config
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+CDK writes each stage's `config.json` (`docs/standards/aws.md` section 11). Its schema in `src/config.ts`:
 
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+| Field | Value |
+|---|---|
+| `stage` | `LOCAL`, `TEST` or `PROD` |
+| `apiUrl` | The stage API, or `http://localhost:4000` locally |
+| `region`, `userPoolId`, `userPoolClientId`, `oauthDomain` | Cognito values, once authentication exists |
+| Feature fields | Added by the spec that needs them |

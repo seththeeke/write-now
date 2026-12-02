@@ -1,0 +1,24 @@
+{
+  "name": "blueprint",
+  "private": true,
+  "description": "Root scripts only. Each package owns its own dependencies and lockfile (docs/standards/repository-layout.md).",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "configure": "node scripts/configure.mjs",
+    "setup": "git config core.hooksPath .githooks && node scripts/run-packages.mjs ci",
+    "check": "node scripts/check-docs.mjs && node scripts/check-layout.mjs && node scripts/check-aws-profile.mjs",
+    "lint": "npm run check && node scripts/run-packages.mjs lint",
+    "build": "node scripts/run-packages.mjs build",
+    "test": "npm run test:scripts && node scripts/run-packages.mjs test:coverage",
+    "test:functional": "node scripts/run-packages.mjs test:functional",
+    "test:scripts": "node --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=90 --test-coverage-functions=90 --test-coverage-exclude='scripts/tests/**' 'scripts/tests/*.test.mjs'",
+    "verify": "npm run lint && npm test && npm run build && npm run test:functional",
+    "dev": "node scripts/dev.mjs",
+    "dev:aws": "node scripts/dev.mjs --preset local-aws",
+    "dev:aws-auth": "node scripts/dev.mjs --preset local-aws-auth",
+    "coverage:rollup": "node scripts/rollup-coverage.mjs"
+  }
+}

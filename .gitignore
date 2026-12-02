@@ -1,0 +1,33 @@
+node_modules/
+dist/
+build/
+coverage/
+cdk.out/
+*.tsbuildinfo
+*.log
+.DS_Store
+__pycache__/
+
+# Secrets and per-developer settings
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+*.local.json
+
+# Local provider binaries and models (docs/runbooks/local-providers.md)
+.local/
+
+# Web test output
+playwright-report/
+test-results/
+
+# Mobile build output and generated project
+mobile-app/*.xcodeproj
+mobile-app/Config/Local.xcconfig
+.build/
+DerivedData/
+*.xcresult
+
+# Deploy outputs
+cdk-outputs.json

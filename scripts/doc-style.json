@@ -1,0 +1,34 @@
+{
+  "description": "Phrases and characters that mark a document as deliberating instead of stating, or as machine written. Checked in every Markdown file outside code spans and fenced blocks (docs/standards/writing.md).",
+  "phrases": [
+    "considered and rejected",
+    "we considered",
+    "was considered",
+    "alternatives considered",
+    "pros and cons",
+    "trade-off",
+    "tradeoff",
+    "option a",
+    "option b",
+    "best guess",
+    "it's worth noting",
+    "it is worth noting",
+    "worth mentioning",
+    "needless to say",
+    "in conclusion",
+    "delve",
+    "seamless",
+    "game-changer",
+    "cutting-edge",
+    "as an ai",
+    "great question",
+    "i hope this helps",
+    "happy to help",
+    "feel free to",
+    "let's"
+  ],
+  "characters": {
+    "—": "em dash; use a comma, colon, parentheses or a new sentence",
+    "–": "en dash; use 'to' for ranges or a hyphen"
+  }
+}

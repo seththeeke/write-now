@@ -1,0 +1,7 @@
+#!/bin/sh
+# Repo checks, then lint for each package with staged changes (docs/standards/enforcement.md).
+set -e
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -z "$staged" ] && exit 0
+npm run --silent check
+node scripts/run-packages.mjs lint --staged

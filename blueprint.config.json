@@ -1,0 +1,29 @@
+{
+  "projectName": "WriteNow",
+  "projectSlug": "write-now",
+  "aws": {
+    "profile": "writenow",
+    "region": "us-east-1"
+  },
+  "domain": {
+    "name": "writenow.social",
+    "hostedZoneId": "Z04105073OCGYXR1QZ3PF"
+  },
+  "alertEmail": "seththeeke@gmail.com",
+  "github": {
+    "repository": "seththeeke/write-now",
+    "branch": "master"
+  },
+  "pipeline": {
+    "triggerOnPush": true
+  },
+  "budget": {
+    "monthlyUsd": 25
+  },
+  "packages": [
+    "backend",
+    "web-app",
+    "mobile-app",
+    "cdk"
+  ]
+}
