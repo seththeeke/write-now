@@ -11,7 +11,7 @@ Related: `docs/brief.md` Clarifications "Project and Repository" 1 to 7, "Data a
 1. `backend/`, `web-app/`, `cdk/` and `mobile-app/` created per their package READMEs, with every gate green.
 2. The local stack: `npm run dev` starts the local server on port 4000 and the web app on port 5173.
 3. The `health` bundle (`GET /v1/health`, public) and the web `/health` page and iOS health screen.
-4. The `WriteNowPipeline` stack with Test and Prod stages, verification steps, the alert topic, failure notifications and the budget.
+4. The `WriteNowPipeline` stack with Test and Prod stages, verification steps, a daily schedule in place of push triggers, the alert topic, failure notifications and the budget.
 5. The first deploy, recorded in `docs/specs/README.md`.
 6. Not in this spec: tables, buckets and the user pool (`docs/specs/02-infrastructure.md`), feature routes (`docs/specs/03-backend.md`), the marketing site and app pages (`docs/specs/04-web-app.md`).
 
@@ -41,8 +41,9 @@ Related: `docs/brief.md` Clarifications "Project and Repository" 1 to 7, "Data a
 3. Stages run in order: Deploy Test (stateful, then app), VerifyTest (`test:integration` in `backend/`, `web-app/` and `cdk/` with `INTEGRATION_SCOPE=stage`), Deploy Prod, VerifyProd (`INTEGRATION_SCOPE=readonly`).
 4. A failed execution and every alarm notify the topic `WriteNow-Alerts`, which has an email subscription to `seththeeke@gmail.com`.
 5. The AWS Budgets monthly budget is 25 US dollars, notifying at 80% actual, 100% actual and 100% forecast.
-6. The source branch is `github.branch` from `blueprint.config.json` (`master`), overridden by the CDK context value `sourceBranch` when present. Until the rewrite merges, `master` holds the legacy code, so `BI-5` deploys the pipeline with `sourceBranch=rewrite` and every push to `rewrite` starts it. After the merge, the pipeline is deployed once without the override and builds `master` from then on. Before the cutover, Prod deploys only resources that touch no legacy resource (`docs/specs/02-infrastructure.md` section 7.1).
-7. GitHub Actions runs the synth gates on every pull request and push, with no AWS access, plus a macOS job for `mobile-app/` (`make lint`, `make test`).
+6. A push never starts the pipeline (`pipeline.triggerOnPush` is `false`). The EventBridge Scheduler schedule `WriteNow-DailyPipelineRun` starts it every day at 10:00 UTC, and it runs on demand from the admin console (`docs/specs/09-admin-features.md` section 2.3) or with `aws codepipeline start-pipeline-execution --name WriteNowPipeline --profile writenow`. A daily run with no new commit redeploys the same version, so its verification steps also serve as a daily check of both stages.
+7. The source branch is `github.branch` from `blueprint.config.json` (`master`), overridden by the CDK context value `sourceBranch` when present. Until the rewrite merges, `master` holds the legacy code, so `BI-5` deploys the pipeline with `sourceBranch=rewrite`. After the merge, the pipeline is deployed once without the override and builds `master` from then on. Before the cutover, Prod deploys only resources that touch no legacy resource (`docs/specs/02-infrastructure.md` section 7.1).
+8. GitHub Actions runs the synth gates on every pull request and on pushes to `master` and `rewrite`, with no AWS access, plus a macOS job for `mobile-app/` (`make lint`, `make test`).
 
 ### 2.4 Local Stack
 
@@ -72,6 +73,7 @@ Bundle: `health`. Route list `healthRoutes.ts`.
 | Test site and API domains | `SiteDomain`, `ApiDomain` | `WriteNowApp-Test` | Certificate DNS validation records in zone `writenow.social` |
 | Pipeline, CodeBuild projects | `PipelineStack` | `WriteNowPipeline` | CDK Pipelines defaults; verification steps hold only `cloudformation:DescribeStacks` on the stage stacks |
 | Alert topic, budget | `PipelineStack` | `WriteNowPipeline` | Budgets and CodeStar notifications publish to the topic |
+| Daily run schedule `WriteNow-DailyPipelineRun`, `cron(0 10 * * ? *)` | `PipelineStack` | `WriteNowPipeline` | `codepipeline:StartPipelineExecution` on the pipeline for the schedule's role |
 | Stateful stacks | `StatefulStack` | `WriteNowStateful-<Stage>` | Empty until `docs/specs/02-infrastructure.md` |
 
 1. `CDKToolkit` from 2022 is updated in place by `npx cdk bootstrap --profile writenow`; the qualifier stays `hnb659fds`.
@@ -97,7 +99,7 @@ Local-only routes: `GET /local/status`, `POST /local/reset`.
 
 | Item | Estimated fixed monthly cost |
 |---|---|
-| CodePipeline V2 and CodeBuild (ARM small, about 30 executions) | 2 US dollars |
+| CodePipeline V2 and CodeBuild (ARM small, about 30 scheduled runs plus on-demand runs) | 2 US dollars |
 | CloudFront, API Gateway, Lambda, S3 at skeleton traffic | Under 1 US dollar (free tier) |
 | Route 53 hosted zone (existing) | 0.50 US dollars |
 | CloudWatch Logs with 14 day retention | Under 1 US dollar |
@@ -110,8 +112,8 @@ Local-only routes: `GET /local/status`, `POST /local/reset`.
 | `BI-1` | `SK-1` of `docs/playbooks/walking-skeleton.md`: the `backend/` package, `health` bundle, shared router and responses, local server with `/local/status` and `/local/reset` | `backend` | Unit for every file and lint rules; functional: health through the local server; integration: `health.integration.test.ts` |
 | `BI-2` | `SK-2`: the `web-app/` package with Tailwind, React Router, TanStack Query, `config.ts`, health service, `useHealth`, `HealthPage`, `liveBundleGuard`, `public/config.json` | `web-app` | Unit for every file; functional: Playwright `/health` with axe; integration: `/health` against `SMOKE_BASE_URL` |
 | `BI-3` | `SK-3`: the `cdk/` package with `config.ts`, `cutover.ts`, `paths.ts`, `nag.ts`, the stage, empty `StatefulStack`, `AppStack` with `Function`, `HttpApi`, `ApiBundle`, `WebHosting`, `SiteDomain`, `ApiDomain`, the health routes and stage `config.json` | `cdk` | Unit for every construct and stack in Test and Prod, with and without the cutover flag; functional: `synth.test.ts` |
-| `BI-4` | `SK-4`: `PipelineStack` with the source branch context, synth commands, stages, verification steps, alert topic, notifications and budget; `bin/app.ts`; `.github/workflows/ci.yml` with the macOS job | `cdk` | Unit: stage order, synth commands, budget thresholds, verification scopes, source branch context |
-| `BI-5` | `SK-5`: first deploy with the owner: CDK bootstrap update, GitHub connection, push of branch `rewrite`, web build, `npx cdk deploy WriteNowPipeline --context sourceBranch=rewrite --profile writenow`, green run recorded with both stages' URLs | `cdk` | The pipeline's verification steps |
+| `BI-4` | `SK-4`: `PipelineStack` with the source branch context, no push trigger, the daily schedule, synth commands, stages, verification steps, alert topic, notifications and budget; `bin/app.ts`; `.github/workflows/ci.yml` on `master` and `rewrite` with the macOS job | `cdk` | Unit: stage order, synth commands, schedule expression and target, no push trigger, budget thresholds, verification scopes, source branch context |
+| `BI-5` | `SK-5`: first deploy with the owner: CDK bootstrap update, GitHub connection, push of branch `rewrite`, web build, `npx cdk deploy WriteNowPipeline --context sourceBranch=rewrite --profile writenow`, an on-demand start, green run recorded with both stages' URLs | `cdk` | The pipeline's verification steps |
 | `BI-6` | `SK-6`: `docs/runbooks/` updated from the first deploy, `README.md` quick start rewritten for WriteNow | None | None (documentation) |
 | `BI-7` | `SK-7`: the `mobile-app/` package with XcodeGen project `WriteNow`, `WriteNowKit` (models, `APIClient`, health view model), health screen, `Makefile`, `Config/` with the Test and Prod URLs from `BI-5`, deployment target iOS 26.0, bundle id `social.writenow.app` | `mobile-app` | Kit unit tests at 90% or more; functional: XCUITest health screen against the local server; integration: the same against Test |
 

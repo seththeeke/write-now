@@ -15,7 +15,7 @@
     "branch": "master"
   },
   "pipeline": {
-    "triggerOnPush": true
+    "triggerOnPush": false
   },
   "budget": {
     "monthlyUsd": 25

@@ -8,11 +8,12 @@ Related: `docs/brief.md` Clarifications "Identity" 1 to 3, "Letters and Sharing"
 
 ## 1. Scope
 
-1. Bundles `public`, `accounts`, `letters`, `schedules`, `safety` and `admin`, and the asynchronous controllers `notifications` (queue), `scheduledShare` (schedule), `weeklyStats` (schedule) and `migrateUsers` (direct invocation).
+1. Bundles `public`, `accounts`, `letters`, `schedules` and `safety`, and the asynchronous controllers `notifications` (queue), `scheduledShare` (schedule), `weeklyStats` (schedule) and `migrateUsers` (direct invocation).
 2. The letter content model shared with `web-app/` and `mobile-app/`.
-3. Capabilities: storage, blobs, email, events, scheduler, OCR, push, identity provider.
+3. Capabilities: storage, blobs, email, events, scheduler, OCR, identity provider.
 4. Unit, functional and integration tests for every route and controller.
-5. Not in this spec: entitlement rules and the monthly cap (`docs/specs/05-premium-experience-with-transaction.md`, which these services call through `EntitlementService`), AI routes (`docs/specs/06-ai-enabled-letter-editing.md`).
+5. Not in this spec: entitlement rules and the monthly cap (`docs/specs/05-premium-experience-with-transaction.md`, which these services call through `EntitlementService`), AI routes (`docs/specs/06-ai-enabled-letter-editing.md`), push notifications and devices (`docs/specs/08-push-notifications.md`), the `admin` bundle, runtime configuration and the admin console (`docs/specs/09-admin-features.md`).
+6. Every limit in this spec (shares, uploads) is the default of a runtime setting read through `ConfigService` (`docs/specs/09-admin-features.md` section 2.4), and every gated feature checks its feature switch there.
 
 ## 2. Behavior
 
@@ -22,8 +23,8 @@ Related: `docs/brief.md` Clarifications "Identity" 1 to 3, "Letters and Sharing"
 2. Account provisioning runs on every authenticated request through `AccountService.resolve(caller)`, cached per Lambda instance for 5 minutes:
    1. Find the account by `authenticationReferenceId = sub` (`AuthReferenceIndex`). Found: done.
    2. Otherwise, with `email_verified` true, find the account by lowercase `email` (`EmailIndex`). Found: set `authenticationReferenceId` to `sub` and `linkedAt` to now, conditional on `authenticationReferenceId` still holding its old value. Done.
-   3. Otherwise create the account (`id` a new UUID, `username` and `email` the lowercase email, `membershipType` `FREE`, `emailPreferences` `"true"`, `createdTimestamp` now) and write the welcome letter from the system account (`WRITENOW_SYSTEM_ACCOUNT_ID`) to the new user.
-3. `GET /v1/me` returns the account, its entitlement summary and preferences. `PATCH /v1/me` updates `firstName`, `lastName` (each 1 to 50 characters, optional), preferences `emailOnShareConfirmation`, `emailOnReceived`, `emailOnOpened`, `pushOnReceived`, `pushOnOpened` (booleans, default true), and `termsAcceptedVersion` (the version of the Terms of Use the user accepted, a date string such as `2026-12-01`). `GET /v1/me` returns `currentTermsVersion`; a client whose account holds an older version shows the Terms screen before anything else. The legacy `emailPreferences` string maps to all email preferences at read and is written alongside them.
+   3. Otherwise create the account (`id` a new UUID, `username` and `email` the lowercase email, `membershipType` `FREE`, `emailPreferences` `"true"`, `createdTimestamp` now) in one DynamoDB transaction with the email claim item `EMAIL#<email>` / `CLAIM` in the Library table, conditional on the claim not existing, so two concurrent first requests cannot create two accounts for one email; the losing request re-reads and links. Then write the welcome letter from the system account (`WRITENOW_SYSTEM_ACCOUNT_ID`) to the new user. The migration job and the cutover write claim items for every existing account.
+3. `GET /v1/me` returns the account, its entitlement summary and preferences. `PATCH /v1/me` updates `firstName`, `lastName` (each 1 to 50 characters, optional), email preferences `emailOnShareConfirmation`, `emailOnReceived`, `emailOnOpened` (booleans, default true), push preferences (`docs/specs/08-push-notifications.md` section 2.4), and `termsAcceptedVersion` (the version of the Terms of Use the user accepted, a date string such as `2026-12-01`). `GET /v1/me` returns `currentTermsVersion`; a client whose account holds an older version shows the Terms screen before anything else. The legacy `emailPreferences` string maps to all email preferences at read and is written alongside them.
 4. The migration job `migrateUsers` lists the legacy pool's users, and for each user with a verified email that has no user in the stage pool: creates the user with `email_verified` true and no invitation, sets a random permanent password, calls `AdminResetUserPassword` so the next sign-in requires a reset code, links the account as in rule 2.2, and sends the email "WriteNow has a new home" explaining the reset. It is idempotent and logs account ids only.
 5. `DELETE /v1/me` deletes the account: its authored letters, their scheduled shares and schedules, its Library items, its uploads, its devices, the Cognito user, and finally the account record. Letters other people sent to the user stay with their authors. The deletion is confirmed in the request body with `{ "confirm": "DELETE" }`.
 
@@ -33,8 +34,8 @@ Related: `docs/brief.md` Clarifications "Identity" 1 to 3, "Letters and Sharing"
 2. `POST /v1/letters` creates a draft from `title`, `content`, `fontFamily`, `stationeryKey` and optional `folderId`. Creation calls `EntitlementService.consumeLetterCredit(account)`, which rejects with `402 LETTER_LIMIT_REACHED` when a Free account has used its monthly letters.
 3. `PATCH /v1/letters/{id}` updates only the fields present (`title`, `content`, `fontFamily`, `stationeryKey`, `folderId`) with a DynamoDB update expression, never a whole-item put (defects `L-3`, `L-4`). The request carries `expectedRevision`; a mismatch returns `409 REVISION_CONFLICT` with the current revision. Every successful update increments `revision` and sets `lastModifiedTimestamp` from the server clock, and the response returns both, which the editor displays as the saved time (issue #105).
 4. Legacy items without `revision` are revision 0. Legacy items without `content` are served with `content` derived from `body`: one paragraph per blank-line-separated block, line breaks kept. The first update stores `content` and `contentVersion`.
-5. Every update also writes `body`, the plain text projection of `content`, so previews, emails and legacy readers stay correct.
-6. `GET /v1/letters` returns the caller's letters, newest first by `lastModifiedTimestamp`, optionally filtered by `folderId` (`none` for unfiled), with title, preview (first 160 characters of `body`), stationery, font, share state and folder. `GET /v1/letters/{id}` returns the full letter with presigned URLs for its images.
+5. Every update writes `preview`, the first 200 characters of the plain text of `content`. New code never writes `body`; legacy items keep theirs until their first edit removes it, so a letter's text is stored once and autosave writes stay small.
+6. `GET /v1/letters` queries `AccountLettersIndex` (partition `accountId`, sort `lastModifiedTimestamp`, projecting only list fields) newest first, 50 per page, optionally filtered by `folderId` (`none` for unfiled), and returns title, preview (from `preview`, or the first 200 characters of a legacy `body`), stationery, font, share state and folder, without reading any letter's content. `GET /v1/letters/{id}` returns the full letter with presigned URLs for its images.
 7. `DELETE /v1/letters/{id}` deletes the letter, its scheduled share and schedule, its read receipts, and its uploads not referenced by another letter.
 
 ### 2.3 Letter Content
@@ -59,7 +60,7 @@ Related: `docs/brief.md` Clarifications "Identity" 1 to 3, "Letters and Sharing"
 
 1. The stationery catalog is one JSON file per design in `backend/data/stationery/<id>.json`: `id`, `key` (path under `stationary/`), `name`, `category`, `tier` (`FREE` or `PREMIUM`), `orientation` (`PORTRAIT`, `LANDSCAPE`), `sortOrder`. The first files are exported from the Prod `StationaryTable` (leg `BE-3`), keeping each legacy `id` and `stationaryKey`; categories come from the key's folder.
 2. A custom resource writes the catalog to the stage's stationery table on deploy with a version from the content hash. It upserts and never deletes, and writes `membershipTier` equal to `tier` for legacy readers.
-3. `GET /v1/stationery` (public) returns the catalog grouped by category in `sortOrder`, with image paths `/stationery/<key>`.
+3. `GET /v1/stationery` (public) returns the catalog bundled into the Lambda from the data files, grouped by category in `sortOrder`, with image paths `/stationery/<key>`. No request scans the stationery table; the table is written for legacy compatibility only.
 4. The font catalog is one JSON file per family in `backend/data/fonts/<slug>.json`: `family`, `slug`, `category` (`HANDWRITING`, `SCRIPT`, `DISPLAY`, `SERIF`, `SANS`), `file` (`/fonts/<slug>.woff2`). It holds the 218 families of the legacy editor. `GET /v1/fonts` (public) returns it.
 5. A letter's `stationeryKey` resolves from its legacy `stationaryId` URL when absent, by taking the path after `stationary/`.
 
@@ -73,23 +74,25 @@ Related: `docs/brief.md` Clarifications "Identity" 1 to 3, "Letters and Sharing"
 6. A letter has one recipient. Sharing it again replaces the recipient and share settings and publishes a new `LetterShared`.
 7. A share to a recipient who blocked the author succeeds for the author, and the letter never appears in that recipient's inbox and sends them nothing (section 2.8).
 8. An account shares at most 50 times per day; the 51st returns `429 RATE_LIMITED`.
+9. Sharing a letter that already has a recipient returns the current recipient in the share preview, and the clients warn that the earlier recipient loses access before the author confirms.
 
 ### 2.6 Notifications
 
 1. Services publish domain events (`LetterShared`, `LetterOpened`, `ReportFiled`, `AccountMigrated`) through the `EventPublisher` capability. In AWS it publishes to SNS topic `WriteNow-Events-<Stage>`, which feeds SQS queue `WriteNow-Notifications-<Stage>`. Nothing reads DynamoDB streams.
 2. The `notifications` controller parses each message with zod and sends, per event:
 
-| Event | Email | Push |
-|---|---|---|
-| `LetterShared` | Share confirmation to the author with the link, code or QR image, when `emailOnShareConfirmation`; letter notification to the recipient when `notifyReceiver` and the recipient has not blocked the author | Recipient's devices, when the recipient has an account with `pushOnReceived` |
-| `LetterOpened` | Author, when `emailOnOpened` | Author's devices, when `pushOnOpened` |
-| `ReportFiled` | `support@writenow.social` | None |
-| `AccountMigrated` | The user, "WriteNow has a new home" | None |
+| Event | Email |
+|---|---|
+| `LetterShared` | Share confirmation to the author with the link, code or QR image, when `emailOnShareConfirmation`; letter notification to the recipient when `notifyReceiver` and the recipient has not blocked the author |
+| `LetterOpened` | Author, when `emailOnOpened` |
+| `ReportFiled` | `support@writenow.social` |
+| `AccountMigrated` | The user, "WriteNow has a new home" |
+
+The same events drive push notifications (`docs/specs/08-push-notifications.md`), from the same queue and with the same idempotency.
 
 3. Each send first writes `NOTIFY#<eventId>` / `<channel>#<target>` to the Library table with a condition that it does not exist; an existing item skips the send. Retries never send twice (issue #113, defect `L-2`). The items expire after 30 days.
 4. A message fails after 3 receives and moves to the dead-letter queue, which alarms.
 5. Emails render from TypeScript templates in `service/notifications/email/templates/` as HTML and text, with the WriteNow brand, the letter title, the action link and a link to email preferences. They are sent with SES v2 from `noreply@writenow.social`, reply-to `support@writenow.social`.
-6. Push uses APNs HTTP/2 with token authentication from the `WriteNow-Apns-<Stage>` secret. A device token APNs reports as unregistered is deleted.
 
 ### 2.7 Read Receipts
 
@@ -102,7 +105,7 @@ Related: `docs/brief.md` Clarifications "Identity" 1 to 3, "Letters and Sharing"
 1. `POST /v1/blocks` with `accountId` or `letterId` blocks the letter's author for the caller; `GET /v1/blocks` lists blocks with the blocked author's name or email; `DELETE /v1/blocks/{accountId}` removes one.
 2. The inbox and notifications exclude letters from blocked authors. A blocked author sees no difference.
 3. `POST /v1/reports` takes `letterId`, `reason` (`HARASSMENT`, `SPAM`, `SEXUAL_CONTENT`, `HATE`, `SELF_HARM`, `OTHER`) and `details` (0 to 500 characters). The letter is hidden from the reporter's inbox at once, and `ReportFiled` emails support.
-4. Admins list open reports (`GET /v1/admin/reports`) and resolve one (`PATCH /v1/admin/reports/{id}`) as `DISMISSED`, `LETTER_REMOVED` (sets `moderationStatus` `REMOVED` on the letter, which hides it from recipients and the public route) or `ACCOUNT_SUSPENDED` (also disables the author's Cognito user).
+4. `ReportService` lists open reports and resolves one, through the admin console (`docs/specs/09-admin-features.md` section 2.6), as `DISMISSED`, `LETTER_REMOVED` (sets `moderationStatus` `REMOVED` on the letter, which hides it from recipients and the public route) or `ACCOUNT_SUSPENDED` (also disables the author's Cognito user).
 
 ### 2.9 Folders
 
@@ -147,7 +150,7 @@ Attributes in bold are new; every other attribute keeps its legacy name and type
 | Entity | Table | Key | Attributes | Indexes | Retention |
 |---|---|---|---|---|---|
 | Account | `AccountTable` / `WriteNow-Account-Test` | `id` | `username`, `email`, `membershipType`, `createdTimestamp`, `authenticationReferenceId`, `emailPreferences`, **`firstName`**, **`lastName`**, **`preferences`** (map of booleans), **`linkedAt`**, **`migratedAt`**, **`termsAcceptedVersion`** | `UsernameIndex`, `EmailIndex`, `AuthReferenceIndex` | Until account deletion |
-| Letter | `DocumentTable` / `WriteNow-Document-Test` | `id` | `accountId`, `authorizationReferenceId`, `title`, `body`, `fontFamily`, `stationaryId`, `type` (`DOCUMENT`), `authorization`, `createdTimestamp`, `lastModifiedTimestamp`, `sentTimestamp`, `receiverEmail`, `shareType`, `letterCode`, `lockStatus`, `imageUrl`, `notifyReceiver`, **`content`** (map), **`contentVersion`**, **`revision`**, **`stationeryKey`**, **`folderId`**, **`shareEventId`**, **`qrPath`**, **`openCount`**, **`moderationStatus`**, **`importUploadId`** | `AccountIdIndex`, `ReceiverEmailIndex` | Until deleted by its author |
+| Letter | `DocumentTable` / `WriteNow-Document-Test` | `id` | `accountId`, `authorizationReferenceId`, `title`, `body`, `fontFamily`, `stationaryId`, `type` (`DOCUMENT`), `authorization`, `createdTimestamp`, `lastModifiedTimestamp`, `sentTimestamp`, `receiverEmail`, `shareType`, `letterCode`, `lockStatus`, `imageUrl`, `notifyReceiver`, **`content`** (map), **`contentVersion`**, **`preview`**, **`revision`**, **`stationeryKey`**, **`folderId`**, **`shareEventId`**, **`qrPath`**, **`openCount`**, **`moderationStatus`**, **`importUploadId`** | `AccountIdIndex` (legacy, removed by leg `INF-9`), `AccountLettersIndex`, `ReceiverEmailIndex` | Until deleted by its author |
 | Stationery | `StationaryTable` / `WriteNow-Stationery-Test` | `id` | `stationaryKey`, `membershipTier`, `createdTimestamp`, **`name`**, **`category`**, **`tier`**, **`orientation`**, **`sortOrder`**, **`catalogVersion`** | None | Kept |
 | Scheduled share | `ScheduledUpdateTableV2` / `WriteNow-ScheduledShare-Test` | `id` (letter id) | `accountId`, `authorization`, `shareType`, `receiver`, `notifyReceiver`, **`sendAt`**, **`timeZone`**, **`scheduleName`**, **`mode`**, **`visibility`** | `ScheduledDateIndex`, `AccountIdIndex` | Deleted when run or cancelled |
 
@@ -162,16 +165,18 @@ Attributes in bold are new; every other attribute keeps its legacy name and type
 | Report | `REPORT#<reportId>` | `REPORT` | `REPORTS#<status>` / `<createdAt>` | `letterId`, `reporterAccountId`, `authorAccountId`, `reason`, `details`, `status`, `resolvedBy`, `resolvedAt` | Kept |
 | Read receipt | `LETTER#<letterId>` | `READ#<accountId>` | None | `readAt` | Until the letter is deleted |
 | Upload | `ACCOUNT#<accountId>` | `UPLOAD#<uploadId>` | None | `purpose`, `key`, `contentType`, `size`, `status` | Until its owner is deleted |
-| Device | `ACCOUNT#<accountId>` | `DEVICE#<tokenHash>` | None | `token`, `platform` (`IOS`), `environment` (`SANDBOX`, `PRODUCTION`), `updatedAt` | 180 days after last update |
+| Email claim | `EMAIL#<email>` | `CLAIM` | None | `accountId` | Until account deletion |
 | Notification sent | `NOTIFY#<eventId>` | `<channel>#<target>` | None | `sentAt` | 30 days |
 | Rate counter | `RATE#<scope>#<subject>` | `<window>` | None | `count` | End of window |
 | Statistics | `STATS#<yyyy-mm-dd>` or `STATS#TOTAL` | `COUNTERS` | None | Counter attributes | Kept |
 | Entitlement, usage | `docs/specs/05-premium-experience-with-transaction.md` section 3 | | | | |
+| Device, push preference | `docs/specs/08-push-notifications.md` section 3 | | | | |
+| Configuration, audit, andon flag | `docs/specs/09-admin-features.md` section 3 | | | | |
 | Knowledge, recipients, AI usage | `docs/specs/06-ai-enabled-letter-editing.md` section 3 | | | | |
 
 ## 4. API
 
-All models live in `backend/src/models/api/`. Tier `PUBLIC` needs no token; `USER` needs a valid ID token; `ADMIN` needs group `admin`.
+All models live in `backend/src/models/api/`. Tier `PUBLIC` needs no token; `USER` needs a valid ID token; `ADMIN` is defined in `docs/specs/09-admin-features.md` section 2.1.
 
 | Method and path | Tier | Request | Response | Errors |
 |---|---|---|---|---|
@@ -183,8 +188,6 @@ All models live in `backend/src/models/api/`. Tier `PUBLIC` needs no token; `USE
 | `GET /v1/me` | `USER` | None | `me.ts` | None |
 | `PATCH /v1/me` | `USER` | `updateMeRequest.ts` | `me.ts` | `VALIDATION_ERROR` |
 | `DELETE /v1/me` | `USER` | `deleteMeRequest.ts` | `204` | `VALIDATION_ERROR` |
-| `PUT /v1/me/devices/{token}` | `USER` | `registerDeviceRequest.ts` | `204` | `VALIDATION_ERROR` |
-| `DELETE /v1/me/devices/{token}` | `USER` | None | `204` | None |
 | `GET /v1/letters` | `USER` | Query `folderId`, `cursor` | `letterList.ts` | `VALIDATION_ERROR` |
 | `POST /v1/letters` | `USER` | `createLetterRequest.ts` | `letter.ts` | `VALIDATION_ERROR`, `LETTER_LIMIT_REACHED`, `PREMIUM_REQUIRED` |
 | `GET /v1/letters/{id}` | `USER` | None | `letter.ts` | `NOT_FOUND` |
@@ -206,11 +209,8 @@ All models live in `backend/src/models/api/`. Tier `PUBLIC` needs no token; `USE
 | `POST /v1/blocks` | `USER` | `blockRequest.ts` | `204` | `VALIDATION_ERROR`, `NOT_FOUND` |
 | `DELETE /v1/blocks/{accountId}` | `USER` | None | `204` | None |
 | `POST /v1/reports` | `USER` | `reportRequest.ts` | `204` | `VALIDATION_ERROR`, `NOT_FOUND` |
-| `GET /v1/admin/reports` | `ADMIN` | Query `status`, `cursor` | `reportList.ts` | None |
-| `PATCH /v1/admin/reports/{id}` | `ADMIN` | `resolveReportRequest.ts` | `report.ts` | `VALIDATION_ERROR`, `NOT_FOUND` |
-| `GET /v1/admin/stats` | `ADMIN` | Query `days` | `adminStats.ts` | None |
 
-Bundles: `public` (catalogs, stats, public letters, contact), `accounts` (`/v1/me`), `letters` (letters, uploads, import, inbox, folders), `schedules`, `safety` (blocks, reports), `admin`. Each route appends to its bundle's `<bundle>Routes.ts`.
+Bundles: `public` (catalogs, stats, public letters, contact), `accounts` (`/v1/me`), `letters` (letters, uploads, import, inbox, folders), `schedules`, `safety` (blocks, reports). Each route appends to its bundle's `<bundle>Routes.ts`.
 
 ## 5. Infrastructure
 
@@ -221,9 +221,8 @@ Bundles: `public` (catalogs, stats, public letters, contact), `accounts` (`/v1/m
 | `letters` bundle | `ApiBundle` | App | Read and write letters, accounts (read), Library; `s3:PutObject`, `GetObject`, `DeleteObject` on `uploads/*` and `public/qr/*`; `textract:DetectDocumentText`; `sns:Publish` on the events topic |
 | `schedules` bundle | `ApiBundle` | App | Read and write scheduled shares, read letters; `scheduler:CreateSchedule`, `DeleteSchedule` on `WriteNow-Share-*`; `iam:PassRole` on the scheduler role |
 | `safety` bundle | `ApiBundle` | App | Read letters and accounts, write Library; `sns:Publish` |
-| `admin` bundle | `ApiBundle` | App | Read and write Library reports, update letters; `cognito-idp:AdminDisableUser` |
 | Events topic, notifications queue and DLQ | `Topic` (new construct), `Queue` | App | Topic to queue subscription |
-| `notifications` controller | `Function` with SQS source, batch 10, partial batch failures | App | Read accounts, letters, Library; write Library `NOTIFY#`; `ses:SendEmail`; read the APNs secret |
+| `notifications` controller | `Function` with SQS source, batch 10, partial batch failures | App | Read accounts, letters, Library; write Library `NOTIFY#`; `ses:SendEmail` |
 | `scheduledShare` controller, scheduler role | `Function`, `Role` | App | Same data grants as the `letters` share path; the role may invoke only this function |
 | `weeklyStats` | `ScheduledJob` `cron(0 13 ? * MON *)` | App | Read Library `STATS#`, Library entitlements; `ses:SendEmail` |
 | `migrateUsers` | `Function`, invoked by `npm run cutover -- migrate-users` | App | `cognito-idp:ListUsers` on the legacy pool, `AdminCreateUser`, `AdminSetUserPassword`, `AdminResetUserPassword`, `AdminGetUser` on the stage pool; read and write accounts; `sns:Publish` |
@@ -241,7 +240,6 @@ Bundles that touch a legacy table are created in Prod only when `PROD_CUTOVER_CO
 | Events | SNS to SQS | In-process dispatch to the `notifications` controller | Recording publisher | `APP_EVENTS` (`inprocess`, `sns`, `recording`) |
 | Scheduler | EventBridge Scheduler | Recorded schedules; `POST /local/run/scheduled-share/<letterId>` and `POST /local/run/weekly-stats` run them | Recording scheduler | `APP_SCHEDULER` (`local`, `eventbridge`, `recording`) |
 | OCR | Textract | macOS Vision text recognition through a Swift helper built by `npm run setup:ocr` | Fixed text keyed by upload | `APP_OCR` (`vision`, `textract`, `fake`) |
-| Push | APNs | Recording sink at `GET /local/recorded/push` | Recording sink | `APP_PUSH` (`recording`, `apns-sandbox`) |
 | Identity provider | Cognito admin APIs | In-memory user directory | In-memory user directory | `APP_IDP` (`memory`, `cognito-test`) |
 | Auth | Cognito JWT authorizer | `x-dev-caller: <tier>:<id>:<email>` header | Same | `APP_AUTH` |
 
@@ -275,13 +273,13 @@ Bundles that touch a legacy table are created in Prod only when `PROD_CUTOVER_CO
 | `BE-4` | `letters` bundle: create, list, get, patch with revisions, delete, content derivation from legacy `body` | `backend`, `cdk` | Unit including `L-1`, `L-3`, `L-4`; functional: letter lifecycle; integration: lifecycle in Test |
 | `BE-5` | Uploads capability and route, blobs local routes, letter images with presigned reads | `backend`, `cdk` | Unit; functional: upload then reference; integration: upload in Test |
 | `BE-6` | Sharing in every mode, QR generation, secret codes, inbox, unlock with rate limit, public letter route, legacy URL contracts | `backend`, `cdk` | Unit; functional: each share mode, inbox, unlock limit, public route; integration: share and read between two `itest-` users |
-| `BE-7` | Events and notifications: event publisher, topic, queue, controller, email templates, idempotency, push capability with APNs and recording | `backend`, `cdk` | Unit including `L-2`; functional: recorded emails and pushes per event; integration: share to the SES simulator and a recorded notification item |
+| `BE-7` | Events and notifications: event publisher, topic, queue, controller, email templates, idempotency | `backend`, `cdk` | Unit including `L-2`; functional: recorded emails and pushes per event; integration: share to the SES simulator and a recorded notification item |
 | `BE-8` | Read receipts and `LetterOpened` | `backend` | Unit; functional: open once publishes once; integration: receipt in Test |
-| `BE-9` | `safety` and `admin` bundles: blocks, reports, resolution, account suspension | `backend`, `cdk` | Unit; functional: block hides inbox and notifications, report flow; integration: block and report in Test |
+| `BE-9` | `safety` bundle: blocks, reports, and `ReportService` resolution with account suspension (routes in `ADM-6`) | `backend`, `cdk` | Unit; functional: block hides inbox and notifications, report flow; integration: block and report in Test |
 | `BE-10` | Folders | `backend` | Unit; functional: folder lifecycle and delete moves letters; integration: folders in Test |
 | `BE-11` | `schedules` bundle, scheduler capability, `scheduledShare` controller | `backend`, `cdk` | Unit including `L-5`, `L-6`; functional: schedule, run through `/local/run`, cancel; integration: schedule exists in Test and is cancelled |
 | `BE-12` | Photo import with the OCR capability (Textract, Vision, fake) | `backend`, `cdk` | Unit; functional: import with fake OCR; integration: import of a fixture image in Test |
-| `BE-13` | Statistics counters, `GET /v1/stats`, `GET /v1/admin/stats`, `weeklyStats` job, contact route | `backend`, `cdk` | Unit; functional: counters after a flow, recorded weekly email; integration: stats in Test |
+| `BE-13` | Statistics counters, `GET /v1/stats`, `StatsService` for the admin console, `weeklyStats` job, contact route | `backend`, `cdk` | Unit; functional: counters after a flow, recorded weekly email; integration: stats in Test |
 | `BE-14` | Account deletion and the `migrateUsers` job | `backend`, `cdk` | Unit; functional: deletion removes every owned item, migration against the in-memory directory is idempotent; integration: delete an `itest-` user in Test |
 | `BE-15` | `npm run export:fixtures` for every response model | `backend` | Unit: every fixture parses with its schema |
 

@@ -34,15 +34,15 @@ Writing and receiving a WriteNow letter feels like a real letter: the stationery
 
 ### 3.2 Mobile
 
-A native iOS app with full parity with the web app's signed-in features (`docs/specs/07-ios-app.md`), plus camera import and push notifications for received letters. It meets the App Store requirements recorded in `docs/specs/07-ios-app.md` section 2.10.
+A native iOS app with full parity with the web app's signed-in features (`docs/specs/07-ios-app.md`), plus camera import. Push notifications on iOS and the web are specified in `docs/specs/08-push-notifications.md`. It meets the App Store requirements recorded in `docs/specs/07-ios-app.md` section 2.10.
 
 ### 3.3 Admin
 
-Admin pages in the web app, behind the `admin` Cognito group: grant and revoke Premium, review and resolve reports, and see weekly statistics. A weekly statistics email goes to the alert address.
+An admin console in the web app for the Admin role (`docs/specs/09-admin-features.md`): pipeline runs with an on-demand run, runtime configuration of limits and feature switches, the andon cord, reports, users, Premium grants, statistics and an audit log. A weekly statistics email goes to the alert address.
 
 ### 3.4 AI
 
-Premium writers draft and edit letters with a Claude model on Amazon Bedrock. The model fills a schema the server defines (a letter document, or a replacement for a selected passage) from the user's instruction, the current draft and the user's knowledge base: notes, uploaded documents, photo descriptions and recipient profiles. The server validates the answer and the user accepts or discards it; nothing is saved or sent without the user (`docs/specs/06-ai-enabled-letter-editing.md`).
+Premium writers draft and edit letters with Amazon Nova models on Amazon Bedrock. The model fills a schema the server defines (a letter document, or a replacement for a selected passage) from the user's instruction, the current draft and the user's knowledge base: notes, uploaded documents, photo descriptions and recipient profiles. The server validates the answer and the user accepts or discards it; nothing is saved or sent without the user (`docs/specs/06-ai-enabled-letter-editing.md`).
 
 ## 4. Key Metrics
 
@@ -81,6 +81,8 @@ Binding decisions, one numbered statement each, grouped by topic. Specs follow t
 5. Alerts, budget notices and the weekly statistics email go to `seththeeke@gmail.com`.
 6. The repository becomes public later, so it holds no secrets, account ids or user data.
 7. Execution of the specs starts only on the owner's go-ahead.
+8. The pipeline never starts on a push. It runs once a day on a schedule and on demand from the admin console or the AWS CLI, to keep CodePipeline and CodeBuild cost low.
+9. The legacy production system is not patched; its defects are fixed by the rewrite.
 
 ### Data and Infrastructure
 
@@ -114,7 +116,27 @@ Binding decisions, one numbered statement each, grouped by topic. Specs follow t
 
 ### Clients
 
-1. The iOS app has full parity with the web app's signed-in features at version 1.0, plus camera import and push notifications.
+1. The iOS app has full parity with the web app's signed-in features at version 1.0, plus camera import.
 2. The iOS app uses the Apple Developer team of the Rook app and bundle id `social.writenow.app`.
 3. The marketing site is new; the brand keeps the WriteNow name, logo and colors `#0E67B4` and `#F7F3E8`.
 4. WriteNow is free to start; the marketing site states what Free includes and what Premium adds.
+5. There is no Etsy shop link; the shop is being retired.
+
+### Push Notifications
+
+1. Push notifications have their own spec, `docs/specs/08-push-notifications.md`, covering iOS (APNs) and browsers (Web Push). Its product model (section 2) is reviewed by the owner before its delivery legs run.
+
+### AI
+
+1. Deployed stages use only Amazon models on Bedrock: Amazon Nova 2 Lite, with Amazon Nova Premier evaluated as a challenger.
+2. Local development keeps the developer's Claude Code for AI answers, local only.
+
+### Admin
+
+1. One Admin role: the Cognito group `admin` per stage, with full access to the admin console. Every admin action is written to an audit log.
+2. Admins change limits and feature switches at runtime, without a deploy. Terms versions and site notices are not runtime settings.
+3. An andon cord, on the All Play model, pauses AI and photo import automatically when Bedrock or Textract spend passes its monthly budget, and admins pull or release it from the console.
+
+### Data Model
+
+1. A letter has one recipient. Sharing it again replaces the recipient after the author confirms a warning that the earlier recipient loses access.

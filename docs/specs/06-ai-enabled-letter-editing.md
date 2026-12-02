@@ -2,7 +2,7 @@
 
 Status: Draft, 2026-12-01.
 
-This spec adds writing help to the letter editor for Premium accounts: drafting a letter from an instruction, rewriting a selected passage, continuing a draft, proofreading and suggesting a closing, all grounded in a personal knowledge base the user builds from notes, documents, photos and recipient profiles. A Claude model on Amazon Bedrock fills schemas the server defines; the server validates every answer, and nothing reaches a letter until the user inserts it. It follows `docs/standards/ai-features.md` throughout.
+This spec adds writing help to the letter editor for Premium accounts: drafting a letter from an instruction, rewriting a selected passage, continuing a draft, proofreading and suggesting a closing, all grounded in a personal knowledge base the user builds from notes, documents, photos and recipient profiles. Amazon Nova models on Amazon Bedrock fill schemas the server defines; the server validates every answer, and nothing reaches a letter until the user inserts it. It follows `docs/standards/ai-features.md` throughout.
 
 Related: `docs/brief.md` section 3.4, Clarifications "Premium" 2 and 4; `docs/specs/03-backend.md` sections 2.3 and 2.11; `docs/specs/04-web-app.md` section 2.5; `docs/specs/05-premium-experience-with-transaction.md` section 2.3; `docs/specs/07-ios-app.md`.
 
@@ -19,7 +19,7 @@ Related: `docs/brief.md` section 3.4, Clarifications "Premium" 2 and 4; `docs/sp
 
 ### 2.1 Consent
 
-1. Before the first AI action or knowledge upload, the user sees the AI consent screen: what is sent (the instruction, the current draft or selection, and the knowledge items chosen for the request), to whom (Amazon Bedrock, running Anthropic Claude models in AWS `us-east-1`), that it is not used to train models, that nothing is saved to a letter without the user, and a link to the privacy policy's AI section. "Allow" records `aiConsentAt` on the account; "Not now" returns to the editor.
+1. Before the first AI action or knowledge upload, the user sees the AI consent screen: what is sent (the instruction, the current draft or selection, and the knowledge items chosen for the request), to whom (Amazon Bedrock, running Amazon Nova models in AWS US regions), that it is not used to train models, that nothing is saved to a letter without the user, and a link to the privacy policy's AI section. "Allow" records `aiConsentAt` on the account; "Not now" returns to the editor.
 2. Every `/v1/ai/` route returns `403 AI_CONSENT_REQUIRED` while `aiConsentAt` is absent. Withdrawing consent in Account clears it; knowledge items are kept and unused.
 
 ### 2.2 Knowledge Base
@@ -54,16 +54,19 @@ Related: `docs/brief.md` section 3.4, Clarifications "Premium" 2 and 4; `docs/sp
 
 ### 2.4 Limits and Models
 
-1. Each account gets 5 AI requests per minute and 60 per day, and 2,000,000 input tokens per calendar month. Beyond any limit the route returns `429 RATE_LIMITED` with the reset time.
+1. Each account gets 5 AI requests per minute and 60 per day, and 2,000,000 input tokens per calendar month, the defaults of the runtime settings in `docs/specs/09-admin-features.md` section 2.4. Beyond any limit the route returns `429 RATE_LIMITED` with the reset time. The feature switch `aiEnabled` and the andon cord (section 2.5 of that spec) stop every AI route with `503`.
 2. Configuration per call site, set by CDK as environment variables:
 
 | Call site | Model | Max output tokens | Timeout |
 |---|---|---|---|
-| `DRAFT`, `REWRITE`, `CONTINUE` | Claude Sonnet 5.5 through its Bedrock US cross-region inference profile | 4,000 | 60 seconds |
-| `PROOFREAD`, `CLOSING` | Claude Haiku 5.5 through its Bedrock US cross-region inference profile | 3,000 | 30 seconds |
-| Photo description | Claude Haiku 5.5 | 400 | 30 seconds |
+| `DRAFT`, `REWRITE`, `CONTINUE` | Amazon Nova 2 Lite, inference profile `us.amazon.nova-2-lite-v1:0` | 4,000 | 60 seconds |
+| `PROOFREAD`, `CLOSING` | Amazon Nova 2 Lite, inference profile `us.amazon.nova-2-lite-v1:0` | 3,000 | 30 seconds |
+| Photo description | Amazon Nova 2 Lite (image input), inference profile `us.amazon.nova-2-lite-v1:0` | 400 | 30 seconds |
 
-3. Every call logs model id, action, latency, input, cached and output tokens, and outcome, without content.
+3. Deployed stages use only Amazon models. Leg `AI-7` also scores Amazon Nova Premier (`us.amazon.nova-premier-v1:0`) on the evaluation set; a call site moves to it only when it scores higher, and the move changes configuration only.
+4. Locally, the `local` preset answers through the developer's Claude Code (`docs/standards/local-development.md` section 7), so local runs cost nothing; `npm run dev:aws` uses the deployed Nova configuration. Local answers can differ from deployed ones, which is why the evaluation set runs against Bedrock.
+
+5. Every call logs model id, action, latency, input, cached and output tokens, and outcome, without content.
 
 ### 2.5 Web Experience
 
@@ -106,19 +109,19 @@ Bundles: `ai` (knowledge, recipients, consent, proofread, closing) on the HTTP A
 
 | Resource | Construct | Stack | Grants |
 |---|---|---|---|
-| `ai` bundle | `ApiBundle` | App | Library read and write (`KNOW#`, `RECIPIENT#`, `AIUSAGE#`, entitlements); accounts read and update `aiConsentAt`; `s3:DeleteObject` on `uploads/*/KNOWLEDGE/*`; `sqs:SendMessage` on the ingest queue; `bedrock:InvokeModel` on the Haiku inference profile and its foundation model ARNs |
-| `aiStream` function and Function URL | `Function` with `FunctionUrl` (auth `NONE`, `RESPONSE_STREAM`, CORS for the stage's web origins) | App | Library read and write; `bedrock:InvokeModelWithResponseStream` on the Sonnet inference profile and its foundation model ARNs |
+| `ai` bundle | `ApiBundle` | App | Library read and write (`KNOW#`, `RECIPIENT#`, `AIUSAGE#`, entitlements); accounts read and update `aiConsentAt`; `s3:DeleteObject` on `uploads/*/KNOWLEDGE/*`; `sqs:SendMessage` on the ingest queue; `bedrock:InvokeModel` on the Nova 2 Lite inference profile and its foundation model ARNs |
+| `aiStream` function and Function URL | `Function` with `FunctionUrl` (auth `NONE`, `RESPONSE_STREAM`, CORS for the stage's web origins) | App | Library read and write; `bedrock:InvokeModelWithResponseStream` on the Nova 2 Lite inference profile and its foundation model ARNs |
 | Ingest queue and DLQ | `Queue` | App | Sent by `ai`, consumed by `knowledgeIngest` |
-| `knowledgeIngest` controller | `Function` with SQS source | App | Library write; `s3:GetObject` on `uploads/*/KNOWLEDGE/*`; `bedrock:InvokeModel` on the Haiku profile |
+| `knowledgeIngest` controller | `Function` with SQS source | App | Library write; `s3:GetObject` on `uploads/*/KNOWLEDGE/*`; `bedrock:InvokeModel` on the Nova 2 Lite profile |
 | Bedrock throttling metric filter and alarm | `Alarm` | App | Publish to `WriteNow-Alerts` |
 
-Bedrock model access for Anthropic models in the account is enabled once by the owner with `docs/runbooks/aws-account-setup.md`.
+Bedrock model access for the Amazon Nova models is confirmed once with `docs/runbooks/aws-account-setup.md`; the models are listed as active in the account on 2026-12-01.
 
 ## 6. Local Development
 
 | Capability | AWS implementation | Local implementation | Fake | Setting |
 |---|---|---|---|---|
-| Language model | Bedrock Converse and ConverseStream | Claude Code in print mode (`docs/standards/local-development.md` section 7), or the Anthropic API | Fixed answers keyed by action and instruction | `APP_LLM` |
+| Language model | Bedrock Converse and ConverseStream with Amazon Nova | Claude Code in print mode (`docs/standards/local-development.md` section 7), local only | Fixed answers keyed by action and instruction | `APP_LLM` (`claude-code`, `bedrock`, `fake`) |
 | Document text | `unpdf`, `mammoth` in Lambda | The same libraries | Fixed text keyed by upload | `APP_DOCTEXT` (`library`, `fake`) |
 | Ingest queue | SQS | In-process dispatch | Recording | `APP_EVENTS` |
 
@@ -132,20 +135,20 @@ Bedrock model access for Anthropic models in the account is enabled once by the 
 | Unit | Prompt assembly order and cache points; knowledge selection and the BM25 budget; zod parsing of every action's answer and the fallback outcome; proofread suggestions not found in the draft dropped; rate and token limits with an injected clock; consent and Premium enforcement on every route; SSE framing; contract tests of every `LlmClient` against recorded responses; ingestion for each file type and failure |
 | Functional | On the local stack with the fake: consent, add a note, a document and a photo, create a recipient, draft with that recipient, rewrite a selection, proofread and accept, closing; Free account sees the Premium sheet; limits return `429` |
 | Integration | Test with `itest ` instructions: each action through API Gateway and the Function URL, ingestion of a fixture PDF and photo; one real-model `DRAFT` per pipeline run checked only for a valid schema |
-| Evaluation | `backend/tests/eval/ai-letter-editing.cases.json`, at least 40 cases across actions, tones and noisy instructions; `npm run eval:ai-letter-editing -- --llm bedrock` reports schema validity, instruction adherence judged by rubric, and latency. A model or prompt change is accepted only at or above the recorded score |
+| Evaluation | `backend/tests/eval/ai-letter-editing.cases.json`, at least 40 cases across actions, tones and noisy instructions; `npm run eval:ai-letter-editing -- --llm bedrock --model <profile>` reports schema validity, instruction adherence judged by rubric, latency and cost, for Nova 2 Lite and Nova Premier. A model or prompt change is accepted only at or above the recorded score |
 
 ## 8. Cost
 
 | Item | Estimated monthly cost |
 |---|---|
 | Fixed: alarm and log metric filter | 0.20 US dollars |
-| Usage: Bedrock on-demand token charges for Claude Sonnet 5.5 and Claude Haiku 5.5 | Bounded per account by the 2,000,000 input token monthly limit of section 2.4; cached static blocks are billed at the cache read rate. Leg `AI-7` records the measured cost per action from the evaluation run |
+| Usage: Bedrock on-demand token charges for Amazon Nova 2 Lite | Bounded per account by the 2,000,000 input token monthly limit of section 2.4; cached static blocks are billed at the cache read rate. Leg `AI-7` records the measured cost per action from the evaluation run |
 
 ## 9. Legs
 
 | Leg | Scope | Packages | Tests |
 |---|---|---|---|
-| `AI-1` | `LlmClient` with Bedrock, Claude Code, Claude API and fake implementations, settings, status reporting, throttling alarm | `backend`, `cdk` | Unit and contract tests; functional: `/local/status` reports the model; integration: none (no route yet) |
+| `AI-1` | `LlmClient` with Bedrock (Amazon Nova), Claude Code (local only) and fake implementations, settings, status reporting, throttling alarm | `backend`, `cdk` | Unit and contract tests; functional: `/local/status` reports the model; integration: none (no route yet) |
 | `AI-2` | Consent routes and enforcement, `aiConsentAt`, usage records and limits | `backend`, `cdk` | Unit; functional: consent gate; integration: consent in Test |
 | `AI-3` | Knowledge base: notes, recipients, document and photo ingestion with the ingest queue | `backend`, `cdk` | Unit; functional: each item type to `READY`; integration: fixture PDF and photo in Test |
 | `AI-4` | `PROOFREAD` and `CLOSING` on the `ai` bundle, prompts, knowledge selection | `backend` | Unit; functional: both actions with the fake; integration: `itest ` requests in Test |

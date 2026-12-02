@@ -8,10 +8,10 @@ Related: `docs/brief.md` sections 1 and 3.1, Clarifications "Letters and Sharing
 
 ## 1. Scope
 
-1. Marketing pages, authentication pages, the library, editor, share flow, letter views, stationery gallery, account, admin.
+1. Marketing pages, authentication pages, the library, editor, share flow, letter views, stationery gallery, account.
 2. The letter renderer shared by the editor, the views and the marketing examples.
 3. Live and memory services for every backend route in `docs/specs/03-backend.md` section 4.
-4. Not in this spec: the paywall and upgrade screens (`docs/specs/05-premium-experience-with-transaction.md`), the AI panel (`docs/specs/06-ai-enabled-letter-editing.md`).
+4. Not in this spec: the paywall and upgrade screens (`docs/specs/05-premium-experience-with-transaction.md`), the AI panel (`docs/specs/06-ai-enabled-letter-editing.md`), web push (`docs/specs/08-push-notifications.md`), the admin console (`docs/specs/09-admin-features.md`).
 
 ## 2. Behavior
 
@@ -21,7 +21,7 @@ Related: `docs/brief.md` sections 1 and 3.1, Clarifications "Letters and Sharing
 2. The home page, top to bottom: a hero with the headline "Write a letter worth keeping", a live letter on stationery that types itself once (static when reduced motion is set), and the primary action "Start writing" (issue #109); three live example letters on different stationery and fonts; how it works in four steps (write, choose stationery and font, share by link, code or QR, they read and keep it); share modes explained, with "Unlock a sealed letter" presented as a reveal moment; "Copy text from a photo of a paper letter" (issue #109 wording); statistics from `GET /v1/stats` (issue #95); pricing summary; FAQ excerpt; footer.
 3. The FAQ answers: what WriteNow costs, what Free includes and what Premium adds, whether personal information is safe in a letter and who can see it, how sealed letters work, how photo import works and which files it takes, how to delete an account.
 4. `/contact` posts to `POST /v1/contact` and shows a confirmation; it does not open an email client (issue #109).
-5. The footer links the pages, the App Store badge once the iOS app is live, and the Etsy shop when `config.json` holds `etsyUrl` (issue #103).
+5. The footer links the pages and the App Store badge once the iOS app is live.
 6. The visual design uses the brand colors `#0E67B4` (primary) and `#F7F3E8` (paper), League Gothic for display headings, a serif body face, and paper textures from `docs/legacy/web-images/` where they fit. Layouts work from 320 pixels wide (issue #109 mobile experience).
 
 ### 2.2 Design System
@@ -71,7 +71,7 @@ Related: `docs/brief.md` sections 1 and 3.1, Clarifications "Letters and Sharing
 
 ### 2.8 Share Flow
 
-1. A dialog of four steps with Back, Next and Cancel on every step (issue #109): who (an email, or "anyone with the link"), how (link, secret code, QR code, each explained in one sentence), when (now, or a date and time with the user's time zone), confirm (summary and "Notify them by email" checkbox, issue #56).
+1. A dialog of four steps with Back, Next and Cancel on every step (issue #109): who (an email, or "anyone with the link"; when the letter already has a recipient, the step states "<email> will no longer be able to open this letter"), how (link, secret code, QR code, each explained in one sentence), when (now, or a date and time with the user's time zone), confirm (summary and "Notify them by email" checkbox, issue #56).
 2. The result step shows the link with a copy button, the secret code, or the QR image with download, and a "Done" button back to the library.
 
 ### 2.9 Letter Views
@@ -84,8 +84,8 @@ Related: `docs/brief.md` sections 1 and 3.1, Clarifications "Letters and Sharing
 
 ### 2.10 Account
 
-1. `/account` shows name, email, Premium status (from `docs/specs/05-premium-experience-with-transaction.md`), email and push preferences, blocked senders with Unblock, and Delete account with a typed confirmation.
-2. `/admin` (group `admin` only) shows open reports with the letter, reason and actions, statistics for 7, 30 and 90 days, and Premium management from `docs/specs/05-premium-experience-with-transaction.md` section 2.2.
+1. `/account` shows name, email, Premium status (from `docs/specs/05-premium-experience-with-transaction.md`), email preferences, push settings (`docs/specs/08-push-notifications.md`), blocked senders with Unblock, and Delete account with a typed confirmation.
+2. Admins reach the admin console at `/admin` from the user menu (`docs/specs/09-admin-features.md`).
 
 ### 2.11 Fonts
 
@@ -105,7 +105,7 @@ The web app calls the routes of `docs/specs/03-backend.md` section 4 and adds no
 | Resource | Construct | Stack | Grants |
 |---|---|---|---|
 | Prerendered marketing pages and the app shell | `WebHosting` (`docs/specs/01-baseline-infra.md`) | App | None |
-| Stage `config.json` fields `etsyUrl`, `appStoreUrl` | `WebHosting` | App | None |
+| Stage `config.json` field `appStoreUrl` | `WebHosting` | App | None |
 | Content Security Policy additions: `img-src` for the attachments bucket's presigned host and `/legacy-imports/`, `connect-src` for the stage API and Cognito | `WebHosting` | App | None |
 
 ## 6. Local Development
@@ -144,7 +144,7 @@ The web app calls the routes of `docs/specs/03-backend.md` section 4 and adds no
 | `WEB-5` | Library, folders, inbox, scheduled list | `web-app` | Unit; functional: lists, folder moves, empty and error states; integration: library in Test |
 | `WEB-6` | Editor: TipTap schema and conversion, toolbar, stationery and font panel, autosave with revisions and offline queue, counts, distraction-free mode, photo insert | `web-app` | Unit including lossless conversion; functional: every toolbar action, autosave, reload, conflict; integration: write and reload in Test |
 | `WEB-7` | Share flow, letter views, unlock reveal, legacy redirects, read state | `web-app` | Unit; functional: each share mode end to end, unlock, legacy URLs; integration: share and read between two `itest-` users |
-| `WEB-8` | Account page, preferences, blocked senders, account deletion; admin reports and statistics | `web-app` | Unit; functional: deletion and admin flows; integration: preferences in Test |
+| `WEB-8` | Account page, preferences, blocked senders, account deletion | `web-app` | Unit; functional: deletion flow; integration: preferences in Test |
 | `WEB-9` | Photo import page with upload, progress and the confidence notice | `web-app` | Unit; functional: import with fake OCR; integration: import a fixture image in Test |
 
 ## Appendix: Implementation Progress

@@ -99,7 +99,7 @@ Each open issue on 2026-12-01 and where the rewrite handles it.
 | #106 | Notify the author when a letter is opened | `docs/specs/03-backend.md` section 2.7, read receipts |
 | #105 | Last saved time is wrong | `docs/specs/04-web-app.md` section 2.5 |
 | #104 | Stationary to Stationery | Every spec uses "stationery"; legacy physical names keep their spelling |
-| #103 | Etsy shop link | `docs/specs/04-web-app.md` section 2.1, footer link once the owner supplies the shop URL |
+| #103 | Etsy shop link | Not built: the Etsy shop is being retired; the issue can be closed |
 | #102 | Stop stationery downloads | `docs/specs/04-web-app.md` section 2.6, CSS background rendering and CloudFront delivery |
 | #101 | Show lock status and secret code | `docs/specs/04-web-app.md` section 2.7 |
 | #99 | Stationery page | `docs/specs/04-web-app.md` section 2.6 |
@@ -108,7 +108,7 @@ Each open issue on 2026-12-01 and where the rewrite handles it.
 | #95 | Statistics on the home page | `docs/specs/04-web-app.md` section 2.1 |
 | #93 | Users upload stationery | Not in the rewrite; stays open as a backlog item |
 | #79 to #89 | Seasonal stationery sets | Not in the rewrite; each set is added later as Premium data files (`docs/specs/03-backend.md` section 2.4, `docs/specs/05-premium-experience-with-transaction.md` section 2.3) |
-| #76 | Operational metrics | `docs/specs/02-infrastructure.md` section 6, alarms |
+| #76 | Operational metrics | `docs/specs/02-infrastructure.md` section 6, alarms; `docs/specs/09-admin-features.md`, console |
 | #73 | Weekly statistics email | `docs/specs/03-backend.md` section 2.10 |
 | #62 | Show password button | `docs/specs/04-web-app.md` section 2.3 |
 | #56 | Notify receiver checkbox | `docs/specs/03-backend.md` section 2.5 |
@@ -116,3 +116,36 @@ Each open issue on 2026-12-01 and where the rewrite handles it.
 | #46 | Consistent error object | `docs/standards/coding-conventions.md` section 3, applied in `docs/specs/03-backend.md` |
 | #44 | Block users | `docs/specs/03-backend.md` section 2.8 |
 | #18 | Folders | `docs/specs/03-backend.md` section 2.9 |
+
+## 6. Data Model and Access Pattern Review
+
+A review of every legacy table and access path against growth, done 2026-12-01. Ratings: Sound (keep as is), Fixed (the rewrite changes it), Accepted (kept by decision, with its limit stated).
+
+### 6.1 What Holds Up
+
+| Area | Rating | Why |
+|---|---|---|
+| UUID partition keys on every table | Sound | Writes spread evenly; no hot partition at any size |
+| On-demand billing, point-in-time recovery, streams | Sound | Cost follows use; PITR covers mistakes; streams are kept so no ARN changes |
+| Epoch millisecond number timestamps on letters and accounts | Sound | Sortable and usable as index sort keys (the rewrite's new indexes depend on it) |
+| Letters keyed by `id` and fetched by `GetItem` for view, edit, share | Sound | Constant time at any table size |
+| One table per bounded area for the legacy entities | Sound | Clear ownership; the new Library table holds every new entity in a single-table design |
+
+### 6.2 Findings
+
+| Id | Access pattern | Problem as it grows | Rating | Resolution |
+|---|---|---|---|---|
+| `DM-1` | Inbox: `Scan` of `DocumentTable` filtered on `receiverEmail` | Reads the whole table per inbox load; cost and latency grow with every letter anyone writes, and results silently stop at 1 MB (`L-7`) | Fixed | `ReceiverEmailIndex` (`receiverEmail`, `sentTimestamp`), paginated (`docs/specs/03-backend.md` section 2.12) |
+| `DM-2` | Unlock: `Scan` filtered on email and code | Same full-table read on every attempt, and unlimited attempts (`L-11`) | Fixed | Unlock by letter id with `GetItem`, rate limited |
+| `DM-3` | My letters: `AccountIdIndex` with no sort key and projection `ALL` | No server-side order or pagination; every list reads every letter's full body; and every autosave writes a second full copy of the item into the index, doubling write cost on the hottest path | Fixed | `AccountLettersIndex` (sort `lastModifiedTimestamp`, `INCLUDE` list fields only); `AccountIdIndex` removed by `INF-9` |
+| `DM-4` | Letter item size: full `body` rewritten on every save, plus the new structured `content` | The item size counts toward DynamoDB's 400 KB limit and every save is billed per KB; storing text twice halves the headroom | Fixed | Text stored once in `content`, with a 200 character `preview`; legacy `body` dropped at first edit; content capped at 100,000 characters |
+| `DM-5` | Every write was a whole-item `PutItem` from client fields | Lost attributes and type corruption (`L-3`, `L-4`); last writer wins between two tabs | Fixed | Partial `UpdateItem` with a `revision` condition |
+| `DM-6` | Account lookup by `username` (email local part) | Collisions between different domains (`L-9`); the index no longer matches how anyone signs in | Fixed | `EmailIndex` and `AuthReferenceIndex`; `UsernameIndex` is kept unused |
+| `DM-7` | Account creation without a uniqueness guard on email | A global secondary index cannot enforce uniqueness, so two concurrent first sign-ins could create two accounts for one email | Fixed | Email claim item written in the same transaction as the account (`docs/specs/03-backend.md` section 2.1) |
+| `DM-8` | Stationery list: `Scan` of `StationaryTable` on every editor load | Small today (105 items) but a full read per page view | Fixed | Catalog served from the data files bundled in the Lambda; the table is written for compatibility only |
+| `DM-9` | Scheduled shares: `ScheduledDateIndex` on a `MM/DD/YYYY` string, polled daily | Every share for a date lands in one index partition, the date string ignores time zones (`L-6`), and the poller scans a day at a time | Fixed | One EventBridge Scheduler schedule per share; the index is kept unused |
+| `DM-10` | Stream fan-out: every `DocumentTable` change went through a Lambda that guessed intent from old and new images | Every autosave produced an event; malformed images broke the consumer and retries resent email (`L-2`) | Fixed | Services publish explicit domain events; nothing reads the streams |
+| `DM-11` | Share state stored on the letter item | One recipient per letter; sharing again replaces the earlier recipient, who loses access | Accepted | Kept by the owner's decision; the clients warn before replacing a recipient (`docs/brief.md` Clarifications "Data Model" 1) |
+| `DM-12` | Inbox keyed on the recipient's email address | A person who changes their email loses letters sent to the old address | Accepted | Email change is not offered; a later change would add an address history to the account |
+| `DM-13` | Running totals in one item, `STATS#TOTAL` | A single item accepts about 1,000 writes per second | Accepted | Orders of magnitude above WriteNow's traffic; sharded counters are added if letter writes approach that rate |
+| `DM-14` | `authorizationReferenceId` (legacy Cognito sub) copied onto every letter | Becomes stale when users move to the new pool | Accepted | Ignored by new code; ownership is `accountId` only |

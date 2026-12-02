@@ -29,7 +29,7 @@ Related: `docs/brief.md` Clarifications "Premium" 1 to 4, "Clients" 4; `docs/spe
 1. `POST /v1/admin/premium` grants Premium by `email` or `accountId`, with optional `expiresAt` and `note` (0 to 200 characters), writing the `ADMIN` record with `grantedBy` and `grantedAt`.
 2. `DELETE /v1/admin/premium/{accountId}` removes the `ADMIN` record. An `APPLE` record is unaffected.
 3. `GET /v1/admin/premium` lists Premium accounts with source, grant date, expiry and note.
-4. The first admin is added to the `admin` group by `npm run admin:add -- --email <email> --stage <Test|Prod>` in `backend/`, which runs `AdminAddUserToGroup` with the project profile after the owner's confirmation. Later admins are added the same way.
+4. Admins are added with the script of `docs/specs/09-admin-features.md` section 2.1, and manage Premium from the admin console's Premium page (section 2.7 of that spec).
 5. The App Review demo account (`docs/specs/07-ios-app.md` section 2.10) is granted Premium by an admin grant without expiry.
 
 ### 2.3 Gating Rules
@@ -43,7 +43,7 @@ Related: `docs/brief.md` Clarifications "Premium" 1 to 4, "Clients" 4; `docs/spe
 | Photo import | No | Yes | `POST /v1/uploads` purpose `IMPORT`, `POST /v1/letters/import` |
 | AI drafting, editing and knowledge base | No | Yes | Every `/v1/ai/` route |
 
-1. The monthly counter is `ACCOUNT#<id>` / `USAGE#<yyyy-mm>` with `lettersCreated`. `consumeLetterCredit` increments it with a condition that, for a Free account, it is below 3, in the same request that creates the letter; a failed condition returns `402 LETTER_LIMIT_REACHED` with `resetsAt`. Deleting a letter does not return a credit. The welcome letter does not count.
+1. The monthly limit is the runtime setting `limits.freeMonthlyLetters`, default 3 (`docs/specs/09-admin-features.md` section 2.4). The monthly counter is `ACCOUNT#<id>` / `USAGE#<yyyy-mm>` with `lettersCreated`. `consumeLetterCredit` increments it with a condition that, for a Free account, it is below the limit, in the same request that creates the letter; a failed condition returns `402 LETTER_LIMIT_REACHED` with `resetsAt`. Deleting a letter does not return a credit. The welcome letter does not count.
 2. When Premium lapses, letters already on Premium stationery keep rendering and editing with it; switching to another Premium design is rejected; knowledge base items are kept and unusable until Premium returns.
 3. Stationery `tier` comes from the catalog data files (`docs/specs/03-backend.md` section 2.4). Every legacy design stays `FREE`. New seasonal sets (issues #79 to #89) are added as `PREMIUM`.
 
@@ -126,8 +126,8 @@ Bundles: the admin routes append to `adminRoutes.ts`; the purchase and webhook r
 | Leg | Scope | Packages | Tests |
 |---|---|---|---|
 | `PRM-1` | `EntitlementService`, entitlement and usage DAOs, `consumeLetterCredit`, `PREMIUM_REQUIRED` and `LETTER_LIMIT_REACHED`, gating on letters, uploads, import and stationery, `GET /v1/me` summary | `backend` | Unit; functional: limit and gating flows; integration: limit on an `itest-` user |
-| `PRM-2` | Admin premium routes, `npm run admin:add`, stationery `tier` on new seasonal files | `backend`, `cdk` | Unit; functional: grant and revoke; integration: grant and revoke in Test |
-| `PRM-3` | Web: Premium sheet, limit notice, usage in the library header, account tier display, admin Premium page, pricing copy | `web-app` | Unit; functional: Free and Premium flows with axe; integration: account page in Test |
+| `PRM-2` | Admin premium routes, stationery `tier` on new seasonal files | `backend`, `cdk` | Unit; functional: grant and revoke; integration: grant and revoke in Test |
+| `PRM-3` | Web: Premium sheet, limit notice, usage in the library header, account tier display, pricing copy | `web-app` | Unit; functional: Free and Premium flows with axe; integration: account page in Test |
 | `PRM-4` | iOS: Premium sheet, limit notice, account tier display (no purchase) | `mobile-app` | Kit unit tests; functional: XCUITest of the limit notice against the local server |
 | `PRM-5` | Transactions, after owner approval: `purchases` bundle, JWS verification, App Store Server Notifications V2 endpoint, `reconcileSubscriptions`, App Store API secret, `docs/runbooks/apple-developer.md` section for products and the notification URL | `backend`, `cdk`, `docs` | Unit; functional: fake purchase, renewal, refund; integration: webhook rejects unsigned payloads in Test |
 | `PRM-6` | Transactions, after owner approval: iOS StoreKit 2 purchase, restore, manage subscription, paywall terms, `WriteNow.storekit` | `mobile-app` | Kit unit tests with StoreKit Testing; functional: XCUITest purchase against the local server with Xcode-signed transactions |

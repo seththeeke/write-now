@@ -2,7 +2,7 @@
 
 Status: Draft, 2026-12-01.
 
-This spec builds WriteNow for iPhone in `mobile-app/`: a native Swift and SwiftUI app on the same API as the web app, with every signed-in web feature, camera import of paper letters, push notifications for received and opened letters, and universal links for letter URLs. It also lists, and builds into the app, everything App Review requires for an app where users send content to each other, from the lessons of the Rook submission.
+This spec builds WriteNow for iPhone in `mobile-app/`: a native Swift and SwiftUI app on the same API as the web app, with every signed-in web feature, camera import of paper letters, and universal links for letter URLs. Push notifications on iOS are specified in `docs/specs/08-push-notifications.md`. It also lists, and builds into the app, everything App Review requires for an app where users send content to each other, from the lessons of the Rook submission.
 
 Related: `docs/brief.md` section 3.2, Clarifications "Clients" 1 to 4; `mobile-app/README.md`; `docs/specs/03-backend.md`; `docs/specs/04-web-app.md`; `docs/specs/05-premium-experience-with-transaction.md`; `docs/specs/06-ai-enabled-letter-editing.md`.
 
@@ -10,9 +10,9 @@ Related: `docs/brief.md` section 3.2, Clarifications "Clients" 1 to 4; `mobile-a
 
 1. The app target `WriteNow` and the Swift package `WriteNowKit` per `mobile-app/README.md`.
 2. Every signed-in feature of `docs/specs/04-web-app.md` except admin pages.
-3. Camera import, push notifications, universal links.
+3. Camera import and universal links.
 4. App Store readiness: privacy, safety, account deletion, review materials, TestFlight and submission.
-5. Not in this spec: iPad-specific layouts (the app is iPhone only and runs on iPad in compatibility mode), widgets, Apple Watch, purchases (`docs/specs/05-premium-experience-with-transaction.md` leg `PRM-6`).
+5. Not in this spec: push notifications (`docs/specs/08-push-notifications.md` leg `PUSH-4`), iPad-specific layouts (the app is iPhone only and runs on iPad in compatibility mode), widgets, Apple Watch, purchases (`docs/specs/05-premium-experience-with-transaction.md` leg `PRM-6`).
 
 ## 2. Behavior
 
@@ -20,7 +20,7 @@ Related: `docs/brief.md` section 3.2, Clarifications "Clients" 1 to 4; `mobile-a
 
 1. Deployment target iOS 26.0, iPhone only, portrait and landscape, bundle id `social.writenow.app`, display name WriteNow, the Rook Apple Developer team.
 2. `WriteNowKit` modules: `WriteNowModels` (Codable models matching `backend/src/models/api`, decoded against `export:fixtures`), `WriteNowContent` (`LetterContent` to and from `AttributedString`, layout metrics shared by the renderer and editor), `WriteNowNetworking` (`APIClient`, endpoints, errors, retry, SSE parser), `WriteNowAuth` (`AuthService` protocol, token provider), `WriteNowFeatures` (one `@Observable` view model per feature).
-3. The app target holds views, the design system, and platform services: Amplify Cognito auth, APNs registration, PhotosPicker, VisionKit document camera, font registration, the draft store.
+3. The app target holds views, the design system, and platform services: Amplify Cognito auth, PhotosPicker, VisionKit document camera, font registration, the draft store.
 4. Debug builds talk to Test, Release builds to Prod; `Config/Local.xcconfig` points Debug at `http://localhost:4000`.
 
 ### 2.2 Authentication
@@ -55,7 +55,7 @@ A tab bar with Library, Inbox (badge with unread count), Write (a centered actio
 
 1. The share flow has the four steps of `docs/specs/04-web-app.md` section 2.8, plus the system share sheet for the link and the QR image, and Save to Photos for the QR image.
 2. Import opens the VisionKit document camera (or PhotosPicker), uploads the page, and opens the new letter with the confidence notice. It is Premium (`docs/specs/05-premium-experience-with-transaction.md` section 2.3).
-3. Account: name, email, Premium status, email and push preferences, blocked senders with Unblock, AI consent toggle, Terms, privacy policy, support, and Delete account.
+3. Account: name, email, Premium status, email preferences, notification settings (`docs/specs/08-push-notifications.md`), blocked senders with Unblock, AI consent toggle, Terms, privacy policy, support, and Delete account.
 4. Delete account is reached from Account in two taps, explains what is deleted, requires typing DELETE, calls `DELETE /v1/me`, signs out and returns to the welcome screen.
 
 ### 2.7 Writing Help and Knowledge
@@ -66,9 +66,7 @@ A tab bar with Library, Inbox (badge with unread count), Write (a centered actio
 
 ### 2.8 Push Notifications
 
-1. The app asks for notification permission after the user's first share or first received letter, never at launch, with a screen explaining why first.
-2. The device token is registered with `PUT /v1/me/devices/{token}` (environment `SANDBOX` in Debug, `PRODUCTION` in Release) and removed on sign out.
-3. Notifications: "<Author> sent you a letter" and "<Recipient> opened your letter", never including letter text. Tapping opens the letter.
+The iOS behavior of push notifications, from permission to badges, is specified in `docs/specs/08-push-notifications.md`.
 
 ### 2.9 Universal Links
 
@@ -115,7 +113,6 @@ The app calls the routes of `docs/specs/03-backend.md` section 4, `docs/specs/05
 | Resource | Construct | Stack | Grants |
 |---|---|---|---|
 | `/.well-known/apple-app-site-association` with content type `application/json` | `WebHosting` | App | None |
-| APNs key secret | `Secret` (`docs/specs/02-infrastructure.md` section 2.5) | Stateful | Read by `notifications` |
 | Demo account seeding script | `backend/` script `demo:seed` | None (runs with the project profile after confirmation) | Cognito admin and table writes for the demo account only |
 
 ## 6. Local Development
@@ -124,7 +121,6 @@ The app calls the routes of `docs/specs/03-backend.md` section 4, `docs/specs/05
 |---|---|---|---|---|
 | API | Stage API | Local server through `Config/Local.xcconfig` | Hand-written fakes in Kit tests | `API_BASE_URL` |
 | Auth | Amplify Cognito | `DevAuthService` sending `x-dev-caller`, compiled only into Debug builds with `LOCAL_AUTH=1` set by `Local.xcconfig` | Fake `AuthService` in tests | `LOCAL_AUTH` |
-| Push | APNs sandbox | Recording push on the local server; simulator push with `xcrun simctl push` | Fake registrar | `APP_PUSH` on the server |
 
 ## 7. Testing
 
@@ -139,7 +135,6 @@ The app calls the routes of `docs/specs/03-backend.md` section 4, `docs/specs/05
 | Item | Estimated fixed monthly cost |
 |---|---|
 | Apple Developer Program | Already paid for the Rook team |
-| APNs | 0 US dollars |
 
 ## 9. Legs
 
@@ -152,11 +147,10 @@ The app calls the routes of `docs/specs/03-backend.md` section 4, `docs/specs/05
 | `IOS-5` | Editor with toolbar, pickers, photos, autosave, draft store, focus mode | `mobile-app` | Kit unit tests; functional: write, autosave, relaunch, conflict |
 | `IOS-6` | Share flow, system share sheet, QR save, universal links | `mobile-app` | Kit unit tests; functional: each share mode, link opening |
 | `IOS-7` | Account, preferences, blocks, reports, account deletion | `mobile-app` | Kit unit tests; functional: block, report, deletion |
-| `IOS-8` | Push notifications: permission flow, registration, notification handling | `mobile-app` | Kit unit tests; functional: simulator push opens the letter |
-| `IOS-9` | Camera import | `mobile-app` | Kit unit tests; functional: import with fake OCR |
-| `IOS-10` | Writing help and knowledge screens with SSE streaming | `mobile-app` | Kit unit tests; functional: each action with the fake |
-| `IOS-11` | App Store readiness: privacy manifest, `make release-check`, `make screenshots`, `demo:seed`, `docs/runbooks/apple-developer.md` updated with the WriteNow app record, review notes and APNs key steps | `mobile-app`, `backend`, `docs` | `make release-check`; functional: screenshot flow; integration: demo account seeded in Test |
-| `IOS-12` | TestFlight and App Store submission with the owner | `mobile-app` | Beta App Review and App Review |
+| `IOS-8` | Camera import | `mobile-app` | Kit unit tests; functional: import with fake OCR |
+| `IOS-9` | Writing help and knowledge screens with SSE streaming | `mobile-app` | Kit unit tests; functional: each action with the fake |
+| `IOS-10` | App Store readiness: privacy manifest, `make release-check`, `make screenshots`, `demo:seed`, `docs/runbooks/apple-developer.md` updated with the WriteNow app record and review notes | `mobile-app`, `backend`, `docs` | `make release-check`; functional: screenshot flow; integration: demo account seeded in Test |
+| `IOS-11` | TestFlight and App Store submission with the owner | `mobile-app` | Beta App Review and App Review |
 
 ## Appendix: Implementation Progress
 
