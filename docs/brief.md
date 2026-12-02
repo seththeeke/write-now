@@ -74,7 +74,7 @@ Binding decisions, one numbered statement each, grouped by topic. Specs follow t
 
 ### Project and Repository
 
-1. The rewrite is built on branch `rewrite` and merges into `master`, the branch the pipeline builds.
+1. The rewrite is built on `master`, the branch the pipeline builds. Branch `rewrite` merged into `master` on 2026-12-01 with the baseline and specs; the legacy code is commit `b6ee8d1` and earlier, and the rewrite commits can be reverted to get it back.
 2. Every line of legacy code is rewritten; nothing from `infra/`, `backend-service/` or the legacy `web-app/` is copied. Legacy assets live in `docs/legacy/` until a leg moves them into a package.
 3. The blueprint's reusable review subagents are not part of this repository; its playbooks, standards, scripts and skills are.
 4. AWS profile `writenow`, region `us-east-1`, account of the legacy system. Test and Prod both run in that account.
