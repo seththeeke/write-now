@@ -46,9 +46,9 @@ function buildSpecs(): string[] {
 }
 
 describe("PipelineStack", () => {
-  it("builds a V2 pipeline named WriteNowPipeline", () => {
+  it("builds a V2 pipeline named after the project", () => {
     t.hasResourceProperties("AWS::CodePipeline::Pipeline", {
-      Name: "WriteNowPipeline",
+      Name: "WriteNow",
       PipelineType: "V2",
     });
   });
@@ -148,7 +148,7 @@ describe("PipelineStack", () => {
 
   it("runs daily at 10:00 UTC on a schedule", () => {
     t.hasResourceProperties("AWS::Scheduler::Schedule", {
-      Name: "WriteNowPipeline-DailyRun",
+      Name: "WriteNow-DailyPipelineRun",
       ScheduleExpression: "cron(0 10 * * ? *)",
       Target: Match.objectLike({ Arn: Match.anyValue() }),
     });

@@ -28,7 +28,7 @@ export class PipelineStack extends Stack {
       account: this.account,
     });
     this.delivery = new DeliveryPipeline(this, "Delivery", {
-      pipelineName: `${CONFIG.projectName}Pipeline`,
+      pipelineName: CONFIG.projectName,
       alerts: this.alerts.topic,
       webDistDir: props.webDistDir,
     });

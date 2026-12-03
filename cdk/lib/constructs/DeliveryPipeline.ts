@@ -139,7 +139,7 @@ export class DeliveryPipeline extends Construct {
     failures.node.addDependency(props.alerts);
 
     new Schedule(this, "DailyRun", {
-      scheduleName: `${props.pipelineName}-DailyRun`,
+      scheduleName: `${props.pipelineName}-DailyPipelineRun`,
       description: "Runs the WriteNow pipeline daily at 10:00 UTC.",
       schedule: DAILY_RUN,
       target: new CodePipelineStartPipelineExecution(this.pipeline.pipeline),

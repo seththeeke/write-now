@@ -31,7 +31,7 @@ Related: `docs/brief.md` section 3.3, Clarifications "Admin" 1 to 3; `docs/specs
 
 ### 2.3 Pipeline
 
-1. `/admin/pipeline` lists the last 20 executions of `WriteNowPipeline`, newest first: status (`IN_PROGRESS`, `SUCCEEDED`, `FAILED`, `STOPPED`, `SUPERSEDED`), trigger (`SCHEDULE` for the daily schedule's role, `ADMIN` for the admin bundle's role, `MANUAL` otherwise), start and last update times, the source commit id and message, and each stage (Source, Build, UpdatePipeline, Test, VerifyTest, Prod, VerifyProd) with its status, in order. A failed stage links to its CodeBuild log in the AWS console.
+1. `/admin/pipeline` lists the last 20 executions of the pipeline `WriteNow`, newest first: status (`IN_PROGRESS`, `SUCCEEDED`, `FAILED`, `STOPPED`, `SUPERSEDED`), trigger (`SCHEDULE` for the daily schedule's role, `ADMIN` for the admin bundle's role, `MANUAL` otherwise), start and last update times, the source commit id and message, and each stage (Source, Build, UpdatePipeline, Test, VerifyTest, Prod, VerifyProd) with its status, in order. A failed stage links to its CodeBuild log in the AWS console.
 2. "Run pipeline now" starts an execution after a confirmation dialog and shows it at the top of the list. It is disabled while an execution is in progress.
 3. The page refreshes every 30 seconds while an execution is in progress.
 4. The pipeline is account-wide, so the Test and Prod consoles show the same executions and either can start one.
@@ -63,7 +63,7 @@ Related: `docs/brief.md` section 3.3, Clarifications "Admin" 1 to 3; `docs/specs
 
 ### 2.5 Andon Cord
 
-1. `WriteNowPipeline` holds two monthly cost budgets filtered by service: `WriteNow-Bedrock` (`Amazon Bedrock`, 20 US dollars) and `WriteNow-Textract` (`Amazon Textract`, 5 US dollars). Each notifies on actual spend at 100%, 150% and 200% to the SNS topic `WriteNow-Andon` and the alert email, so a cord released mid-month is pulled again if spend keeps growing.
+1. The stack `WriteNowPipeline` holds two monthly cost budgets filtered by service: `WriteNow-Bedrock` (`Amazon Bedrock`, 20 US dollars) and `WriteNow-Textract` (`Amazon Textract`, 5 US dollars). Each notifies on actual spend at 100%, 150% and 200% to the SNS topic `WriteNow-Andon` and the alert email, so a cord released mid-month is pulled again if spend keeps growing.
 2. The `andonCord` function in `WriteNowPipeline`, subscribed to `WriteNow-Andon`, writes the andon flag in both stages' Library tables with `pulled` true, the budget name as `reason`, `pulledBy` `BUDGET` and the time.
 3. While the flag is pulled in a stage, every AI route and photo import route returns `503 PAUSED` with "Writing help and photo import are paused right now. Please try again later." Every other feature keeps working. The flag is read through `ConfigService` with the same 60 second cache; a failed read does not pause anything.
 4. `/admin/andon` (also on the overview) shows the flag, its reason and who pulled it, and "Pull" and "Release" with a confirmation; `PUT /v1/admin/andon` writes it with `pulledBy` `ADMIN`. Each stage is released on its own.
@@ -123,7 +123,7 @@ Bundle: `admin`, route list `adminRoutes.ts`. `GET /v1/app-config` appends to `p
 
 | Resource | Construct | Stack | Grants |
 |---|---|---|---|
-| `admin` bundle and its role `WriteNow-AdminApiRole-<Stage>` | `ApiBundle` | App | Library read and write; accounts read and update; letters read and update `moderationStatus`; `cognito-idp:AdminDisableUser`, `AdminEnableUser`, `AdminListGroupsForUser` on the stage pool; `codepipeline:ListPipelineExecutions`, `GetPipelineExecution`, `ListActionExecutions`, `StartPipelineExecution` on `WriteNowPipeline` |
+| `admin` bundle and its role `WriteNow-AdminApiRole-<Stage>` | `ApiBundle` | App | Library read and write; accounts read and update; letters read and update `moderationStatus`; `cognito-idp:AdminDisableUser`, `AdminEnableUser`, `AdminListGroupsForUser` on the stage pool; `codepipeline:ListPipelineExecutions`, `GetPipelineExecution`, `ListActionExecutions`, `StartPipelineExecution` on the pipeline `WriteNow` |
 | Config reads | Every bundle | App | `dynamodb:GetItem` on the Library table (already granted) |
 | Budgets `WriteNow-Bedrock`, `WriteNow-Textract` and topic `WriteNow-Andon` | `PipelineStack` | `WriteNowPipeline` | Budgets publish to the topic |
 | `andonCord` function | `Function` subscribed to `WriteNow-Andon` | `WriteNowPipeline` | `dynamodb:PutItem` on the two stages' Library tables, item `SYSTEM#ANDON` only (leading keys condition) |
