@@ -140,10 +140,13 @@ export class WebHosting extends Construct {
       comment: resourceName("Web", props.stage),
       defaultRootObject: "index.html",
       priceClass: PriceClass.PRICE_CLASS_100,
-      minimumProtocolVersion: SecurityPolicyProtocol.TLS_V1_2_2021,
       ...(props.domain === undefined
         ? {}
-        : { domainNames: props.domain.names, certificate: props.domain.certificate }),
+        : {
+            domainNames: props.domain.names,
+            certificate: props.domain.certificate,
+            minimumProtocolVersion: SecurityPolicyProtocol.TLS_V1_2_2021,
+          }),
       defaultBehavior: {
         origin: S3BucketOrigin.withOriginAccessControl(this.bucket),
         viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,

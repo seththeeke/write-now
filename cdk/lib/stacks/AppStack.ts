@@ -25,6 +25,9 @@ export interface AppStackProps extends StackProps {
 export class AppStack extends Stack {
   readonly apiUrl: string;
   readonly webUrl: string;
+  /** Outputs the pipeline's verification steps read. */
+  readonly apiUrlOutput: CfnOutput;
+  readonly webUrlOutput: CfnOutput;
 
   constructor(scope: Construct, id: string, props: AppStackProps) {
     super(scope, id, props);
@@ -75,8 +78,14 @@ export class AppStack extends Stack {
     siteDomain?.pointAt(web.distribution);
     this.webUrl = names === null ? web.defaultUrl : `https://${names.site}`;
 
-    new CfnOutput(this, "ApiUrl", { value: this.apiUrl, description: "The stage API base URL." });
-    new CfnOutput(this, "WebUrl", { value: this.webUrl, description: "The stage web URL." });
+    this.apiUrlOutput = new CfnOutput(this, "ApiUrl", {
+      value: this.apiUrl,
+      description: "The stage API base URL.",
+    });
+    this.webUrlOutput = new CfnOutput(this, "WebUrl", {
+      value: this.webUrl,
+      description: "The stage web URL.",
+    });
     new CfnOutput(this, "WebDefaultUrl", {
       value: web.defaultUrl,
       description: "The CloudFront default URL.",
