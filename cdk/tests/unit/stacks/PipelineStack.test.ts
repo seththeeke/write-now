@@ -73,6 +73,22 @@ describe("PipelineStack", () => {
     expect(CONNECTION_PARAMETER).toBe("/write-now/github-connection-arn");
   });
 
+  it("lets the source action use the connection under its current service name", () => {
+    t.hasResourceProperties("AWS::IAM::Policy", {
+      PolicyDocument: {
+        Statement: Match.arrayWith([
+          Match.objectLike({
+            Action: Match.arrayWith([
+              "codeconnections:UseConnection",
+              "codestar-connections:UseConnection",
+            ]),
+            Effect: "Allow",
+          }),
+        ]),
+      },
+    });
+  });
+
   it("runs every gate and synth with the pinned CDK CLI", () => {
     expect(SYNTH_COMMANDS).toEqual([
       "node scripts/run-packages.mjs ci",

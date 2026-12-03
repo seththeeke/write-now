@@ -1,7 +1,7 @@
 import { Stack, Validations } from "aws-cdk-lib";
 import { BuildSpec, ComputeType, LinuxArmBuildImage } from "aws-cdk-lib/aws-codebuild";
 import { PipelineNotificationEvents, PipelineType } from "aws-cdk-lib/aws-codepipeline";
-import { PolicyStatement } from "aws-cdk-lib/aws-iam";
+import { PolicyStatement, Role } from "aws-cdk-lib/aws-iam";
 import { Schedule, ScheduleExpression } from "aws-cdk-lib/aws-scheduler";
 import { CodePipelineStartPipelineExecution } from "aws-cdk-lib/aws-scheduler-targets";
 import type { ITopic } from "aws-cdk-lib/aws-sns";
@@ -113,6 +113,24 @@ export class DeliveryPipeline extends Construct {
     });
     this.stages = STAGES.map((stage) => this.addStage(stage, props.webDistDir));
     this.pipeline.buildPipeline();
+    /*
+     * Connections created since the CodeConnections rename have codeconnections
+     * ARNs, which need the codeconnections action; CDK grants only the older
+     * codestar-connections name, and the first deploy failed on it.
+     */
+    const sourceRoles = this.pipeline.pipeline.node
+      .findAll()
+      .filter(
+        (child): child is Role => child instanceof Role && child.node.path.includes("/Source/"),
+      );
+    for (const role of sourceRoles) {
+      role.addToPrincipalPolicy(
+        new PolicyStatement({
+          actions: ["codeconnections:UseConnection"],
+          resources: [connectionArn],
+        }),
+      );
+    }
 
     const failures = this.pipeline.pipeline.notifyOn("PipelineFailed", props.alerts, {
       events: [PipelineNotificationEvents.PIPELINE_EXECUTION_FAILED],
