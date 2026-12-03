@@ -1,0 +1,85 @@
+import { CfnOutput, Stack, type StackProps } from "aws-cdk-lib";
+import type { Construct } from "constructs";
+import { healthRoutes } from "../../../backend/src/controller/web-api/health/healthRoutes";
+import { domainNames, stageValue, type StageName } from "../config";
+import { ApiBundle } from "../constructs/ApiBundle";
+import { ApiDomain } from "../constructs/ApiDomain";
+import { HttpApi } from "../constructs/HttpApi";
+import { SiteDomain } from "../constructs/SiteDomain";
+import { WebHosting } from "../constructs/WebHosting";
+import type { StatefulStack } from "./StatefulStack";
+
+export interface AppStackProps extends StackProps {
+  stage: StageName;
+  stateful: StatefulStack;
+  webDistDir: string;
+  /** Overrides blueprint.config.json's domain, for tests. */
+  domain?: ReturnType<typeof domainNames>;
+}
+
+/**
+ * The HTTP API with its bundles, web hosting with the stage config.json, and the
+ * stage's domain records (docs/standards/aws.md section 5). Replaceable; it
+ * receives stateful resources from the stateful stack and never the reverse.
+ */
+export class AppStack extends Stack {
+  readonly apiUrl: string;
+  readonly webUrl: string;
+
+  constructor(scope: Construct, id: string, props: AppStackProps) {
+    super(scope, id, props);
+    this.addStackDependency(props.stateful);
+    const names = props.domain === undefined ? domainNames(props.stage) : props.domain;
+    const siteDomain =
+      names === null
+        ? undefined
+        : new SiteDomain(this, "SiteDomain", {
+            name: names.site,
+            hostedZoneId: names.hostedZoneId,
+            zoneName: names.zoneName,
+          });
+
+    const http = new HttpApi(this, "HttpApi", {
+      stage: props.stage,
+      allowOrigins: names === null ? ["*"] : [`https://${names.site}`],
+    });
+    new ApiBundle(this, "Health", {
+      stage: props.stage,
+      api: http.api,
+      bundle: "health",
+      name: "Health",
+      description: "GET /v1/health",
+      routes: healthRoutes,
+    });
+    this.apiUrl =
+      names === null
+        ? http.url
+        : new ApiDomain(this, "ApiDomain", {
+            name: names.api,
+            hostedZoneId: names.hostedZoneId,
+            zoneName: names.zoneName,
+            api: http.api,
+          }).url;
+
+    const web = new WebHosting(this, "Web", {
+      stage: props.stage,
+      webDistDir: props.webDistDir,
+      stageConfig: { stage: stageValue(props.stage), apiUrl: this.apiUrl },
+      connectSources: [
+        names === null ? `https://*.execute-api.${this.region}.amazonaws.com` : this.apiUrl,
+      ],
+      ...(siteDomain === undefined || names === null
+        ? {}
+        : { domain: { names: [names.site], certificate: siteDomain.certificate } }),
+    });
+    siteDomain?.pointAt(web.distribution);
+    this.webUrl = names === null ? web.defaultUrl : `https://${names.site}`;
+
+    new CfnOutput(this, "ApiUrl", { value: this.apiUrl, description: "The stage API base URL." });
+    new CfnOutput(this, "WebUrl", { value: this.webUrl, description: "The stage web URL." });
+    new CfnOutput(this, "WebDefaultUrl", {
+      value: web.defaultUrl,
+      description: "The CloudFront default URL.",
+    });
+  }
+}

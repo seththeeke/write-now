@@ -1,0 +1,63 @@
+import { RemovalPolicy } from "aws-cdk-lib";
+import { CorsHttpMethod, HttpApi as HttpApiV2, type CfnStage } from "aws-cdk-lib/aws-apigatewayv2";
+import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
+import { Construct } from "constructs";
+import { resourceName, type StageName } from "../config";
+
+export interface HttpApiProps {
+  stage: StageName;
+  /** Web origins allowed by CORS: the stage's site URLs. */
+  allowOrigins: string[];
+}
+
+/** JSON access log fields, one line per request. */
+export const ACCESS_LOG_FORMAT = JSON.stringify({
+  requestId: "$context.requestId",
+  routeKey: "$context.routeKey",
+  status: "$context.status",
+  latencyMs: "$context.responseLatency",
+  integrationError: "$context.integrationErrorMessage",
+  sourceIp: "$context.identity.sourceIp",
+  time: "$context.requestTime",
+});
+
+/**
+ * The project HTTP API (docs/standards/aws.md section 6): CORS for the stage's
+ * web origins, JSON access logs, and default throttling of 20 requests per
+ * second with a burst of 40.
+ */
+export class HttpApi extends Construct {
+  readonly api: HttpApiV2;
+
+  constructor(scope: Construct, id: string, props: HttpApiProps) {
+    super(scope, id);
+    this.api = new HttpApiV2(this, "Api", {
+      apiName: resourceName("Api", props.stage),
+      corsPreflight: {
+        allowOrigins: props.allowOrigins,
+        allowMethods: [
+          CorsHttpMethod.GET,
+          CorsHttpMethod.POST,
+          CorsHttpMethod.PUT,
+          CorsHttpMethod.PATCH,
+          CorsHttpMethod.DELETE,
+          CorsHttpMethod.OPTIONS,
+        ],
+        allowHeaders: ["authorization", "content-type"],
+      },
+    });
+    const accessLogs = new LogGroup(this, "AccessLogs", {
+      logGroupName: `/aws/apigateway/${resourceName("Api", props.stage)}`,
+      retention: RetentionDays.TWO_WEEKS,
+      removalPolicy: RemovalPolicy.DESTROY,
+    });
+    const stage = this.api.defaultStage?.node.defaultChild as CfnStage;
+    stage.accessLogSettings = { destinationArn: accessLogs.logGroupArn, format: ACCESS_LOG_FORMAT };
+    stage.defaultRouteSettings = { throttlingRateLimit: 20, throttlingBurstLimit: 40 };
+  }
+
+  /** The API's base URL, without a trailing slash. */
+  get url(): string {
+    return this.api.apiEndpoint;
+  }
+}
