@@ -134,6 +134,8 @@ export class DeliveryPipeline extends Construct {
 
     const failures = this.pipeline.pipeline.notifyOn("PipelineFailed", props.alerts, {
       events: [PipelineNotificationEvents.PIPELINE_EXECUTION_FAILED],
+      /* Named after the pipeline, so replacing the pipeline never collides with the old rule's name. */
+      notificationRuleName: `${props.pipelineName}-PipelineFailed`,
     });
     /* The rule is rejected unless the topic policy granting CodeStar Notifications exists first. */
     failures.node.addDependency(props.alerts);

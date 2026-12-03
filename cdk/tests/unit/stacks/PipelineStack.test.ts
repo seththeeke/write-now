@@ -156,6 +156,7 @@ describe("PipelineStack", () => {
 
   it("notifies the alert topic on failure and holds the 25 dollar budget", () => {
     t.hasResourceProperties("AWS::CodeStarNotifications::NotificationRule", {
+      Name: "WriteNow-PipelineFailed",
       EventTypeIds: ["codepipeline-pipeline-pipeline-execution-failed"],
     });
     t.hasResourceProperties("AWS::SNS::Subscription", { Endpoint: "seththeeke@gmail.com" });
