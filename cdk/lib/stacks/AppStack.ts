@@ -1,10 +1,11 @@
 import { CfnOutput, Stack, type StackProps } from "aws-cdk-lib";
 import type { Construct } from "constructs";
 import { healthRoutes } from "../../../backend/src/controller/web-api/health/healthRoutes";
-import { domainNames, stageValue, type StageName } from "../config";
+import { domainNames, isProd, stageValue, type StageName } from "../config";
 import { STATIONERY_ASSETS_DIR } from "../paths";
 import { ApiBundle } from "../constructs/ApiBundle";
 import { QR_PATH, STATIONERY_PATH, STATIONERY_PREFIX } from "../content";
+import { SesBounceAlarm, TableThrottleAlarm } from "../constructs/Alarm";
 import { ApiDomain } from "../constructs/ApiDomain";
 import { ContentUpload } from "../constructs/ContentUpload";
 import { HttpApi } from "../constructs/HttpApi";
@@ -97,6 +98,8 @@ export class AppStack extends Stack {
     }
     this.webUrl = names === null ? web.defaultUrl : `https://${names.site}`;
 
+    this.addAlarms(props);
+
     this.apiUrlOutput = new CfnOutput(this, "ApiUrl", {
       value: this.apiUrl,
       description: "The stage API base URL.",
@@ -109,5 +112,25 @@ export class AppStack extends Stack {
       value: web.defaultUrl,
       description: "The CloudFront default URL.",
     });
+  }
+
+  /**
+   * Stage alarms beyond those each construct adds for itself (Function, HttpApi):
+   * throttles on every table, and in Prod the account's SES bounce rate, which one
+   * alarm covers for both stages (docs/specs/02-infrastructure.md section 6).
+   */
+  private addAlarms(props: AppStackProps): void {
+    const tables = [
+      ["Library", props.stateful.library],
+      ...Object.entries(props.stateful.legacy),
+    ] as const;
+    for (const [name, table] of tables) {
+      new TableThrottleAlarm(this, `${name}TableAlarm`, {
+        stage: props.stage,
+        table: table.table,
+        name,
+      });
+    }
+    if (isProd(props.stage)) new SesBounceAlarm(this, "SesAlarm", { stage: props.stage });
   }
 }

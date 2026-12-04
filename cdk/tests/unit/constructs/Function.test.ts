@@ -49,4 +49,30 @@ describe("Function", () => {
       Environment: { Variables: Match.objectLike({ STAGE: "PROD", EXTRA: "1" }) },
     });
   });
+
+  it("alarms on more than 3 errors and on p95 duration above 80% of the timeout", () => {
+    const stack = testStack();
+    new Function(stack, "Letters", {
+      stage: "Prod",
+      name: "Letters",
+      entry: "controller/web-api/health/handler.ts",
+      description: "Letters",
+      timeout: Duration.seconds(20),
+    });
+    const t = template(stack);
+    t.hasResourceProperties("AWS::CloudWatch::Alarm", {
+      AlarmName: "WriteNow-LettersErrors-Prod",
+      MetricName: "Errors",
+      Statistic: "Sum",
+      Period: 300,
+      Threshold: 3,
+    });
+    t.hasResourceProperties("AWS::CloudWatch::Alarm", {
+      AlarmName: "WriteNow-LettersDuration-Prod",
+      MetricName: "Duration",
+      ExtendedStatistic: "p95",
+      Threshold: 16000,
+      EvaluationPeriods: 3,
+    });
+  });
 });

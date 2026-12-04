@@ -10,6 +10,7 @@ import { legacyTableProps, type LegacyTableId } from "../legacyTables";
 
 /** Physical names the pipeline's verification step reads, read-only (docs/specs/02-infrastructure.md section 9). */
 export interface VerificationTargets {
+  stage: StageName;
   stackName: string;
   tables: string[];
   buckets: string[];
@@ -101,6 +102,7 @@ export class StatefulStack extends Stack {
   /** Physical names only, because the pipeline stack cannot reference this stack's attributes. */
   verificationTargets(): VerificationTargets {
     return {
+      stage: this.stage,
       stackName: this.stackName,
       tables: [this.library, ...Object.values(this.legacy)].map((table) => table.tableName),
       buckets: [this.attachments, this.stationery].flatMap((bucket) =>

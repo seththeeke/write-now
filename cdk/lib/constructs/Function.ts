@@ -7,6 +7,7 @@ import { Construct } from "constructs";
 import { resourceName, stageValue, type StageName } from "../config";
 import { acknowledge } from "../nag";
 import { BACKEND_DIR, backendEntry } from "../paths";
+import { Alarm, ALARM_PERIOD } from "./Alarm";
 
 export interface FunctionProps {
   stage: StageName;
@@ -34,6 +35,7 @@ export class Function extends Construct {
   constructor(scope: Construct, id: string, props: FunctionProps) {
     super(scope, id);
     const functionName = resourceName(props.name, props.stage);
+    const timeout = props.timeout ?? Duration.seconds(10);
     this.logGroup = new LogGroup(this, "Logs", {
       logGroupName: `/aws/lambda/${functionName}`,
       retention: RetentionDays.TWO_WEEKS,
@@ -56,7 +58,7 @@ export class Function extends Construct {
       runtime: Runtime.NODEJS_22_X,
       architecture: Architecture.ARM_64,
       memorySize: props.memorySize ?? 256,
-      timeout: props.timeout ?? Duration.seconds(10),
+      timeout,
       loggingFormat: LoggingFormat.JSON,
       logGroup: this.logGroup,
       environment: {
@@ -74,6 +76,7 @@ export class Function extends Construct {
           "import { createRequire } from 'module';const require = createRequire(import.meta.url);",
       },
     });
+    this.addAlarms(props, timeout);
     acknowledge(this.function, [
       {
         id: "AwsSolutions-L1",
@@ -81,5 +84,27 @@ export class Function extends Construct {
           "Node.js 22 is the project Lambda runtime (docs/standards/aws.md section 8), matching the local toolchain; it changes with that standard.",
       },
     ]);
+  }
+
+  /**
+   * More than 3 errors in 5 minutes, and p95 duration above 80% of the timeout
+   * for 15 minutes (docs/specs/02-infrastructure.md section 6).
+   */
+  private addAlarms(props: FunctionProps, timeout: Duration): void {
+    new Alarm(this, "Errors", {
+      stage: props.stage,
+      name: `${props.name}Errors`,
+      description: `${props.name} Lambda errors.`,
+      metric: this.function.metricErrors({ period: ALARM_PERIOD, statistic: "Sum" }),
+      threshold: 3,
+    });
+    new Alarm(this, "Duration", {
+      stage: props.stage,
+      name: `${props.name}Duration`,
+      description: `${props.name} Lambda p95 duration near its timeout.`,
+      metric: this.function.metricDuration({ period: ALARM_PERIOD, statistic: "p95" }),
+      threshold: timeout.toMilliseconds() * 0.8,
+      evaluationPeriods: 3,
+    });
   }
 }

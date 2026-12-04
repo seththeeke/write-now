@@ -149,6 +149,7 @@ describe("PipelineStack", () => {
 
   it("lets verification read each stage's stateful resources by name, read-only", () => {
     const statements = verificationStatements(new Stack(), "WriteNowApp-Test", {
+      stage: "Test",
       stackName: "WriteNowStateful-Test",
       tables: ["WriteNow-Library-Test"],
       buckets: ["write-now-attachments-test-1"],
@@ -157,6 +158,7 @@ describe("PipelineStack", () => {
       "cloudformation:DescribeStacks",
       "cloudformation:DescribeStackResources",
       "dynamodb:DescribeTable",
+      "cloudwatch:DescribeAlarms",
       "s3:ListBucket",
     ]);
     const policies = JSON.stringify(t.findResources("AWS::IAM::Policy"));
@@ -166,6 +168,7 @@ describe("PipelineStack", () => {
       ":table/WriteNow-Library-Test",
       ":table/WriteNow-Document-Test",
       ":table/WriteNow-Library-Prod",
+      ":alarm:WriteNow-*-Test",
     ]) {
       expect(policies).toContain(name);
     }

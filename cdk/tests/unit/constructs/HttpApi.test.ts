@@ -42,4 +42,17 @@ describe("HttpApi", () => {
       "time",
     ]);
   });
+
+  it("alarms on more than 5 server errors in 5 minutes", () => {
+    const stack = testStack();
+    new HttpApi(stack, "Http", { stage: "Test", allowOrigins: ["https://test.writenow.social"] });
+    template(stack).hasResourceProperties("AWS::CloudWatch::Alarm", {
+      AlarmName: "WriteNow-Api5xx-Test",
+      MetricName: "5xx",
+      Namespace: "AWS/ApiGateway",
+      Statistic: "Sum",
+      Period: 300,
+      Threshold: 5,
+    });
+  });
 });

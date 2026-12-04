@@ -216,3 +216,12 @@ Steps 9 and 11 combine when the certificate validates within the pipeline run. B
 4. The origins reference their buckets by name, and the `Bucket` construct's `cloudFrontReadPrefixes` grants read on the served prefix to CloudFront distributions of this account. A policy naming one distribution would make the stateful stack reference the app stack.
 5. The local server serves `/stationery/*` from `cdk/assets/stationery/`.
 6. Gates: `cdk` build clean, lint 0 warnings, 82 unit tests with every file at 90% or more, functional synth with zero cdk-nag findings; `backend` build clean, lint 0 warnings, 75 unit tests with every file at 90% or more, 7 functional tests including `/stationery/alphabet/A.png`.
+
+### `INF-4`, 2026-12-04
+
+1. The `Alarm` construct alarms above a threshold, treats missing data as not breaching, and notifies `WriteNow-Alerts` on alarm and on recovery; it references the pipeline stack's topic by name.
+2. Each construct adds its own alarms, so resources added by later legs are covered without a list to maintain: `Function` adds errors above 3 in 5 minutes and p95 duration above 80% of its timeout for 15 minutes; `HttpApi` adds 5xx above 5 in 5 minutes. `WriteNowApp-<Stage>` adds throttle alarms for each table of its stateful stack, and in Prod the SES bounce rate alarm, one alarm for the account's single SES reputation.
+3. The dead-letter queue alarm belongs to the `Queue` construct and the Bedrock throttle alarm to the AI bundle; each arrives with the first leg that creates its resource (`docs/specs/03-backend.md`, `docs/specs/06-ai-enabled-letter-editing.md`).
+4. The verification steps gain `cloudwatch:DescribeAlarms` on `WriteNow-*-<Stage>`, and `cdk/tests/integration/alarms.integration.test.ts` checks the stage's alarms and their action.
+5. Pipeline execution `3a7593ab-7382-4b32-9387-1fffa74dc461` deployed legs `INF-1` and `INF-2` to Test and Prod with both verification steps green.
+6. Gates: build clean; lint 0 warnings; 88 unit tests, every file at 90% or more; functional synth with zero cdk-nag findings.

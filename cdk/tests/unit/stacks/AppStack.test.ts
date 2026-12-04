@@ -104,6 +104,30 @@ describe("AppStack", () => {
     );
   });
 
+  it("alarms on every table's throttles, and on SES bounces in Prod only", () => {
+    const names = (stage: "Test" | "Prod"): string[] =>
+      Object.values(template(appStack(stage).stack).findResources("AWS::CloudWatch::Alarm")).map(
+        (alarm) => (alarm as { Properties: { AlarmName: string } }).Properties.AlarmName,
+      );
+    expect(names("Test")).toEqual(
+      expect.arrayContaining([
+        "WriteNow-Api5xx-Test",
+        "WriteNow-HealthErrors-Test",
+        "WriteNow-HealthDuration-Test",
+        "WriteNow-LibraryThrottles-Test",
+        "WriteNow-AccountThrottles-Test",
+        "WriteNow-DocumentThrottles-Test",
+        "WriteNow-StationeryThrottles-Test",
+        "WriteNow-ScheduledShareThrottles-Test",
+      ]),
+    );
+    expect(names("Test")).not.toContain("WriteNow-SesBounceRate-Test");
+    expect(names("Prod")).toEqual(
+      expect.arrayContaining(["WriteNow-LibraryThrottles-Prod", "WriteNow-SesBounceRate-Prod"]),
+    );
+    expect(names("Prod")).not.toContain("WriteNow-AccountThrottles-Prod");
+  });
+
   it("depends on the stateful stack and never the reverse", () => {
     const { stack, stateful } = appStack("Test", TEST_DOMAIN);
     expect(stack.dependencies).toContain(stateful);

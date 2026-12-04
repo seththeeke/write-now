@@ -3,6 +3,7 @@ import { CorsHttpMethod, HttpApi as HttpApiV2, type CfnStage } from "aws-cdk-lib
 import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { Construct } from "constructs";
 import { resourceName, type StageName } from "../config";
+import { Alarm, ALARM_PERIOD } from "./Alarm";
 
 export interface HttpApiProps {
   stage: StageName;
@@ -54,6 +55,13 @@ export class HttpApi extends Construct {
     const stage = this.api.defaultStage?.node.defaultChild as CfnStage;
     stage.accessLogSettings = { destinationArn: accessLogs.logGroupArn, format: ACCESS_LOG_FORMAT };
     stage.defaultRouteSettings = { throttlingRateLimit: 20, throttlingBurstLimit: 40 };
+    new Alarm(this, "ServerErrors", {
+      stage: props.stage,
+      name: "Api5xx",
+      description: "HTTP API 5xx responses above 5 in 5 minutes.",
+      metric: this.api.metricServerError({ period: ALARM_PERIOD, statistic: "Sum" }),
+      threshold: 5,
+    });
   }
 
   /** The API's base URL, without a trailing slash. */

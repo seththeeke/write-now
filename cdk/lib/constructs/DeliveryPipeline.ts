@@ -1,4 +1,4 @@
-import { Stack, Validations } from "aws-cdk-lib";
+import { ArnFormat, Stack, Validations } from "aws-cdk-lib";
 import { BuildSpec, ComputeType, LinuxArmBuildImage } from "aws-cdk-lib/aws-codebuild";
 import { PipelineNotificationEvents, PipelineType } from "aws-cdk-lib/aws-codepipeline";
 import { PolicyStatement, Role } from "aws-cdk-lib/aws-iam";
@@ -75,6 +75,17 @@ export function verificationStatements(
       resources: targets.tables.map((table) =>
         pipelineStack.formatArn({ service: "dynamodb", resource: "table", resourceName: table }),
       ),
+    }),
+    new PolicyStatement({
+      actions: ["cloudwatch:DescribeAlarms"],
+      resources: [
+        pipelineStack.formatArn({
+          service: "cloudwatch",
+          resource: "alarm",
+          resourceName: `${CONFIG.projectName}-*-${targets.stage}`,
+          arnFormat: ArnFormat.COLON_RESOURCE_NAME,
+        }),
+      ],
     }),
     new PolicyStatement({
       actions: ["s3:ListBucket"],
