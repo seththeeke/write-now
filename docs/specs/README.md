@@ -42,3 +42,4 @@ Each leg is one commit, in this order (`docs/standards/specs-and-legs.md`). Legs
 
 | Date | Pipeline execution | Test | Prod |
 |---|---|---|---|
+| 2026-12-02 | `e44a05d4-c7ac-4499-ba8b-cbfc27702fc0` (first run, all stages and both verification steps green) | `https://test.writenow.social`, `https://api.test.writenow.social` | CloudFront and API Gateway default URLs (stack outputs `WebUrl` and `ApiUrl` of `WriteNowApp-Prod`) |

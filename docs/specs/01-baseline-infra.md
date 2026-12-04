@@ -144,3 +144,14 @@ Local-only routes: `GET /local/status`, `POST /local/reset`.
 2. The `sourceBranch` context of the original plan is not needed: work happens on `master` (`docs/brief.md` Clarifications "Project and Repository" 1).
 3. CloudFront's minimum TLS version is set only with a custom certificate, where it takes effect.
 4. Gates: build clean; lint 0 warnings; 59 unit tests, every file at 100% lines and statements and at least 90% branches; the functional synth of the whole app reports zero cdk-nag findings; `npm run synth` with the project profile produces the pipeline and both stage assemblies with no warnings.
+
+### `BI-5`, 2026-12-02
+
+1. With the owner: `CDKToolkit` updated from bootstrap version 14 to 34; connection `WriteNow-GitHub` created, its ARN stored at `/write-now/github-connection-arn`, and authorized by the owner; `master` pushed; `WriteNowPipeline` deployed.
+2. Three first-deploy failures were fixed in code: the source action needed `codeconnections:UseConnection` for the connection's `codeconnections` ARN; the first CodeStar notification rule in the account raced the creation of its service-linked role; and the pipeline is named `WriteNow`, after `projectName`, as `docs/standards/aws.md` section 2 and `scripts/watch-pipeline.mjs` expect, with its failure rule named `WriteNow-PipelineFailed` so the replacement did not collide.
+3. Execution `e44a05d4-c7ac-4499-ba8b-cbfc27702fc0` ran green through Build, UpdatePipeline, Assets, Test with `VerifyTest`, and Prod with `VerifyProd`, in 31 minutes. Afterwards `GET https://api.test.writenow.social/v1/health` returns `{"status":"OK","stage":"TEST"}`, the Prod API default URL returns `PROD`, both sites serve `/health` and their stage `config.json`, and the legacy `https://writenow.social` still answers `200`.
+
+### `BI-6`, 2026-12-02
+
+1. `README.md` is WriteNow's quick start: Node.js 22, setup, Playwright's browser, `npm run dev`, `npm run verify`, the stage URLs, and starting and following the pipeline.
+2. `docs/runbooks/aws-account-setup.md` section 6 records the notification role race, the pipeline name and its rule name, and the bootstrap version move; `docs/runbooks/github-connection.md` records the `codeconnections` permission and authorizing before the first run.
