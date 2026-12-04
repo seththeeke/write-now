@@ -17,6 +17,7 @@ import { AwsSolutionsChecks } from "cdk-nag";
 import { Construct } from "constructs";
 import { CONFIG, stackName, STAGES, type BlueprintConfig, type StageName } from "../config";
 import { acknowledge } from "../nag";
+import type { VerificationTargets } from "../stacks/StatefulStack";
 import { WriteNowStage } from "../stage";
 
 /** The CDK CLI the pipeline runs, matching cdk/package.json. */
@@ -43,6 +44,44 @@ export const SYNTH_COMMANDS = [
   "npm run test:functional",
   "cd cdk && npx cdk synth --quiet",
 ];
+
+/**
+ * The verification step's read-only grants: the app stack's outputs, the
+ * stateful stack's resource list, and its named tables and buckets. Built from
+ * physical names, because a pipeline stack cannot reference a stage's attributes.
+ */
+export function verificationStatements(
+  pipelineStack: Stack,
+  appStackName: string,
+  targets: VerificationTargets,
+): PolicyStatement[] {
+  const stackArn = (name: string): string =>
+    pipelineStack.formatArn({
+      service: "cloudformation",
+      resource: "stack",
+      resourceName: `${name}/*`,
+    });
+  return [
+    new PolicyStatement({
+      actions: ["cloudformation:DescribeStacks"],
+      resources: [stackArn(appStackName)],
+    }),
+    new PolicyStatement({
+      actions: ["cloudformation:DescribeStackResources"],
+      resources: [stackArn(targets.stackName)],
+    }),
+    new PolicyStatement({
+      actions: ["dynamodb:DescribeTable"],
+      resources: targets.tables.map((table) =>
+        pipelineStack.formatArn({ service: "dynamodb", resource: "table", resourceName: table }),
+      ),
+    }),
+    new PolicyStatement({
+      actions: ["s3:ListBucket"],
+      resources: targets.buckets.map((bucket) => `arn:${pipelineStack.partition}:s3:::${bucket}`),
+    }),
+  ];
+}
 
 /** Integration tests against a deployed stage: the API suite, the browser suite with axe, then the stack outputs. */
 export function verifyCommands(stage: StageName): string[] {
@@ -163,18 +202,11 @@ export class DeliveryPipeline extends Construct {
             WEB_URL: deployed.app.webUrlOutput,
           },
           env: { INTEGRATION_SCOPE: stage === "Test" ? "stage" : "readonly" },
-          rolePolicyStatements: [
-            new PolicyStatement({
-              actions: ["cloudformation:DescribeStacks"],
-              resources: [
-                Stack.of(this).formatArn({
-                  service: "cloudformation",
-                  resource: "stack",
-                  resourceName: `${stackName("App", stage)}/*`,
-                }),
-              ],
-            }),
-          ],
+          rolePolicyStatements: verificationStatements(
+            Stack.of(this),
+            stackName("App", stage),
+            deployed.stateful.verificationTargets(),
+          ),
           commands: verifyCommands(stage),
         }),
       ],

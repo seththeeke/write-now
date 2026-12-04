@@ -192,4 +192,11 @@ Steps 9 and 11 combine when the certificate validates within the pipeline run. B
 
 ## Appendix: Implementation Progress
 
-No legs built yet.
+### `INF-1`, 2026-12-04
+
+1. Constructs `Table` (with `importedName`), `Bucket` (with `importedName`, `legacyPublicRead` and the 1 day multipart abort), `Secret` and `UserPool` in `cdk/lib/constructs/`. `Table` is the `AWS::DynamoDB::Table` resource type, which a legacy table can be imported into.
+2. `WriteNowStateful-<Stage>` holds the Library table, the attachments bucket, the user pool with its `web` and `ios` clients and `admin` group, and in Test the stationery bucket. Prod's stationery bucket is the legacy `stationary-bucket`, added at the import.
+3. The pool sends email from `noreply@writenow.social` through the verified SES domain identity, which is out of the sandbox; Cognito sends through its service-linked role, so the identity needs no policy. `EMAIL_DOMAIN` in `cdk/lib/config.ts` names it for both stages.
+4. The pipeline's verification steps gain read-only grants built from physical names: `cloudformation:DescribeStackResources` on the stateful stack, `dynamodb:DescribeTable` on its tables and `s3:ListBucket` on its buckets. `cdk/tests/integration/stateful.integration.test.ts` uses them.
+5. `cdk/tests/unit/stacks/statefulGuard.test.ts` lists every deployed table, bucket and pool by logical id, physical name and keys, and requires `Retain`.
+6. Gates: build clean; lint 0 warnings; 72 unit tests, every file at 90% or more; functional synth with zero cdk-nag findings.

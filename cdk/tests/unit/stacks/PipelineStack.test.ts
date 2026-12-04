@@ -9,6 +9,7 @@ import {
   CONNECTION_PARAMETER,
   DeliveryPipeline,
   SYNTH_COMMANDS,
+  verificationStatements,
   verifyCommands,
 } from "../../../lib/constructs/DeliveryPipeline";
 import { findings } from "../../../lib/nag";
@@ -144,6 +145,29 @@ describe("PipelineStack", () => {
         ]),
       },
     });
+  });
+
+  it("lets verification read each stage's stateful resources by name, read-only", () => {
+    const statements = verificationStatements(new Stack(), "WriteNowApp-Test", {
+      stackName: "WriteNowStateful-Test",
+      tables: ["WriteNow-Library-Test"],
+      buckets: ["write-now-attachments-test-1"],
+    }).map((statement) => statement.toJSON() as { Action: string; Resource: unknown });
+    expect(statements.map((statement) => statement.Action)).toEqual([
+      "cloudformation:DescribeStacks",
+      "cloudformation:DescribeStackResources",
+      "dynamodb:DescribeTable",
+      "s3:ListBucket",
+    ]);
+    const policies = JSON.stringify(t.findResources("AWS::IAM::Policy"));
+    for (const name of [
+      ":stack/WriteNowStateful-Test/*",
+      ":stack/WriteNowStateful-Prod/*",
+      ":table/WriteNow-Library-Test",
+      ":table/WriteNow-Library-Prod",
+    ]) {
+      expect(policies).toContain(name);
+    }
   });
 
   it("runs daily at 10:00 UTC on a schedule", () => {

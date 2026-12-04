@@ -78,3 +78,10 @@ export function domainNames(
   }
   return { site: `test.${name}`, api: `api.test.${name}`, hostedZoneId, zoneName: name };
 }
+
+/**
+ * The SES-verified domain identity every stage sends email from
+ * (docs/specs/02-infrastructure.md section 2.4); it exists before the custom
+ * domain is attached to Prod, so it does not follow the stage's domain.
+ */
+export const EMAIL_DOMAIN = "writenow.social";
