@@ -5,11 +5,14 @@
   --color-paper: #f7f3e8;
   --color-ink: #1b2430;
   --color-success: #2e7d5b;
-  --color-warning: #b7791f;
+  --color-warning: #8f5e14;
   --color-danger: #b23a48;
+  --font-display: "League Gothic", "Arial Narrow", sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
 }
 
 body {
   background-color: var(--color-paper);
   color: var(--color-ink);
+  font-family: var(--font-serif);
 }

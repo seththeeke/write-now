@@ -5,7 +5,7 @@ import { useHealth } from "../hooks/useHealth";
 export function HealthPage(): ReactNode {
   const health = useHealth();
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-4 p-6">
+    <div className="mx-auto flex max-w-xl flex-col justify-center gap-4 px-6 py-16">
       <h1 className="text-3xl font-bold text-ink">WriteNow health</h1>
       {health.isPending && <p role="status">Checking the API...</p>}
       {health.isError && (
@@ -21,6 +21,6 @@ export function HealthPage(): ReactNode {
           <dd data-testid="health-stage">{health.data.stage}</dd>
         </dl>
       )}
-    </main>
+    </div>
   );
 }

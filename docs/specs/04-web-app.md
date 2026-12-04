@@ -26,7 +26,7 @@ Related: `docs/brief.md` sections 1 and 3.1, Clarifications "Letters and Sharing
 
 ### 2.2 Design System
 
-1. Tailwind tokens: `primary` `#0E67B4`, `paper` `#F7F3E8`, `ink` `#1B2430`, `success` `#2E7D5B`, `warning` `#B7791F`, `danger` `#B23A48`, each meeting WCAG 2.2 AA against `paper` and white (issue #96).
+1. Tailwind tokens: `primary` `#0E67B4`, `paper` `#F7F3E8`, `ink` `#1B2430`, `success` `#2E7D5B`, `warning` `#8F5E14`, `danger` `#B23A48`, each meeting WCAG 2.2 AA against `paper` and white (issue #96).
 2. Components: button, icon button, text field, select, checkbox, switch, dialog, sheet, toast, tabs, menu, tooltip, skeleton, spinner, empty state, error state. Each is under 200 lines and keyboard operable, with visible focus and 44 pixel targets.
 3. Icons are inline SVG with text alternatives.
 
@@ -149,4 +149,9 @@ The web app calls the routes of `docs/specs/03-backend.md` section 4 and adds no
 
 ## Appendix: Implementation Progress
 
-No legs built yet.
+### `WEB-1`, 2026-12-04
+
+1. `warning` is `#8F5E14`: the first value, `#B7791F`, reaches only 3.3:1 on `paper`, below the AA ratio rule 1 requires. `tests/unit/tokens.test.ts` checks every color token against `paper` and white.
+2. `src/components/ui/` holds the sixteen components of section 2.2 rule 2; `Sheet` is `Dialog` with side placement, and both keep focus inside, close on Escape and the backdrop, and return focus to the opener. `src/components/layout/` holds `AppShell` (skip link, header, page, footer, and the bottom tab bar when signed in), `Header`, `BottomTabs` and `Footer`. The session is a prop until leg `WEB-4` supplies it.
+3. `/gallery` shows every component and exists only in development builds, where the functional tier checks it with axe closed and with each overlay open.
+4. Gates: build clean; lint 0 warnings; 76 unit tests, every file at 90% or more; 8 functional tests at desktop and mobile widths with axe.
