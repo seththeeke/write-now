@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "League Gothic";
+  src: url("/fonts/brand/league-gothic.woff2") format("woff2");
+  font-display: swap;
+}
+
 @theme {
   --color-primary: #0e67b4;
   --color-paper: #f7f3e8;

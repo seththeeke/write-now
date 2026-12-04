@@ -1,0 +1,16 @@
+import type { Services } from "./types";
+
+const never = <T>(): Promise<T> => new Promise<T>(() => undefined);
+
+/**
+ * Services for build-time prerendering: every call stays pending, so data
+ * sections render their loading state into the static HTML, and the browser
+ * fills them in after it starts the app.
+ */
+export function createPendingServices(): Services {
+  return {
+    health: { check: never },
+    catalog: { stationery: never, stats: never },
+    contact: { send: never },
+  };
+}

@@ -4,7 +4,8 @@
  * backend/data/fonts/, downloads from Google Fonts the regular style (or the
  * italic, when a family has no upright one) as woff2 for the web app and ttf for
  * the iOS app, both limited to the Latin characters letters use, and the family's
- * license. Existing files are kept unless --force is given.
+ * license, plus the brand display face into public/fonts/brand/. Existing files
+ * are kept unless --force is given.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -30,6 +31,8 @@ export const LETTER_CHARACTERS = [
   "\u2026",
   "\u20ac",
 ].join("");
+/** Faces of the site design, not offered for letters (docs/specs/04-web-app.md section 2.1 rule 6). */
+export const BRAND_FAMILIES = [{ family: "League Gothic", slug: "league-gothic" }];
 const LICENSE_DIRS = [
   ["ofl", "OFL.txt"],
   ["apache", "LICENSE.txt"],
@@ -98,6 +101,18 @@ async function main() {
     .filter((file) => file.endsWith(".json"))
     .map((file) => JSON.parse(readFileSync(join(CATALOG, file), "utf8")));
   const failures = [];
+  mkdirSync(join(OUT, "brand"), { recursive: true });
+  for (const brand of BRAND_FAMILIES) {
+    try {
+      const file = join(OUT, "brand", `${brand.slug}.woff2`);
+      if (force || !existsSync(file))
+        await download(pickFontUrl(await cssFor(brand.family, WOFF2_AGENT)), file);
+      const text = join(OUT, "brand", `${brand.slug}.txt`);
+      if (force || !existsSync(text)) writeFileSync(text, await license(brand.family));
+    } catch (error) {
+      failures.push(`${brand.family}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
   for (const font of fonts) {
     try {
       await sync(font, force);

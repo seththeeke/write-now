@@ -4,7 +4,7 @@ import { healthRoutes } from "../../../backend/src/controller/web-api/health/hea
 import { domainNames, isProd, stageValue, type StageName } from "../config";
 import { STATIONERY_ASSETS_DIR } from "../paths";
 import { ApiBundle } from "../constructs/ApiBundle";
-import { QR_PATH, STATIONERY_PATH, STATIONERY_PREFIX } from "../content";
+import { PRERENDERED_PATHS, QR_PATH, STATIONERY_PATH, STATIONERY_PREFIX } from "../content";
 import { SesBounceAlarm, TableThrottleAlarm } from "../constructs/Alarm";
 import { ApiDomain } from "../constructs/ApiDomain";
 import { ContentUpload } from "../constructs/ContentUpload";
@@ -78,6 +78,7 @@ export class AppStack extends Stack {
       connectSources: [
         names === null ? `https://*.execute-api.${this.region}.amazonaws.com` : this.apiUrl,
       ],
+      prerenderedPaths: PRERENDERED_PATHS,
       extraOrigins: [
         ...(stationery === undefined
           ? []

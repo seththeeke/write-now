@@ -36,3 +36,18 @@ export async function getJson<T>(
   if (!response.ok) throw errorFrom(response.status, body);
   return schema.parse(body);
 }
+
+/** POSTs JSON to `apiUrl + path`; resolves on any 2xx, which carries no body for these routes. */
+export async function postJson(
+  apiUrl: string,
+  path: string,
+  body: unknown,
+  fetchFn: Fetch = (input, init) => fetch(input, init),
+): Promise<void> {
+  const response = await fetchFn(new URL(path, apiUrl).toString(), {
+    method: "POST",
+    headers: { accept: "application/json", "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) throw errorFrom(response.status, await response.json().catch(() => null));
+}

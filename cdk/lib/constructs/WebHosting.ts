@@ -39,6 +39,8 @@ export interface WebHostingProps {
   connectSources: string[];
   /** Custom domain names and their us-east-1 certificate, when the stage has a domain. */
   domain?: { names: string[]; certificate: ICertificate };
+  /** Paths the web build prerendered into `<path>/index.html`. */
+  prerenderedPaths?: readonly string[];
   /** Bucket content served under its own path, through origin access control. */
   extraOrigins?: ExtraOrigin[];
 }
@@ -62,16 +64,34 @@ export function stripPrefixCode(prefix: string): string {
 }`;
 }
 
-/** Rewrites any path without a file extension to /index.html, so deep links load the app. */
-export const SPA_REWRITE_CODE = `function handler(event) {
+/**
+ * The viewer-request function of the web behavior: a prerendered page path is
+ * served from its `<path>/index.html` (`/` from `/index.html`), any other path
+ * without a file extension from the app shell `/app.html`, so deep links load the
+ * app, and files pass through (docs/specs/04-web-app.md section 2.1 rule 1).
+ */
+export function spaRewriteCode(pages: readonly string[]): string {
+  const table = JSON.stringify(Object.fromEntries(pages.map((page) => [page, true])));
+  return `function handler(event) {
   var request = event.request;
   var uri = request.uri;
   var lastSegment = uri.substring(uri.lastIndexOf("/") + 1);
-  if (lastSegment.indexOf(".") === -1) {
-    request.uri = "/index.html";
+  if (lastSegment.indexOf(".") !== -1) {
+    return request;
+  }
+  var path = uri.length > 1 && uri.charAt(uri.length - 1) === "/" ? uri.substring(0, uri.length - 1) : uri;
+  var pages = ${table};
+  if (pages[path] === true) {
+    request.uri = path === "/" ? "/index.html" : path + "/index.html";
+  } else {
+    request.uri = "/app.html";
   }
   return request;
 }`;
+}
+
+/** The HTML documents of a build: the app shell and every prerendered page, served no-cache. */
+export const DOCUMENT_PATTERNS = ["index.html", "app.html", "*/index.html"];
 
 export function contentSecurityPolicy(connectSources: string[]): string {
   return [
@@ -143,7 +163,7 @@ export class WebHosting extends Construct {
     }) as IBucket;
     const rewrite = new CloudFrontFunction(this, "SpaRewrite", {
       functionName: resourceName("SpaRewrite", props.stage),
-      code: FunctionCode.fromInline(SPA_REWRITE_CODE),
+      code: FunctionCode.fromInline(spaRewriteCode(props.prerenderedPaths ?? ["/"])),
     });
     const headers = new ResponseHeadersPolicy(this, "Headers", {
       responseHeadersPolicyName: resourceName("WebHeaders", props.stage),
@@ -228,7 +248,11 @@ export class WebHosting extends Construct {
     const noCache = [CacheControl.noCache()];
     const assets = new BucketDeployment(this, "Assets", {
       destinationBucket: this.bucket,
-      sources: [Source.asset(props.webDistDir, { exclude: ["index.html", "config.json"] })],
+      sources: [
+        Source.asset(props.webDistDir, {
+          exclude: ["index.html", "**/index.html", "app.html", "config.json"],
+        }),
+      ],
       cacheControl: [
         CacheControl.setPublic(),
         CacheControl.maxAge(Duration.days(365)),
@@ -238,11 +262,15 @@ export class WebHosting extends Construct {
     });
     new BucketDeployment(this, "Index", {
       destinationBucket: this.bucket,
-      sources: [Source.asset(props.webDistDir, { exclude: ["*", "!index.html"] })],
+      sources: [
+        Source.asset(props.webDistDir, {
+          exclude: ["*", "!*/", ...DOCUMENT_PATTERNS.map((pattern) => `!${pattern}`)],
+        }),
+      ],
       cacheControl: noCache,
       prune: false,
       distribution: this.distribution,
-      distributionPaths: ["/index.html", "/"],
+      distributionPaths: ["/*"],
     });
     new BucketDeployment(this, "Config", {
       destinationBucket: this.bucket,

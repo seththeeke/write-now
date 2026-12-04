@@ -11,8 +11,12 @@ web-app/
   package.json  package-lock.json  tsconfig.json  vite.config.ts  vitest.config.ts
   eslint.config.js  eslint.boundaries.js  playwright.config.ts
   index.html
+  scripts/
+    fonts-sync.mjs          npm run fonts:sync: letter and brand fonts with their licenses into public/fonts/
+    prerender.mjs           last build step: marketing pages into dist/<path>/index.html, the app shell into dist/app.html
   public/
     config.json             local stage config: apiUrl http://localhost:4000
+    fonts/                  self-hosted letter fonts (woff2), ttf/ for the iOS app, LICENSES/, brand/
   src/
     main.tsx  App.tsx
     config.ts               loads and validates /config.json, merged with an optional /config.local.json
@@ -29,7 +33,7 @@ web-app/
   test-data/                small, hand-written data for memory mode
   tests/
     unit/                   mirrors src/; lint/ for lint-rule tests
-    functional/             Playwright against the local stack with the ci preset
+    functional/             Playwright against the local stack with the ci preset; memory/ against the memory-mode dev server
     integration/            Playwright against a deployed stage
 ```
 
@@ -47,7 +51,8 @@ web-app/
 
 | Command | Does |
 |---|---|
-| `npm run build` | `tsc -p tsconfig.json && vite build` with `VITE_DATA_MODE=live` |
+| `npm run build` | `tsc -p tsconfig.json`, `vite build` with `VITE_DATA_MODE=live`, the server build of `src/prerender/entry.tsx`, then `scripts/prerender.mjs` |
+| `npm run fonts:sync` | Fetches every catalog font and the brand font into `public/fonts/` |
 | `npm run dev` | Vite on `http://localhost:5173`, live services against the local server |
 | `npm run dev:memory` | Vite with `VITE_DATA_MODE=memory`, no backend needed |
 | `npm run lint` | `eslint . --max-warnings 0 && prettier --check .` |

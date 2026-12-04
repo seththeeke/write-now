@@ -31,3 +31,4 @@ DerivedData/
 
 # Deploy outputs
 cdk-outputs.json
+web-app/.prerender/

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { QR_PATH, STATIONERY_PATH } from "../../../lib/content";
 import {
   contentSecurityPolicy,
-  SPA_REWRITE_CODE,
+  spaRewriteCode,
   stripPrefixCode,
   WebHosting,
 } from "../../../lib/constructs/WebHosting";
@@ -126,18 +126,22 @@ describe("contentSecurityPolicy", () => {
 describe("SPA rewrite", () => {
   function run(uri: string): string {
     /* The CloudFront Function source runs in an isolated context, as CloudFront runs it. */
-    const result = runInNewContext(`${SPA_REWRITE_CODE}\nhandler(event);`, {
+    const code = spaRewriteCode(["/", "/pricing", "/how-it-works"]);
+    const result = runInNewContext(`${code}\nhandler(event);`, {
       event: { request: { uri } },
     }) as { uri: string };
     return result.uri;
   }
 
-  it("rewrites extensionless paths and leaves files alone", () => {
-    expect(run("/health")).toBe("/index.html");
-    expect(run("/view/abc-123")).toBe("/index.html");
+  it("serves prerendered pages from their files, other app paths from the shell, and files as they are", () => {
+    expect(run("/")).toBe("/index.html");
+    expect(run("/pricing")).toBe("/pricing/index.html");
+    expect(run("/how-it-works/")).toBe("/how-it-works/index.html");
+    expect(run("/health")).toBe("/app.html");
+    expect(run("/view/abc-123")).toBe("/app.html");
     expect(run("/assets/index-1.js")).toBe("/assets/index-1.js");
     expect(run("/config.json")).toBe("/config.json");
-    expect(run("/v1.2/letters")).toBe("/index.html");
+    expect(run("/v1.2/letters")).toBe("/app.html");
   });
 
   it("adds a behavior per extra origin, with origin access control and the prefix removed", () => {

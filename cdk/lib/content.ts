@@ -29,3 +29,19 @@ export const QR_PATH: ContentPath = {
   urlPrefix: "/media",
   originPath: "/public",
 };
+
+/**
+ * Marketing paths the web build prerenders (web-app/src/routes/pageMeta.ts
+ * `MARKETING_META`); tests/unit/content.test.ts keeps the two lists equal.
+ */
+export const PRERENDERED_PATHS = [
+  "/",
+  "/how-it-works",
+  "/pricing",
+  "/stationery",
+  "/faq",
+  "/contact",
+  "/support",
+  "/privacy",
+  "/terms",
+] as const;

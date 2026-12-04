@@ -1,4 +1,5 @@
 import type { StageConfig } from "../config";
+import { createLiveCatalogService, createLiveContactService } from "./live/liveCatalogService";
 import { createLiveHealthService } from "./live/liveHealthService";
 import type { Services } from "./types";
 
@@ -12,5 +13,9 @@ export async function createServices(config: StageConfig): Promise<Services> {
     const { createMemoryServices } = await import("./memory/createMemoryServices");
     return createMemoryServices();
   }
-  return { health: createLiveHealthService(config.apiUrl) };
+  return {
+    health: createLiveHealthService(config.apiUrl),
+    catalog: createLiveCatalogService(config.apiUrl),
+    contact: createLiveContactService(config.apiUrl),
+  };
 }

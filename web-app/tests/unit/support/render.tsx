@@ -3,6 +3,7 @@ import { render, type RenderResult } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 import { ServicesProvider } from "../../../src/services/ServicesContext";
+import { createMemoryServices } from "../../../src/services/memory/createMemoryServices";
 import type { Services } from "../../../src/services/types";
 
 /** Renders UI with services, a fresh query client and a router, as the app does. */
@@ -22,4 +23,9 @@ export function jsonResponse(status: number, body: unknown): Response {
     status,
     headers: { "content-type": "application/json" },
   });
+}
+
+/** Memory services with any of them replaced, for tests that fake one service. */
+export function fakeServices(overrides: Partial<Services> = {}): Services {
+  return { ...createMemoryServices(), ...overrides };
 }

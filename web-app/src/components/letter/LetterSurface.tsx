@@ -63,7 +63,7 @@ export function LetterSurface({
   }, [frame, content, legacyBody]);
 
   return (
-    <div ref={setFrame} className="w-full">
+    <div ref={setFrame} className="w-full min-w-0 [contain:inline-size]">
       <article
         aria-label={label}
         className="relative mx-auto overflow-hidden rounded-sm shadow-lg"
