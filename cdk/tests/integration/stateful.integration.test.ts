@@ -25,7 +25,34 @@ async function resources(): Promise<{ type: string; id: string; status: string }
   }));
 }
 
+/* Test holds the legacy-shaped tables from leg INF-2; Prod holds the live ones after the cutover. */
+const LEGACY_INDEXES: Record<string, string[]> =
+  stage === "Test"
+    ? {
+        "WriteNow-Account-Test": ["AuthReferenceIndex", "EmailIndex", "UsernameIndex"],
+        "WriteNow-Document-Test": ["AccountIdIndex", "AccountLettersIndex", "ReceiverEmailIndex"],
+        "WriteNow-Stationery-Test": [],
+        "WriteNow-ScheduledShare-Test": ["AccountIdIndex", "ScheduledDateIndex"],
+      }
+    : { none: [] };
+
 describe(`WriteNowStateful-${stage}`, () => {
+  it.skipIf(stage === "Prod").each(Object.entries(LEGACY_INDEXES))(
+    "holds %s with every index ACTIVE",
+    async (name, indexes) => {
+      const { Table } = await new DynamoDBClient({ region }).send(
+        new DescribeTableCommand({ TableName: name }),
+      );
+      expect(Table?.TableStatus).toBe("ACTIVE");
+      expect(Table?.StreamSpecification?.StreamViewType).toBe("NEW_AND_OLD_IMAGES");
+      const active = (Table?.GlobalSecondaryIndexes ?? [])
+        .filter((index) => index.IndexStatus === "ACTIVE")
+        .map((index) => index.IndexName)
+        .sort();
+      expect(active).toEqual(indexes);
+    },
+  );
+
   it("holds the Library table with GSI1 active and TTL on ttl", async () => {
     const tables = (await resources()).filter((r) => r.type === "AWS::DynamoDB::Table");
     expect(tables.map((table) => table.id)).toContain(`WriteNow-Library-${stage}`);

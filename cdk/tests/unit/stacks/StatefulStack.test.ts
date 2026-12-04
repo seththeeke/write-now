@@ -1,3 +1,4 @@
+import { Match } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
 import { findings } from "../../../lib/nag";
 import { StatefulStack } from "../../../lib/stacks/StatefulStack";
@@ -43,10 +44,38 @@ describe("StatefulStack", () => {
     expect(prod.stationery).toBeUndefined();
   });
 
+  it("gives Test the four legacy-shaped tables, and Prod none until their import", () => {
+    const test = template(statefulStack("Test"));
+    for (const [name, indexes] of [
+      ["WriteNow-Account-Test", ["UsernameIndex", "EmailIndex", "AuthReferenceIndex"]],
+      ["WriteNow-Document-Test", ["AccountIdIndex", "AccountLettersIndex", "ReceiverEmailIndex"]],
+      ["WriteNow-ScheduledShare-Test", ["ScheduledDateIndex", "AccountIdIndex"]],
+    ] as const) {
+      test.hasResourceProperties("AWS::DynamoDB::Table", {
+        TableName: name,
+        KeySchema: [{ AttributeName: "id", KeyType: "HASH" }],
+        StreamSpecification: { StreamViewType: "NEW_AND_OLD_IMAGES" },
+        GlobalSecondaryIndexes: indexes.map((index) => Match.objectLike({ IndexName: index })),
+      });
+    }
+    test.hasResourceProperties("AWS::DynamoDB::Table", {
+      TableName: "WriteNow-Stationery-Test",
+      GlobalSecondaryIndexes: Match.absent(),
+    });
+    template(statefulStack("Prod")).resourceCountIs("AWS::DynamoDB::Table", 1);
+    expect(statefulStack("Prod").legacy).toEqual({});
+  });
+
   it("names its verification targets by physical name", () => {
     const targets = statefulStack("Test").verificationTargets();
     expect(targets.stackName).toBe("WriteNowStateful-Test");
-    expect(targets.tables).toEqual(["WriteNow-Library-Test"]);
+    expect(targets.tables).toEqual([
+      "WriteNow-Library-Test",
+      "WriteNow-Account-Test",
+      "WriteNow-Document-Test",
+      "WriteNow-Stationery-Test",
+      "WriteNow-ScheduledShare-Test",
+    ]);
     expect(targets.buckets).toHaveLength(2);
     expect(statefulStack("Prod").verificationTargets().buckets).toHaveLength(1);
   });

@@ -164,6 +164,7 @@ describe("PipelineStack", () => {
       ":stack/WriteNowStateful-Test/*",
       ":stack/WriteNowStateful-Prod/*",
       ":table/WriteNow-Library-Test",
+      ":table/WriteNow-Document-Test",
       ":table/WriteNow-Library-Prod",
     ]) {
       expect(policies).toContain(name);

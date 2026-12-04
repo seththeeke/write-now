@@ -200,3 +200,10 @@ Steps 9 and 11 combine when the certificate validates within the pipeline run. B
 4. The pipeline's verification steps gain read-only grants built from physical names: `cloudformation:DescribeStackResources` on the stateful stack, `dynamodb:DescribeTable` on its tables and `s3:ListBucket` on its buckets. `cdk/tests/integration/stateful.integration.test.ts` uses them.
 5. `cdk/tests/unit/stacks/statefulGuard.test.ts` lists every deployed table, bucket and pool by logical id, physical name and keys, and requires `Retain`.
 6. Gates: build clean; lint 0 warnings; 72 unit tests, every file at 90% or more; functional synth with zero cdk-nag findings.
+
+### `INF-2`, 2026-12-04
+
+1. `cdk/lib/legacyTables.ts` defines the four legacy-shaped tables once, for Test now and the Prod import in leg `INF-5`: key `id`, streams with new and old images as on the live tables, and the index set of section 3.1. Live `DocumentTable` items store `lastModifiedTimestamp` and `sentTimestamp` as numbers, so both sort keys are numeric.
+2. `AccountLettersIndex` projects the list fields and `ReceiverEmailIndex` the inbox fields named there (`LETTER_LIST_FIELDS`, `LETTER_INBOX_FIELDS`); both include `body`, which only legacy letters carry, so a legacy letter's preview needs no second read. Every other index projects all attributes, as the legacy indexes do.
+3. `WriteNowStateful-Test` holds `WriteNow-Account-Test`, `WriteNow-Document-Test`, `WriteNow-Stationery-Test` and `WriteNow-ScheduledShare-Test`; the stateful guard lists them.
+4. Gates: build clean; lint 0 warnings; 75 unit tests, every file at 90% or more; functional synth with zero cdk-nag findings.

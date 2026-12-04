@@ -5,6 +5,7 @@ import { Bucket } from "../constructs/Bucket";
 import { StageParameter } from "../constructs/StageParameter";
 import { Table } from "../constructs/Table";
 import { UserPool } from "../constructs/UserPool";
+import { legacyTableProps, type LegacyTableId } from "../legacyTables";
 
 /** Physical names the pipeline's verification step reads, read-only (docs/specs/02-infrastructure.md section 9). */
 export interface VerificationTargets {
@@ -27,6 +28,11 @@ export interface StatefulStackProps extends StackProps {
 export class StatefulStack extends Stack {
   readonly stage: StageName;
   readonly library: Table;
+  /**
+   * The legacy-shaped tables: created new in Test (leg INF-2); in Prod they are
+   * the live legacy tables, present after their import at the cutover.
+   */
+  readonly legacy: Partial<Record<LegacyTableId, Table>>;
   readonly attachments: Bucket;
   /** The stationery bucket; Prod's is the legacy `stationary-bucket`, present after the cutover. */
   readonly stationery: Bucket | undefined;
@@ -55,6 +61,22 @@ export class StatefulStack extends Stack {
       ],
       timeToLiveAttribute: "ttl",
     });
+    this.legacy = isProd(props.stage)
+      ? {}
+      : {
+          Account: new Table(this, "AccountTable", legacyTableProps("Account", props.stage)),
+          Document: new Table(this, "DocumentTable", legacyTableProps("Document", props.stage)),
+          Stationery: new Table(
+            this,
+            "StationeryTable",
+            legacyTableProps("Stationery", props.stage),
+          ),
+          ScheduledShare: new Table(
+            this,
+            "ScheduledShareTable",
+            legacyTableProps("ScheduledShare", props.stage),
+          ),
+        };
     this.attachments = new Bucket(this, "Attachments", {
       stage: props.stage,
       name: "attachments",
@@ -74,7 +96,7 @@ export class StatefulStack extends Stack {
   verificationTargets(): VerificationTargets {
     return {
       stackName: this.stackName,
-      tables: [this.library.tableName],
+      tables: [this.library, ...Object.values(this.legacy)].map((table) => table.tableName),
       buckets: [this.attachments, this.stationery].flatMap((bucket) =>
         bucket === undefined ? [] : [bucket.bucketName],
       ),

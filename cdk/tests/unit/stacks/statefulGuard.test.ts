@@ -38,6 +38,19 @@ const DEPLOYED: Record<"Test" | "Prod", Guarded[]> = {
       name: "write-now-stationery-test-<account>",
     },
     { logicalId: "UserPoolDAD9161D", type: "AWS::Cognito::UserPool", name: "WriteNow-Users-Test" },
+    ...(
+      [
+        ["AccountTable36566732", "WriteNow-Account-Test"],
+        ["DocumentTableE88AFB8E", "WriteNow-Document-Test"],
+        ["StationeryTable76315C59", "WriteNow-Stationery-Test"],
+        ["ScheduledShareTableB50EA21D", "WriteNow-ScheduledShare-Test"],
+      ] as const
+    ).map(([logicalId, name]) => ({
+      logicalId,
+      type: "AWS::DynamoDB::Table",
+      name,
+      keys: ["id:HASH"],
+    })),
   ],
   Prod: [
     {
