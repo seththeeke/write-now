@@ -155,3 +155,11 @@ Local-only routes: `GET /local/status`, `POST /local/reset`.
 
 1. `README.md` is WriteNow's quick start: Node.js 22, setup, Playwright's browser, `npm run dev`, `npm run verify`, the stage URLs, and starting and following the pipeline.
 2. `docs/runbooks/aws-account-setup.md` section 6 records the notification role race, the pipeline name and its rule name, and the bootstrap version move; `docs/runbooks/github-connection.md` records the `codeconnections` permission and authorizing before the first run.
+
+### `BI-7`, 2026-12-04
+
+1. `mobile-app/` holds the XcodeGen project `WriteNow` (targets `WriteNow`, `WriteNowTests`, `WriteNowUITests`, bundle id `social.writenow.app`, deployment target iOS 26.0) and the Swift package `WriteNowKit` with modules `WriteNowModels`, `WriteNowNetworking` and `WriteNowFeatures`.
+2. `Config/Debug.xcconfig` points at `https://api.test.writenow.social`, `Config/Release.xcconfig` at the Prod API default URL from `BI-5`; `Local.xcconfig` overrides either. A missing or invalid `WriteNowAPIBaseURL` shows the configuration error screen.
+3. The app icon is a 1024 pixel placeholder from the legacy brand mark, flattened without alpha; leg `IOS-10` replaces it.
+4. `make test-functional` starts the backend local server with the `ci` preset through `scripts/with-local-server.sh` and runs the UI tests with `EXPECTED_STAGE=LOCAL`; `make test-integration` runs them against Test.
+5. Gates: `make build` succeeds; `make lint` (SwiftLint strict) passes; `WriteNowKit` 16 tests pass with `WriteNowFeatures` and `WriteNowModels` at 100% and `WriteNowNetworking` at 98.2%; the app unit tests pass on the simulator. Partial: the UI tests (`make test-functional`, `make test-integration`) wait on this Mac's Developer Mode, which is disabled, so `xcodebuild` waits for an administrator authorization before it drives the simulator; they run once the owner enables it with `sudo DevToolsSecurity -enable`.

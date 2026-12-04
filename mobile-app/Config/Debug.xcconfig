@@ -1,0 +1,7 @@
+// Debug builds talk to the Test stage (docs/specs/07-ios-app.md section 2.1).
+#include "Base.xcconfig"
+
+API_BASE_URL = https:/$()/api.test.writenow.social
+
+// Optional, git-ignored per-developer overrides (copy Local.xcconfig.example).
+#include? "Local.xcconfig"

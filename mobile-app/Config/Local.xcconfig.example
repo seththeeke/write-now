@@ -1,0 +1,3 @@
+// Copy to Local.xcconfig (git-ignored) to point Debug builds at the local server.
+// Simulator: the local server on this Mac. Device: use the Mac's LAN address instead of localhost.
+API_BASE_URL = http:/$()/localhost:4000

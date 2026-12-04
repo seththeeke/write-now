@@ -1,6 +1,6 @@
 # mobile-app
 
-Status: Package standard. Created by leg `SK-7` (`docs/playbooks/walking-skeleton.md`) when the brief puts a mobile app in scope. Remove it otherwise: `npm run configure -- --remove-package mobile-app` and `git rm -r mobile-app`.
+Status: Created by leg `BI-7` (`SK-7` of `docs/playbooks/walking-skeleton.md`). `<Name>` below is `WriteNow`. `make archive` and `make export` arrive with leg `IOS-11` (`docs/specs/07-ios-app.md`).
 
 A native iOS app in Swift and SwiftUI on the same API as the web app. Android is not covered by this blueprint; a spec that adds it states its package and follows the same three test tiers.
 

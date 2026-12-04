@@ -1,0 +1,4 @@
+// Release builds talk to the Prod stage: its API default URL until the cutover, then api.writenow.social.
+#include "Base.xcconfig"
+
+API_BASE_URL = https:/$()/8o6pjffglb.execute-api.us-east-1.amazonaws.com
