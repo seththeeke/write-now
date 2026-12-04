@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { LetterSurface } from "../components/letter/LetterSurface";
 import { Button } from "../components/ui/Button";
 import { Checkbox } from "../components/ui/Checkbox";
 import { Dialog } from "../components/ui/Dialog";
@@ -16,6 +17,7 @@ import { Tabs } from "../components/ui/Tabs";
 import { TextField } from "../components/ui/TextField";
 import { useToast } from "../components/ui/Toast";
 import { Tooltip } from "../components/ui/Tooltip";
+import { EXAMPLE_LETTERS } from "../content/exampleLetters";
 
 function Section({ title, children }: { title: string; children: ReactNode }): ReactNode {
   return (
@@ -152,6 +154,22 @@ export function GalleryPage(): ReactNode {
         >
           <p>Choose stationery and a font.</p>
         </Sheet>
+      </Section>
+      <Section title="Letters">
+        {EXAMPLE_LETTERS.map((letter) => (
+          <LetterSurface
+            key={letter.id}
+            label={letter.label}
+            font={letter.font}
+            stationeryKey={letter.stationeryKey}
+            content={letter.content}
+          />
+        ))}
+        <LetterSurface
+          label="Example legacy letter in plain text"
+          font="Snell Roundhand, cursive"
+          legacyBody={"Dear friend,\n\nThis letter was written before rich text.\n\nYours"}
+        />
       </Section>
       <Section title="Status">
         <Spinner />

@@ -89,7 +89,7 @@ Related: `docs/brief.md` sections 1 and 3.1, Clarifications "Letters and Sharing
 
 ### 2.11 Fonts
 
-1. The 218 font families are self-hosted as `woff2` files in `web-app/public/fonts/`, with a `ttf` copy of each in `web-app/public/fonts/ttf/` for the iOS app, built by `npm run fonts:sync` from the Google Fonts API into the repository, each under its SIL Open Font License, with the licenses in `web-app/public/fonts/LICENSES/`.
+1. The 219 font families are self-hosted as `woff2` files in `web-app/public/fonts/`, with a `ttf` copy of each in `web-app/public/fonts/ttf/` for the iOS app, built by `npm run fonts:sync` from the Google Fonts API into the repository, each under its SIL Open Font License, with the licenses in `web-app/public/fonts/LICENSES/`.
 2. Fonts load on demand with `font-display: swap`; the editor's font picker loads previews lazily as they scroll into view.
 
 ## 3. Data Model
@@ -138,7 +138,7 @@ The web app calls the routes of `docs/specs/03-backend.md` section 4 and adds no
 | Leg | Scope | Packages | Tests |
 |---|---|---|---|
 | `WEB-1` | Design system tokens and components, layout shell, header and bottom tabs, error and empty states | `web-app` | Unit for every component; functional: axe on a component gallery page in memory mode |
-| `WEB-2` | Letter renderer, ink palette, font loading, `fonts:sync` with the 218 families and licenses, stationery backgrounds | `web-app` | Unit for every node and legacy text; functional: rendered example letters with axe |
+| `WEB-2` | Letter renderer, ink palette, font loading, `fonts:sync` with the 219 families and licenses, stationery backgrounds | `web-app` | Unit for every node and legacy text; functional: rendered example letters with axe |
 | `WEB-3` | Marketing site: every route of section 2.1 with prerendering, stats, stationery gallery, contact form, legal pages | `web-app` | Unit; functional: every marketing page at two widths with axe; integration: Test marketing pages and Prod read-only |
 | `WEB-4` | Authentication pages with Amplify, the dev user picker, migrated-user reset path | `web-app` | Unit with Amplify mocked; functional: sign up and sign in on the local stack; integration: sign in with an `itest-` user in Test |
 | `WEB-5` | Library, folders, inbox, scheduled list | `web-app` | Unit; functional: lists, folder moves, empty and error states; integration: library in Test |
@@ -155,3 +155,13 @@ The web app calls the routes of `docs/specs/03-backend.md` section 4 and adds no
 2. `src/components/ui/` holds the sixteen components of section 2.2 rule 2; `Sheet` is `Dialog` with side placement, and both keep focus inside, close on Escape and the backdrop, and return focus to the opener. `src/components/layout/` holds `AppShell` (skip link, header, page, footer, and the bottom tab bar when signed in), `Header`, `BottomTabs` and `Footer`. The session is a prop until leg `WEB-4` supplies it.
 3. `/gallery` shows every component and exists only in development builds, where the functional tier checks it with axe closed and with each overlay open.
 4. Gates: build clean; lint 0 warnings; 76 unit tests, every file at 90% or more; 8 functional tests at desktop and mobile widths with axe.
+
+### `WEB-2`, 2026-12-04
+
+1. `backend/src/models/api/letterContent.ts` and `inkPalette.ts` define `LetterContent` version 1 and the eight inks, each at 4.5:1 or more on paper; the web app imports them through `@api-models`. They land in this leg because the renderer needs them before the letter routes.
+2. `backend/data/fonts/` holds the 219 catalog families with their Google Fonts category. `npm run fonts:sync` fetches each family's regular style, or its italic when it has no upright one (`Molle`), limited to the Latin characters letters use through the CSS API's `text` parameter: 219 woff2 files (6 MB), 219 ttf files (16 MB) and 219 licenses (2 MB). Full character sets measured 99 MB of ttf. Bold text uses the browser's synthesized bold, because most families publish one weight.
+3. `LetterSurface` lays a letter out on an 800 by 1036 unit page with the stationery's 1545 by 2000 proportions and scales the page as one surface to the available width. Stationery is a CSS background repeated per page; no stationery image is an `img` element. Legacy `body` text renders with its line breaks, and a legacy CSS font stack such as `Snell Roundhand, cursive` is passed to the browser unchanged.
+4. Fonts load on demand through the FontFace API with `font-display: swap`. The Vite dev server serves `/stationery/*` from `cdk/assets/stationery/`, so memory mode shows real stationery.
+5. `src/content/exampleLetters.ts` holds the home page's three example letters; the gallery renders them and a legacy plain-text letter.
+6. Gates: `web-app` build clean, lint 0 warnings, 101 unit tests with every file at 90% or more, 10 functional tests at both widths with axe, including fonts loaded and stationery served; `backend` lint 0 warnings, 80 unit tests with every file at 90% or more.
+

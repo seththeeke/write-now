@@ -17,7 +17,8 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:functional": "playwright test --config playwright.config.ts",
-    "test:integration": "playwright test --config playwright.integration.config.ts"
+    "test:integration": "playwright test --config playwright.integration.config.ts",
+    "fonts:sync": "node scripts/fonts-sync.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.4",

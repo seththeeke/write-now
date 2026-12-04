@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import config, { liveBundleGuard } from "../../vite.config.ts";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import config, { liveBundleGuard, localStationery } from "../../vite.config.ts";
 
 type Hooks = {
   configResolved: (config: { env: Record<string, string> }) => void;
@@ -58,5 +61,72 @@ describe("vite config", () => {
       "@api-models": expect.stringMatching(/backend\/src\/models\/api$/) as unknown,
     });
     expect(config.server).toMatchObject({ port: 5173, strictPort: true });
+  });
+});
+
+describe("localStationery", () => {
+  type Middleware = (
+    request: { url?: string },
+    response: {
+      statusCode: number;
+      setHeader: (n: string, v: string) => void;
+      end: (b?: unknown) => void;
+    },
+    next: () => void,
+  ) => void;
+
+  function middleware(root: string): Middleware {
+    let handler: Middleware | undefined;
+    const plugin = localStationery(root) as unknown as {
+      apply: string;
+      configureServer: (server: {
+        middlewares: { use: (path: string, fn: Middleware) => void };
+      }) => void;
+    };
+    expect(plugin.apply).toBe("serve");
+    plugin.configureServer({
+      middlewares: {
+        use: (path, fn) => {
+          expect(path).toBe("/stationery");
+          handler = fn;
+        },
+      },
+    });
+    if (handler === undefined) throw new Error("no middleware");
+    return handler;
+  }
+
+  async function serve(url: string | undefined) {
+    const handle = middleware(fixtureRoot);
+    const next = vi.fn();
+    const response = { statusCode: 200, setHeader: vi.fn(), end: vi.fn() };
+    handle(url === undefined ? {} : { url }, response, next);
+    await vi.waitFor(() => {
+      expect(response.end.mock.calls.length + next.mock.calls.length).toBeGreaterThan(0);
+    });
+    return { response, next };
+  }
+
+  const fixtureRoot = mkdtempSync(join(tmpdir(), "stationery-"));
+  mkdirSync(join(fixtureRoot, "alphabet"));
+  writeFileSync(join(fixtureRoot, "alphabet", "A.png"), "png");
+
+  it("serves PNG files under the stationery root", async () => {
+    const { response } = await serve("/alphabet/A.png?v=1");
+    expect(response.setHeader).toHaveBeenCalledWith("content-type", "image/png");
+    expect(response.end).toHaveBeenCalledWith(Buffer.from("png"));
+  });
+
+  it("answers 404 for a missing file and passes on other paths", async () => {
+    const missing = await serve("/alphabet/none.png");
+    expect(missing.response.statusCode).toBe(404);
+    expect((await serve("/../secret.png")).next).toHaveBeenCalledOnce();
+    expect((await serve("/alphabet/notes.txt")).next).toHaveBeenCalledOnce();
+    expect((await serve(undefined)).next).toHaveBeenCalledOnce();
+  });
+
+  it("is registered in the config", () => {
+    const names = (config.plugins ?? []).flat().map((plugin) => (plugin as { name?: string }).name);
+    expect(names).toContain("local-stationery");
   });
 });

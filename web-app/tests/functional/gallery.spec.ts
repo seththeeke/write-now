@@ -46,3 +46,28 @@ test("the layout keeps 44 pixel targets and no horizontal scroll at this width",
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
   }
 });
+
+test("example letters render on their stationery in their own fonts", async ({ page }) => {
+  await page.goto("/gallery");
+  const letters = page.getByRole("article");
+  await expect(letters).toHaveCount(4);
+  await expect(letters.first().getByText("Dear Ms. Alvarez,")).toBeVisible();
+  const stationery = await page.request.get("/stationery/twig-crest/twig-crest-green.png");
+  expect(stationery.status()).toBe(200);
+  expect(stationery.headers()["content-type"]).toBe("image/png");
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        await document.fonts.ready;
+        return ["Caveat", "La Belle Aurore", "Homemade Apple"].every((family) =>
+          document.fonts.check(`26px "${family}"`),
+        );
+      }),
+    )
+    .toBe(true);
+  const box = await letters.first().boundingBox();
+  const viewport = page.viewportSize();
+  expect(box?.width ?? 0).toBeLessThanOrEqual(viewport?.width ?? 0);
+  expect(await page.locator("article img").count()).toBe(0);
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
+});
