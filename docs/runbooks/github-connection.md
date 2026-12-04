@@ -19,3 +19,5 @@ The pipeline reads the repository through an AWS CodeConnections connection. Its
 
 1. The CodeConnections source is a zip without `.git`. Repository checks fall back to walking the tree (`scripts/lib/repo-files.mjs`), so they work in the pipeline.
 2. A private repository works the same way; the GitHub app needs access to it.
+3. Connections created since the CodeConnections rename have `arn:aws:codeconnections:` ARNs and need the `codeconnections:UseConnection` action. CDK Pipelines grants only `codestar-connections:UseConnection`, so `DeliveryPipeline` adds the newer action to the source action's role; without it the source stage fails with an access denied error.
+4. A run before the connection is authorized fails in its source stage; authorize first, then deploy the pipeline.

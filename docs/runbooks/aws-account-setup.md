@@ -45,3 +45,6 @@ Check applied Bedrock quotas: `aws service-quotas list-service-quotas --service-
 
 1. A stack that fails on first creation stays in `ROLLBACK_COMPLETE` and must be deleted before the next deploy: `aws cloudformation delete-stack --stack-name <stack> --profile <profile>`. Mutating; confirm first.
 2. Each stage's `ApiUrl` and `WebUrl` are outputs of `<ProjectName>App-<Stage>`.
+3. The first CodeStar notification rule in an account creates the service-linked role `AWSServiceRoleForCodeStarNotifications`, and the rule can fail with `Invalid request provided` while that role is still propagating. The role exists from then on; delete the rolled-back stack and deploy again.
+4. The pipeline is named after `projectName` (`docs/standards/aws.md` section 2), which `scripts/watch-pipeline.mjs` relies on. Renaming a pipeline replaces it, and its failure notification rule is named `<pipeline>-PipelineFailed` so the replacement does not collide with the old rule.
+5. An account bootstrapped years earlier keeps its old bootstrap version until `cdk bootstrap` runs again; WriteNow's account moved from version 14 to 34 on 2026-12-02.
