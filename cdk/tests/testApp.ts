@@ -7,6 +7,9 @@ import type { domainNames } from "../lib/config";
 /** A stand-in web build so tests never need web-app/dist. */
 export const WEB_FIXTURE = fileURLToPath(new URL("./fixtures/web-dist/", import.meta.url));
 
+/** One stationery image, so tests never hash the whole stationery set. */
+export const STATIONERY_FIXTURE = fileURLToPath(new URL("./fixtures/stationery/", import.meta.url));
+
 /** The feature flags from cdk.json, so tests synthesize exactly as the CLI does. */
 const CDK_JSON = JSON.parse(
   readFileSync(fileURLToPath(new URL("../cdk.json", import.meta.url)), "utf8"),

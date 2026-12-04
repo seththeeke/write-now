@@ -207,3 +207,12 @@ Steps 9 and 11 combine when the certificate validates within the pipeline run. B
 2. `AccountLettersIndex` projects the list fields and `ReceiverEmailIndex` the inbox fields named there (`LETTER_LIST_FIELDS`, `LETTER_INBOX_FIELDS`); both include `body`, which only legacy letters carry, so a legacy letter's preview needs no second read. Every other index projects all attributes, as the legacy indexes do.
 3. `WriteNowStateful-Test` holds `WriteNow-Account-Test`, `WriteNow-Document-Test`, `WriteNow-Stationery-Test` and `WriteNow-ScheduledShare-Test`; the stateful guard lists them.
 4. Gates: build clean; lint 0 warnings; 75 unit tests, every file at 90% or more; functional synth with zero cdk-nag findings.
+
+### `INF-3`, 2026-12-04
+
+1. `cdk/assets/stationery/` holds the 105 images the live `StationaryTable` names, copied from `stationary-bucket` under their catalog keys. The repository copy in `docs/legacy/stationery/` lacked the `twig-crest` set and the six loose images, so it is removed.
+2. `ContentUpload` uploads them to the stage stationery bucket under `stationary/` with `prune: false` and `retainOnDelete: true`, cached for one day. Prod uploads nothing until its legacy bucket is imported.
+3. `WebHosting` takes `extraOrigins`. Each behavior strips its URL prefix in a CloudFront Function, because CloudFront appends the whole viewer path to the origin path: `/stationery/<key>` reaches `stationary/<key>` and `/media/qr/<file>` reaches `public/qr/<file>`. Test serves both; Prod serves `/media/qr/*` until the cutover adds `/stationery/*` and `/legacy-imports/*`.
+4. The origins reference their buckets by name, and the `Bucket` construct's `cloudFrontReadPrefixes` grants read on the served prefix to CloudFront distributions of this account. A policy naming one distribution would make the stateful stack reference the app stack.
+5. The local server serves `/stationery/*` from `cdk/assets/stationery/`.
+6. Gates: `cdk` build clean, lint 0 warnings, 82 unit tests with every file at 90% or more, functional synth with zero cdk-nag findings; `backend` build clean, lint 0 warnings, 75 unit tests with every file at 90% or more, 7 functional tests including `/stationery/alphabet/A.png`.

@@ -2,9 +2,11 @@ import { runInNewContext } from "node:vm";
 import { Certificate } from "aws-cdk-lib/aws-certificatemanager";
 import { Match } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
+import { QR_PATH, STATIONERY_PATH } from "../../../lib/content";
 import {
   contentSecurityPolicy,
   SPA_REWRITE_CODE,
+  stripPrefixCode,
   WebHosting,
 } from "../../../lib/constructs/WebHosting";
 import { findings } from "../../../lib/nag";
@@ -136,5 +138,48 @@ describe("SPA rewrite", () => {
     expect(run("/assets/index-1.js")).toBe("/assets/index-1.js");
     expect(run("/config.json")).toBe("/config.json");
     expect(run("/v1.2/letters")).toBe("/index.html");
+  });
+
+  it("adds a behavior per extra origin, with origin access control and the prefix removed", () => {
+    const stack = testStack();
+    new WebHosting(stack, "Web", {
+      stage: "Test",
+      webDistDir: WEB_FIXTURE,
+      stageConfig: { stage: "TEST" },
+      connectSources: [],
+      extraOrigins: [
+        { name: "Stationery", bucketName: "write-now-stationery-test-1", path: STATIONERY_PATH },
+      ],
+    });
+    const t = template(stack);
+    t.hasResourceProperties("AWS::CloudFront::Distribution", {
+      DistributionConfig: Match.objectLike({
+        CacheBehaviors: [
+          Match.objectLike({
+            PathPattern: "/stationery/*",
+            ViewerProtocolPolicy: "redirect-to-https",
+            AllowedMethods: ["GET", "HEAD"],
+          }),
+        ],
+        Origins: Match.arrayWith([
+          Match.objectLike({ OriginPath: "/stationary", OriginAccessControlId: Match.anyValue() }),
+        ]),
+      }),
+    });
+    t.hasResourceProperties("AWS::CloudFront::Function", { Name: "WriteNow-StationeryPath-Test" });
+    expect(findings(stack)).toEqual([]);
+  });
+
+  it("removes only its own prefix before the origin path is added", () => {
+    const run = (code: string, uri: string): string =>
+      (
+        runInNewContext(`${code}\nhandler(event);`, { event: { request: { uri } } }) as {
+          uri: string;
+        }
+      ).uri;
+    const stationery = stripPrefixCode(STATIONERY_PATH.urlPrefix);
+    expect(run(stationery, "/stationery/alphabet/A.png")).toBe("/alphabet/A.png");
+    expect(run(stationery, "/stationeryX/a.png")).toBe("/stationeryX/a.png");
+    expect(run(stripPrefixCode(QR_PATH.urlPrefix), "/media/qr/abc.png")).toBe("/qr/abc.png");
   });
 });

@@ -2,8 +2,11 @@ import { CfnOutput, Stack, type StackProps } from "aws-cdk-lib";
 import type { Construct } from "constructs";
 import { healthRoutes } from "../../../backend/src/controller/web-api/health/healthRoutes";
 import { domainNames, stageValue, type StageName } from "../config";
+import { STATIONERY_ASSETS_DIR } from "../paths";
 import { ApiBundle } from "../constructs/ApiBundle";
+import { QR_PATH, STATIONERY_PATH, STATIONERY_PREFIX } from "../content";
 import { ApiDomain } from "../constructs/ApiDomain";
+import { ContentUpload } from "../constructs/ContentUpload";
 import { HttpApi } from "../constructs/HttpApi";
 import { SiteDomain } from "../constructs/SiteDomain";
 import { WebHosting } from "../constructs/WebHosting";
@@ -13,6 +16,8 @@ export interface AppStackProps extends StackProps {
   stage: StageName;
   stateful: StatefulStack;
   webDistDir: string;
+  /** Overrides cdk/assets/stationery, for tests. */
+  stationeryDir?: string;
   /** Overrides blueprint.config.json's domain, for tests. */
   domain?: ReturnType<typeof domainNames>;
 }
@@ -64,6 +69,7 @@ export class AppStack extends Stack {
             api: http.api,
           }).url;
 
+    const stationery = props.stateful.stationery;
     const web = new WebHosting(this, "Web", {
       stage: props.stage,
       webDistDir: props.webDistDir,
@@ -71,11 +77,24 @@ export class AppStack extends Stack {
       connectSources: [
         names === null ? `https://*.execute-api.${this.region}.amazonaws.com` : this.apiUrl,
       ],
+      extraOrigins: [
+        ...(stationery === undefined
+          ? []
+          : [{ name: "Stationery", bucketName: stationery.bucketName, path: STATIONERY_PATH }]),
+        { name: "Qr", bucketName: props.stateful.attachments.bucketName, path: QR_PATH },
+      ],
       ...(siteDomain === undefined || names === null
         ? {}
         : { domain: { names: [names.site], certificate: siteDomain.certificate } }),
     });
     siteDomain?.pointAt(web.distribution);
+    if (stationery !== undefined) {
+      new ContentUpload(this, "Stationery", {
+        bucket: stationery.bucket,
+        sourceDir: props.stationeryDir ?? STATIONERY_ASSETS_DIR,
+        keyPrefix: STATIONERY_PREFIX,
+      });
+    }
     this.webUrl = names === null ? web.defaultUrl : `https://${names.site}`;
 
     this.apiUrlOutput = new CfnOutput(this, "ApiUrl", {

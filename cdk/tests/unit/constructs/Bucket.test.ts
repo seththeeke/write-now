@@ -86,4 +86,29 @@ describe("Bucket", () => {
     });
     expect(findings(stack)).toEqual([]);
   });
+
+  it("lets this account's CloudFront distributions read the named prefixes", () => {
+    const stack = testStack();
+    new Bucket(stack, "Stationery", {
+      stage: "Test",
+      name: "stationery",
+      cloudFrontReadPrefixes: ["stationary/"],
+    });
+    template(stack).hasResourceProperties("AWS::S3::BucketPolicy", {
+      PolicyDocument: {
+        Statement: Match.arrayWith([
+          Match.objectLike({
+            Sid: "CloudFrontRead",
+            Principal: { Service: "cloudfront.amazonaws.com" },
+            Action: "s3:GetObject",
+            Condition: {
+              StringEquals: { "AWS:SourceAccount": Match.anyValue() },
+              ArnLike: { "AWS:SourceArn": Match.anyValue() },
+            },
+          }),
+        ]),
+      },
+    });
+    expect(findings(stack)).toEqual([]);
+  });
 });

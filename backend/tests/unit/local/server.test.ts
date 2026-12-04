@@ -3,7 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createProviders, type Providers } from "../../../src/local/providers";
 import { createLocalServer, handleRequest, LOCAL_WEB_ORIGINS } from "../../../src/local/server";
 import { loadSettings } from "../../../src/local/settings";
+import { stationery } from "../../../src/local/staticFiles";
 import { memoryLogger } from "../../support/events";
+
+vi.mock("../../../src/local/staticFiles", () => ({ stationery: vi.fn() }));
 
 function deps(overrides: Partial<Providers> = {}) {
   const { log, entries } = memoryLogger();
@@ -24,7 +27,7 @@ describe("handleRequest", () => {
     const reply = await handleRequest(deps().deps, request("GET", "/v1/health"));
     expect(reply.status).toBe(200);
     expect(reply.headers).toMatchObject({ "content-type": "application/json" });
-    expect(JSON.parse(reply.body ?? "")).toEqual({ status: "OK", stage: "LOCAL" });
+    expect(JSON.parse(String(reply.body))).toEqual({ status: "OK", stage: "LOCAL" });
   });
 
   it("answers preflight, status and reset", async () => {
@@ -32,7 +35,7 @@ describe("handleRequest", () => {
     const { deps: d } = deps({ reset });
     expect((await handleRequest(d, request("OPTIONS", "/v1/health"))).status).toBe(204);
     const status = await handleRequest(d, request("GET", "/local/status"));
-    expect(JSON.parse(status.body ?? "")).toMatchObject({ preset: "ci" });
+    expect(JSON.parse(String(status.body))).toMatchObject({ preset: "ci" });
     expect((await handleRequest(d, request("POST", "/local/reset"))).status).toBe(204);
     expect(reset).toHaveBeenCalledOnce();
   });
@@ -41,6 +44,21 @@ describe("handleRequest", () => {
     expect((await handleRequest(deps().deps, request("GET", "/nope"))).status).toBe(404);
     const { deps: d } = deps({ routers: {} });
     expect((await handleRequest(d, request("GET", "/v1/health"))).status).toBe(404);
+  });
+
+  it("serves stationery images, and 404 for a missing one", async () => {
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
+    vi.mocked(stationery).mockResolvedValueOnce({ contentType: "image/png", body: png });
+    const reply = await handleRequest(deps().deps, request("GET", "/stationery/alphabet/A.png"));
+    expect(stationery).toHaveBeenCalledWith("/stationery/alphabet/A.png");
+    expect(reply).toEqual({
+      status: 200,
+      headers: { "content-type": "image/png", "cache-control": "no-cache" },
+      body: png,
+    });
+    vi.mocked(stationery).mockResolvedValueOnce(undefined);
+    const missing = await handleRequest(deps().deps, request("GET", "/stationery/none.png"));
+    expect(missing.status).toBe(404);
   });
 
   it("passes through results without headers or body", async () => {

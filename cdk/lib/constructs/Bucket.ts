@@ -1,5 +1,5 @@
 import { Duration, RemovalPolicy, Stack } from "aws-cdk-lib";
-import { AnyPrincipal, PolicyStatement } from "aws-cdk-lib/aws-iam";
+import { AnyPrincipal, PolicyStatement, ServicePrincipal } from "aws-cdk-lib/aws-iam";
 import {
   BlockPublicAccess,
   Bucket as S3Bucket,
@@ -22,6 +22,13 @@ export interface BucketProps {
    * directly from emails already sent (docs/specs/02-infrastructure.md section 2.3).
    */
   legacyPublicRead?: boolean;
+  /**
+   * Key prefixes CloudFront distributions of this account may read through
+   * origin access control (docs/specs/02-infrastructure.md section 2.3). The
+   * policy names the account rather than one distribution, because the
+   * distribution lives in the app stack, which this stack never references.
+   */
+  cloudFrontReadPrefixes?: string[];
   /** Aborts incomplete multipart uploads after 1 day, for buckets clients upload to. */
   abortIncompleteUploads?: boolean;
 }
@@ -73,6 +80,29 @@ export class Bucket extends Construct {
           principals: [new AnyPrincipal()],
           actions: ["s3:GetObject"],
           resources: [bucket.arnForObjects("*")],
+        }),
+      );
+    }
+    const prefixes = props.cloudFrontReadPrefixes ?? [];
+    if (prefixes.length > 0) {
+      const stack = Stack.of(this);
+      bucket.addToResourcePolicy(
+        new PolicyStatement({
+          sid: "CloudFrontRead",
+          principals: [new ServicePrincipal("cloudfront.amazonaws.com")],
+          actions: ["s3:GetObject"],
+          resources: prefixes.map((prefix) => bucket.arnForObjects(`${prefix}*`)),
+          conditions: {
+            StringEquals: { "AWS:SourceAccount": stack.account },
+            ArnLike: {
+              "AWS:SourceArn": stack.formatArn({
+                service: "cloudfront",
+                region: "",
+                resource: "distribution",
+                resourceName: "*",
+              }),
+            },
+          },
         }),
       );
     }

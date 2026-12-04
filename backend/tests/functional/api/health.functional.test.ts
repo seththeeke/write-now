@@ -40,3 +40,18 @@ describe("local-only routes", () => {
     expect(reply.body).toMatchObject({ error: { code: "NOT_FOUND" } });
   });
 });
+
+describe("GET /stationery/* on the local server", () => {
+  it("serves a stationery image from cdk/assets/stationery", async () => {
+    const response = await fetch(new URL("/stationery/alphabet/A.png", inject("apiUrl")));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("image/png");
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    expect([...bytes.slice(1, 4)]).toEqual([0x50, 0x4e, 0x47]);
+  });
+
+  it("returns 404 for missing stationery", async () => {
+    const reply = await client().request("GET", "/stationery/alphabet/none.png");
+    expect(reply.status).toBe(404);
+  });
+});

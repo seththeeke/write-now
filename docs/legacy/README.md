@@ -10,7 +10,7 @@ Status: Reference, 2026-12-01. Describes the WriteNow system on `master` at comm
 | `backend-service/` | JavaScript Lambda code on `aws-sdk` v2 with callbacks: controllers, services, DAOs; no tests | `backend/` (`docs/specs/03-backend.md`) |
 | `web-app/` | Create React App (`react-scripts` 5), class components, MUI v4 and v5 side by side, Amplify JS v5, a SAM template for hosting (`WriteNowWebInfra`) | `web-app/` (`docs/specs/04-web-app.md`) and `cdk/` |
 | `email-templates/` | SES template HTML and JSON, uploaded by hand | `docs/legacy/email-templates/`; replaced by code-rendered email in `backend/` |
-| `stationery/`, `logos/`, `WriteNow-logos/`, `web-app/src/img/` | Stationery source PNGs, brand marks (colors `#0E67B4` and `#F7F3E8`, font League Gothic Italic), marketing images | `docs/legacy/stationery/`, `docs/legacy/brand/`, `docs/legacy/web-images/` |
+| `stationery/`, `logos/`, `WriteNow-logos/`, `web-app/src/img/` | Stationery source PNGs, brand marks (colors `#0E67B4` and `#F7F3E8`, font League Gothic Italic), marketing images | `cdk/assets/stationery/` (the 105 catalog images, taken from `stationary-bucket` by leg `INF-3`), `docs/legacy/brand/`, `docs/legacy/web-images/` |
 
 ## 2. Deployed Resources
 

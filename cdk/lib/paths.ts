@@ -8,3 +8,8 @@ export const WEB_DIST_DIR = fileURLToPath(new URL("../../web-app/dist", import.m
 
 /** Absolute path of a file under backend/src. */
 export const backendEntry = (relativePath: string): string => `${BACKEND_DIR}/src/${relativePath}`;
+
+/** Stationery images, arranged by catalog key, uploaded to each stage's stationery bucket. */
+export const STATIONERY_ASSETS_DIR = fileURLToPath(
+  new URL("../assets/stationery", import.meta.url),
+);

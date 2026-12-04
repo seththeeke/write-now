@@ -11,6 +11,7 @@ cdk/
   package.json  package-lock.json  tsconfig.json  cdk.json
   eslint.config.js  eslint.boundaries.js  vitest.config.ts  vitest.functional.config.ts
   bin/app.ts               the app: the pipeline stack, which holds the Test and Prod stages
+  assets/stationery/       stationery images by catalog key, uploaded to each stage's stationery bucket
   lib/
     config.ts              reads ../blueprint.config.json; STAGES, resourceName(), stackName(), isProd(), domainNames()
     paths.ts               BACKEND_DIR, WEB_DIST_DIR

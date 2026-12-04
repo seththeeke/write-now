@@ -36,4 +36,14 @@ describe(`WriteNowApp-${stage}`, () => {
     const reply = await fetch(`${ApiUrl ?? ""}/v1/health`);
     expect(await reply.json()).toEqual({ status: "OK", stage: stage.toUpperCase() });
   });
+
+  /* Prod serves stationery once its legacy bucket is imported at the cutover. */
+  it.skipIf(stage === "Prod")("serves stationery through CloudFront", async () => {
+    const { WebUrl } = await outputs();
+    const image = await fetch(`${WebUrl ?? ""}/stationery/alphabet/A.png`);
+    expect(image.status).toBe(200);
+    expect(image.headers.get("content-type")).toBe("image/png");
+    const missing = await fetch(`${WebUrl ?? ""}/stationery/alphabet/none.png`);
+    expect(missing.status).toBe(403);
+  });
 });

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { findings } from "../../../lib/nag";
 import { AppStack } from "../../../lib/stacks/AppStack";
 import { StatefulStack } from "../../../lib/stacks/StatefulStack";
-import { template, TEST_DOMAIN, testApp, WEB_FIXTURE } from "../../testApp";
+import { STATIONERY_FIXTURE, template, TEST_DOMAIN, testApp, WEB_FIXTURE } from "../../testApp";
 
 function appStack(stage: "Test" | "Prod", domain?: typeof TEST_DOMAIN | null) {
   const app = testApp();
@@ -14,6 +14,7 @@ function appStack(stage: "Test" | "Prod", domain?: typeof TEST_DOMAIN | null) {
     env,
     stateful,
     webDistDir: WEB_FIXTURE,
+    stationeryDir: STATIONERY_FIXTURE,
     ...(domain === undefined ? {} : { domain }),
   });
   return { stack, stateful };
@@ -68,6 +69,39 @@ describe("AppStack", () => {
       FunctionName: "WriteNow-Health-Test",
       Environment: { Variables: Match.objectLike({ STAGE: "TEST" }) },
     });
+  });
+
+  it("in Test serves stationery and QR images through CloudFront and uploads the stationery", () => {
+    const t = template(appStack("Test").stack);
+    const behaviors = Object.values(t.findResources("AWS::CloudFront::Distribution")).flatMap(
+      (d) =>
+        (d as { Properties: { DistributionConfig: { CacheBehaviors: { PathPattern: string }[] } } })
+          .Properties.DistributionConfig.CacheBehaviors,
+    );
+    expect(behaviors.map((b) => b.PathPattern)).toEqual(["/stationery/*", "/media/qr/*"]);
+    t.hasResourceProperties("AWS::CloudFront::Distribution", {
+      DistributionConfig: Match.objectLike({
+        Origins: Match.arrayWith([
+          Match.objectLike({ OriginPath: "/stationary" }),
+          Match.objectLike({ OriginPath: "/public" }),
+        ]),
+      }),
+    });
+    t.hasResourceProperties("Custom::CDKBucketDeployment", {
+      DestinationBucketKeyPrefix: "stationary/",
+      Prune: false,
+      RetainOnDelete: true,
+    });
+  });
+
+  it("in Prod serves QR images only until the legacy stationery bucket is imported", () => {
+    const t = template(appStack("Prod").stack);
+    const behaviors = JSON.stringify(t.findResources("AWS::CloudFront::Distribution"));
+    expect(behaviors).toContain("/media/qr/*");
+    expect(behaviors).not.toContain("/stationery/*");
+    expect(JSON.stringify(t.findResources("Custom::CDKBucketDeployment"))).not.toContain(
+      "stationary/",
+    );
   });
 
   it("depends on the stateful stack and never the reverse", () => {

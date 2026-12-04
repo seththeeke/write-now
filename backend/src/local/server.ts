@@ -4,6 +4,7 @@ import type { Logger } from "../logger";
 import { allRoutes } from "../controller/web-api/allRoutes";
 import { matchRoute, toApiGatewayEvent } from "./eventAdapter";
 import type { Providers } from "./providers";
+import { stationery } from "./staticFiles";
 
 /**
  * The local server (docs/standards/local-development.md section 3): serves every
@@ -16,7 +17,7 @@ export const LOCAL_WEB_ORIGINS = ["http://localhost:5173", "http://localhost:417
 interface Reply {
   status: number;
   headers?: Record<string, string>;
-  body?: string;
+  body?: string | Buffer;
 }
 
 function corsHeaders(origin: string | undefined): Record<string, string> {
@@ -65,6 +66,18 @@ export async function handleRequest(
       preset: deps.providers.settings.preset,
       capabilities: deps.providers.status(),
     });
+  }
+  if (request.method === "GET" && path.startsWith("/stationery/")) {
+    const file = await stationery(path);
+    return file === undefined
+      ? jsonReply(404, {
+          error: { code: "NOT_FOUND", message: `No stationery at ${path}.`, details: {} },
+        })
+      : {
+          status: 200,
+          headers: { "content-type": file.contentType, "cache-control": "no-cache" },
+          body: file.body,
+        };
   }
   if (request.method === "POST" && path === "/local/reset") {
     deps.providers.reset();

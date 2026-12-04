@@ -5,6 +5,7 @@ import { Bucket } from "../constructs/Bucket";
 import { StageParameter } from "../constructs/StageParameter";
 import { Table } from "../constructs/Table";
 import { UserPool } from "../constructs/UserPool";
+import { QR_PREFIX, STATIONERY_PREFIX } from "../content";
 import { legacyTableProps, type LegacyTableId } from "../legacyTables";
 
 /** Physical names the pipeline's verification step reads, read-only (docs/specs/02-infrastructure.md section 9). */
@@ -81,10 +82,15 @@ export class StatefulStack extends Stack {
       stage: props.stage,
       name: "attachments",
       abortIncompleteUploads: true,
+      cloudFrontReadPrefixes: [QR_PREFIX],
     });
     this.stationery = isProd(props.stage)
       ? undefined
-      : new Bucket(this, "Stationery", { stage: props.stage, name: "stationery" });
+      : new Bucket(this, "Stationery", {
+          stage: props.stage,
+          name: "stationery",
+          cloudFrontReadPrefixes: [STATIONERY_PREFIX],
+        });
     this.userPool = new UserPool(this, "UserPool", {
       stage: props.stage,
       emailDomain: EMAIL_DOMAIN,

@@ -1,4 +1,4 @@
-import { Duration, RemovalPolicy, Stack } from "aws-cdk-lib";
+import { Annotations, Duration, RemovalPolicy, Stack } from "aws-cdk-lib";
 import type { ICertificate } from "aws-cdk-lib/aws-certificatemanager";
 import {
   AllowedMethods,
@@ -26,6 +26,7 @@ import {
 import { BucketDeployment, CacheControl, Source } from "aws-cdk-lib/aws-s3-deployment";
 import { Construct, type IConstruct } from "constructs";
 import { bucketName, resourceName, type StageName } from "../config";
+import type { ContentPath } from "../content";
 import { acknowledge } from "../nag";
 
 export interface WebHostingProps {
@@ -38,6 +39,27 @@ export interface WebHostingProps {
   connectSources: string[];
   /** Custom domain names and their us-east-1 certificate, when the stage has a domain. */
   domain?: { names: string[]; certificate: ICertificate };
+  /** Bucket content served under its own path, through origin access control. */
+  extraOrigins?: ExtraOrigin[];
+}
+
+export interface ExtraOrigin {
+  /** A short name for the behavior's resources, such as `Stationery`. */
+  name: string;
+  /** The bucket's name; its policy grants CloudFront read on the served prefix (`Bucket` `cloudFrontReadPrefixes`). */
+  bucketName: string;
+  path: ContentPath;
+}
+
+/** Removes a URL prefix, so `/stationery/a.png` reaches the origin as `<originPath>/a.png`. */
+export function stripPrefixCode(prefix: string): string {
+  return `function handler(event) {
+  var request = event.request;
+  if (request.uri.indexOf(${JSON.stringify(`${prefix}/`)}) === 0) {
+    request.uri = request.uri.substring(${String(prefix.length)});
+  }
+  return request;
+}`;
 }
 
 /** Rewrites any path without a file extension to /index.html, so deep links load the app. */
@@ -69,13 +91,18 @@ export function contentSecurityPolicy(connectSources: string[]): string {
 /**
  * The upload handler is a CDK-managed singleton Lambda whose runtime, managed
  * policy and S3 wildcards aws-cdk-lib sets; acknowledging on its scope covers it.
+ * `objectResource` is the destination's object ARN as cdk-nag prints it; without
+ * one, every IAM5 finding on the handler is acknowledged, for a destination in
+ * another stack, whose ARN cdk-nag prints as a stack output reference.
  */
-function acknowledgeDeploymentHandler(deployment: BucketDeployment, bucket: IBucket): void {
+export function acknowledgeDeploymentHandler(
+  deployment: BucketDeployment,
+  objectResource?: string,
+): void {
   const handler = deployment.handlerRole.node.scope as IConstruct;
-  const stack = Stack.of(bucket);
-  const bucketId = stack.getLogicalId(bucket.node.defaultChild as CfnBucket);
+  const stack = Stack.of(deployment);
   const reason =
-    "CDK-managed BucketDeployment handler: its runtime, basic execution policy and S3 grants on the asset and web buckets are set by aws-cdk-lib.";
+    "CDK-managed BucketDeployment handler: its runtime, basic execution policy and S3 grants on the asset and destination buckets are set by aws-cdk-lib.";
   acknowledge(
     handler,
     [
@@ -85,7 +112,9 @@ function acknowledgeDeploymentHandler(deployment: BucketDeployment, bucket: IBuc
         (action) => `AwsSolutions-IAM5[Action::${action}]`,
       ),
       `AwsSolutions-IAM5[Resource::arn:${stack.partition}:s3:::cdk-hnb659fds-assets-<AWS::AccountId>-${stack.region}/*]`,
-      `AwsSolutions-IAM5[Resource::<${bucketId}.Arn>/*]`,
+      objectResource === undefined
+        ? "AwsSolutions-IAM5"
+        : `AwsSolutions-IAM5[Resource::${objectResource}]`,
       "AwsSolutions-IAM5[Resource::*]",
     ].map((id) => ({ id, reason })),
   );
@@ -157,6 +186,7 @@ export class WebHosting extends Construct {
         functionAssociations: [{ function: rewrite, eventType: FunctionEventType.VIEWER_REQUEST }],
       },
     });
+    for (const origin of props.extraOrigins ?? []) this.addContent(props.stage, origin, headers);
     const deployment = this.deploy(props);
     this.acknowledgeFindings(props, deployment);
   }
@@ -164,6 +194,34 @@ export class WebHosting extends Construct {
   /** The distribution's default CloudFront URL, which stays valid when a custom domain is added. */
   get defaultUrl(): string {
     return `https://${this.distribution.distributionDomainName}`;
+  }
+
+  /**
+   * The bucket is referenced by name, so origin access control adds no policy
+   * to the stateful stack, which grants read on the prefix itself.
+   */
+  private addContent(stage: StageName, origin: ExtraOrigin, headers: ResponseHeadersPolicy): void {
+    const bucket = Bucket.fromBucketName(this, `${origin.name}Bucket`, origin.bucketName);
+    const strip = new CloudFrontFunction(this, `${origin.name}Path`, {
+      functionName: resourceName(`${origin.name}Path`, stage),
+      code: FunctionCode.fromInline(stripPrefixCode(origin.path.urlPrefix)),
+    });
+    this.distribution.addBehavior(
+      origin.path.pathPattern,
+      S3BucketOrigin.withOriginAccessControl(bucket, { originPath: origin.path.originPath }),
+      {
+        viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+        allowedMethods: AllowedMethods.ALLOW_GET_HEAD,
+        cachePolicy: CachePolicy.CACHING_OPTIMIZED,
+        responseHeadersPolicy: headers,
+        compress: true,
+        functionAssociations: [{ function: strip, eventType: FunctionEventType.VIEWER_REQUEST }],
+      },
+    );
+    Annotations.of(this).acknowledgeWarning(
+      "@aws-cdk/aws-cloudfront-origins:updateImportedBucketPolicyOac",
+      "The stateful stack's bucket policy grants this account's distributions read on the served prefix.",
+    );
   }
 
   private deploy(props: WebHostingProps): BucketDeployment {
@@ -229,6 +287,7 @@ export class WebHosting extends Construct {
           ]
         : []),
     ]);
-    acknowledgeDeploymentHandler(deployment, this.bucket);
+    const bucketId = Stack.of(this).getLogicalId(this.bucket.node.defaultChild as CfnBucket);
+    acknowledgeDeploymentHandler(deployment, `<${bucketId}.Arn>/*`);
   }
 }
