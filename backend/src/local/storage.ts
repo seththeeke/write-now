@@ -1,10 +1,8 @@
 import type { AccountDao } from "../dao/account/accountDao";
-import { createDynamoAccountDao } from "../dao/account/dynamoAccountDao";
 import { createInMemoryAccountDao } from "../dao/account/inMemoryAccountDao";
-import { createDynamoLetterDao } from "../dao/letter/dynamoLetterDao";
 import { createInMemoryLetterDao } from "../dao/letter/inMemoryLetterDao";
 import type { LetterDao } from "../dao/letter/letterDao";
-import { documentClient } from "../dao/shared/dynamo";
+import { createDynamoStorage } from "../service/storage";
 import type { Capabilities } from "./settings";
 
 /** The Test stage's tables, which `dynamodb-test` reads with the project profile. */
@@ -27,12 +25,7 @@ export interface Storage {
 export function createStorage(choice: Capabilities["storage"]): Storage {
   if (choice === "dynamodb-test") {
     return {
-      accounts: createDynamoAccountDao({
-        client: documentClient,
-        accountTable: TEST_TABLES.account,
-        libraryTable: TEST_TABLES.library,
-      }),
-      letters: createDynamoLetterDao({ client: documentClient, letterTable: TEST_TABLES.letter }),
+      ...createDynamoStorage(TEST_TABLES),
       inMemory: false,
       describe: "The Test stage's DynamoDB tables, with the project profile.",
       reset: () => undefined,

@@ -63,4 +63,26 @@ describe("UserPool", () => {
       expect(findings(stack)).toEqual([]);
     },
   );
+
+  it("adds the itest client with the admin password flow only when asked", () => {
+    const stack = testStack();
+    const pool = new UserPool(stack, "Users", {
+      stage: "Test",
+      emailDomain: "writenow.social",
+      region: "us-east-1",
+      itestClient: true,
+    });
+    expect(pool.audiences).toHaveLength(3);
+    template(stack).hasResourceProperties("AWS::Cognito::UserPoolClient", {
+      ClientName: "itest",
+      ExplicitAuthFlows: Match.arrayWith(["ALLOW_ADMIN_USER_PASSWORD_AUTH"]),
+    });
+    const plain = new UserPool(testStack(), "Users", {
+      stage: "Prod",
+      emailDomain: "writenow.social",
+      region: "us-east-1",
+    });
+    expect(plain.itestClient).toBeUndefined();
+    expect(plain.audiences).toHaveLength(2);
+  });
 });

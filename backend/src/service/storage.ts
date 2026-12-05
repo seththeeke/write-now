@@ -1,0 +1,46 @@
+import type { AccountDao } from "../dao/account/accountDao";
+import { createDynamoAccountDao } from "../dao/account/dynamoAccountDao";
+import type { LetterDao } from "../dao/letter/letterDao";
+import { createDynamoLetterDao } from "../dao/letter/dynamoLetterDao";
+import { documentClient } from "../dao/shared/dynamo";
+
+export interface TableNames {
+  account: string;
+  letter: string;
+  library: string;
+}
+
+export interface DynamoStorage {
+  accounts: AccountDao;
+  letters: LetterDao;
+}
+
+/**
+ * The DynamoDB DAOs over a stage's tables, for composition roots: the deployed
+ * handlers, which may not import DAOs themselves, and the local server's
+ * `dynamodb-test` storage.
+ */
+export function createDynamoStorage(tables: TableNames): DynamoStorage {
+  return {
+    accounts: createDynamoAccountDao({
+      client: documentClient,
+      accountTable: tables.account,
+      libraryTable: tables.library,
+    }),
+    letters: createDynamoLetterDao({ client: documentClient, letterTable: tables.letter }),
+  };
+}
+
+/** The table names a deployed bundle reads from its environment. */
+export function tableNamesFrom(env: NodeJS.ProcessEnv): TableNames {
+  const read = (name: string): string => {
+    const value = env[name];
+    if (value === undefined || value.length === 0) throw new Error(`${name} is not set.`);
+    return value;
+  };
+  return {
+    account: read("ACCOUNT_TABLE"),
+    letter: read("LETTER_TABLE"),
+    library: read("LIBRARY_TABLE"),
+  };
+}

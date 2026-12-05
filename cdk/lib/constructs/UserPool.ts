@@ -17,6 +17,11 @@ export interface UserPoolProps {
   /** The SES-verified domain email is sent from. */
   emailDomain: string;
   region: string;
+  /**
+   * Adds the `itest` client, whose admin password flow lets integration tests
+   * sign in users they create (docs/specs/03-backend.md section 7). Test only.
+   */
+  itestClient?: boolean;
 }
 
 /** App clients of every stage's pool (docs/specs/02-infrastructure.md section 2.4). */
@@ -36,6 +41,7 @@ export const GROUP_NAMES = ["admin"] as const;
 export class UserPool extends Construct {
   readonly pool: CognitoUserPool;
   readonly clients: Record<ClientName, UserPoolClient>;
+  readonly itestClient: UserPoolClient | undefined;
 
   constructor(scope: Construct, id: string, props: UserPoolProps) {
     super(scope, id);
@@ -77,6 +83,8 @@ export class UserPool extends Construct {
       web: this.client("web"),
       ios: this.client("ios"),
     };
+    this.itestClient =
+      props.itestClient === true ? this.client("itest", { adminUserPassword: true }) : undefined;
     for (const group of GROUP_NAMES) {
       new UserPoolGroup(this, `Group-${group}`, {
         userPool: this.pool,
@@ -103,11 +111,19 @@ export class UserPool extends Construct {
     ]);
   }
 
-  private client(name: ClientName): UserPoolClient {
+  /** Every client whose ID tokens the API accepts. */
+  get audiences(): UserPoolClient[] {
+    return [
+      ...Object.values(this.clients),
+      ...(this.itestClient === undefined ? [] : [this.itestClient]),
+    ];
+  }
+
+  private client(name: string, flows: { adminUserPassword?: boolean } = {}): UserPoolClient {
     return this.pool.addClient(`Client-${name}`, {
       userPoolClientName: name,
       generateSecret: false,
-      authFlows: { userSrp: true },
+      authFlows: { userSrp: true, ...flows },
       disableOAuth: true,
       accessTokenValidity: Duration.hours(1),
       idTokenValidity: Duration.hours(1),

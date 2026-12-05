@@ -1,5 +1,12 @@
 import { RemovalPolicy } from "aws-cdk-lib";
-import { CorsHttpMethod, HttpApi as HttpApiV2, type CfnStage } from "aws-cdk-lib/aws-apigatewayv2";
+import {
+  CorsHttpMethod,
+  HttpApi as HttpApiV2,
+  type CfnStage,
+  type IHttpRouteAuthorizer,
+} from "aws-cdk-lib/aws-apigatewayv2";
+import { HttpUserPoolAuthorizer } from "aws-cdk-lib/aws-apigatewayv2-authorizers";
+import type { IUserPool, IUserPoolClient } from "aws-cdk-lib/aws-cognito";
 import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { Construct } from "constructs";
 import { resourceName, type StageName } from "../config";
@@ -9,6 +16,8 @@ export interface HttpApiProps {
   stage: StageName;
   /** Web origins allowed by CORS: the stage's site URLs. */
   allowOrigins: string[];
+  /** The stage pool and the clients whose ID tokens the authorizer accepts. */
+  userPool?: { pool: IUserPool; clients: IUserPoolClient[] };
 }
 
 /** JSON access log fields, one line per request. */
@@ -29,6 +38,8 @@ export const ACCESS_LOG_FORMAT = JSON.stringify({
  */
 export class HttpApi extends Construct {
   readonly api: HttpApiV2;
+  /** The JWT authorizer of every route above PUBLIC; absent without a user pool. */
+  readonly authorizer: IHttpRouteAuthorizer | undefined;
 
   constructor(scope: Construct, id: string, props: HttpApiProps) {
     super(scope, id);
@@ -55,6 +66,14 @@ export class HttpApi extends Construct {
     const stage = this.api.defaultStage?.node.defaultChild as CfnStage;
     stage.accessLogSettings = { destinationArn: accessLogs.logGroupArn, format: ACCESS_LOG_FORMAT };
     stage.defaultRouteSettings = { throttlingRateLimit: 20, throttlingBurstLimit: 40 };
+    this.authorizer =
+      props.userPool === undefined
+        ? undefined
+        : new HttpUserPoolAuthorizer("Cognito", props.userPool.pool, {
+            authorizerName: resourceName("Cognito", props.stage),
+            userPoolClients: props.userPool.clients,
+            identitySource: ["$request.header.Authorization"],
+          });
     new Alarm(this, "ServerErrors", {
       stage: props.stage,
       name: "Api5xx",

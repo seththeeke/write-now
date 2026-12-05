@@ -1,4 +1,5 @@
 import { Match } from "aws-cdk-lib/assertions";
+import { Role, ServicePrincipal } from "aws-cdk-lib/aws-iam";
 import { describe, expect, it } from "vitest";
 import { Table } from "../../../lib/constructs/Table";
 import { findings } from "../../../lib/nag";
@@ -80,5 +81,23 @@ describe("Table", () => {
       ],
     });
     expect(findings(stack)).toEqual([]);
+  });
+
+  it("grants item access on the table and each named index, with no wildcard", () => {
+    const stack = testStack();
+    const table = new Table(stack, "Letters", {
+      stage: "Test",
+      name: "Document",
+      partitionKey: { name: "id", type: "S" },
+      indexes: [{ name: "AccountLettersIndex", partitionKey: { name: "accountId", type: "S" } }],
+    });
+    const role = new Role(stack, "Reader", {
+      assumedBy: new ServicePrincipal("lambda.amazonaws.com"),
+    });
+    table.grantData(role);
+    const policy = JSON.stringify(template(stack).findResources("AWS::IAM::Policy"));
+    expect(policy).toContain("/index/AccountLettersIndex");
+    expect(policy).toContain("dynamodb:UpdateItem");
+    expect(policy).not.toContain("/index/*");
   });
 });

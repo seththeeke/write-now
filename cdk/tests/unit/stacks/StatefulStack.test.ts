@@ -79,4 +79,15 @@ describe("StatefulStack", () => {
     expect(targets.buckets).toHaveLength(2);
     expect(statefulStack("Prod").verificationTargets().buckets).toHaveLength(1);
   });
+
+  it("outputs the pool id, and in Test the itest client for integration users", () => {
+    const test = statefulStack("Test");
+    const prod = statefulStack("Prod");
+    expect(test.itestClientIdOutput).toBeDefined();
+    expect(prod.itestClientIdOutput).toBeUndefined();
+    expect(test.verificationTargets().createsUsers).toBe(true);
+    expect(prod.verificationTargets().createsUsers).toBe(false);
+    template(test).hasOutput("UserPoolId", {});
+    template(test).hasOutput("ItestClientId", {});
+  });
 });

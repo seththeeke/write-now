@@ -87,6 +87,25 @@ export function verificationStatements(
         }),
       ],
     }),
+    ...(targets.createsUsers
+      ? [
+          new PolicyStatement({
+            actions: [
+              "cognito-idp:AdminCreateUser",
+              "cognito-idp:AdminSetUserPassword",
+              "cognito-idp:AdminInitiateAuth",
+              "cognito-idp:AdminDeleteUser",
+            ],
+            resources: [
+              pipelineStack.formatArn({
+                service: "cognito-idp",
+                resource: "userpool",
+                resourceName: "*",
+              }),
+            ],
+          }),
+        ]
+      : []),
     new PolicyStatement({
       actions: ["s3:ListBucket"],
       resources: targets.buckets.map((bucket) => `arn:${pipelineStack.partition}:s3:::${bucket}`),
@@ -211,6 +230,10 @@ export class DeliveryPipeline extends Construct {
           envFromCfnOutputs: {
             API_URL: deployed.app.apiUrlOutput,
             WEB_URL: deployed.app.webUrlOutput,
+            USER_POOL_ID: deployed.stateful.userPoolIdOutput,
+            ...(deployed.stateful.itestClientIdOutput === undefined
+              ? {}
+              : { ITEST_CLIENT_ID: deployed.stateful.itestClientIdOutput }),
           },
           env: { INTEGRATION_SCOPE: stage === "Test" ? "stage" : "readonly" },
           rolePolicyStatements: verificationStatements(

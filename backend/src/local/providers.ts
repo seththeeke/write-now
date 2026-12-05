@@ -1,8 +1,11 @@
 import type { Logger } from "../logger";
+import { createAccountsRouter } from "../controller/web-api/accounts/handler";
 import { createHealthRouter } from "../controller/web-api/health/handler";
 import type { Router } from "../controller/web-api/shared/router";
+import { createAccountService } from "../service/account/accountService";
 import { createHealthService } from "../service/health/healthService";
 import type { CapabilityName, Settings } from "./settings";
+import { LOCAL_SYSTEM_ACCOUNT_ID } from "./seeds";
 import { createStorage, type Storage } from "./storage";
 
 /**
@@ -32,6 +35,17 @@ export function createProviders(settings: Settings, log: Logger): Providers {
     health: createHealthRouter({
       health: createHealthService({ stage: "LOCAL" }),
       log: log.child({ bundle: "health" }),
+    }),
+    accounts: createAccountsRouter({
+      accounts: createAccountService({
+        accounts: storage.accounts,
+        letters: storage.letters,
+        now: Date.now,
+        systemAccountId: LOCAL_SYSTEM_ACCOUNT_ID,
+        log: log.child({ bundle: "accounts" }),
+      }),
+      auth: { allowDevHeader: true },
+      log: log.child({ bundle: "accounts" }),
     }),
   };
   return {

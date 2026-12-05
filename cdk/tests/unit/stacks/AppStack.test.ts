@@ -128,6 +128,23 @@ describe("AppStack", () => {
     expect(names("Prod")).not.toContain("WriteNow-AccountThrottles-Prod");
   });
 
+  it("deploys the accounts bundle behind the authorizer in Test, and in Prod only after the cutover", () => {
+    const t = template(appStack("Test").stack);
+    t.hasResourceProperties("AWS::Lambda::Function", {
+      FunctionName: "WriteNow-Accounts-Test",
+      Environment: {
+        Variables: Match.objectLike({
+          WRITENOW_SYSTEM_ACCOUNT_ID: "00000000-0000-4000-8000-000000000000",
+        }),
+      },
+    });
+    t.resourcePropertiesCountIs("AWS::ApiGatewayV2::Route", { AuthorizationType: "JWT" }, 2);
+    const prod = template(appStack("Prod").stack);
+    expect(JSON.stringify(prod.findResources("AWS::Lambda::Function"))).not.toContain(
+      "WriteNow-Accounts-Prod",
+    );
+  });
+
   it("depends on the stateful stack and never the reverse", () => {
     const { stack, stateful } = appStack("Test", TEST_DOMAIN);
     expect(stack.dependencies).toContain(stateful);

@@ -6,6 +6,7 @@ import {
   StreamViewType,
   Table as DynamoTable,
 } from "aws-cdk-lib/aws-dynamodb";
+import { PolicyStatement, type IGrantable } from "aws-cdk-lib/aws-iam";
 import { Construct } from "constructs";
 import { isProd, resourceName, type StageName } from "../config";
 import { acknowledge } from "../nag";
@@ -50,6 +51,7 @@ const attribute = (key: TableKey): { name: string; type: AttributeType } => ({
 export class Table extends Construct {
   readonly table: DynamoTable;
   readonly tableName: string;
+  readonly indexNames: string[];
 
   constructor(scope: Construct, id: string, props: TableProps) {
     super(scope, id);
@@ -68,6 +70,7 @@ export class Table extends Construct {
         : { timeToLiveAttribute: props.timeToLiveAttribute }),
       ...(props.stream === undefined ? {} : { stream: StreamViewType[props.stream] }),
     });
+    this.indexNames = (props.indexes ?? []).map((index) => index.name);
     for (const index of props.indexes ?? []) {
       this.table.addGlobalSecondaryIndex({
         indexName: index.name,
@@ -87,5 +90,28 @@ export class Table extends Construct {
         },
       ]);
     }
+  }
+
+  /**
+   * Item reads and writes on the table and queries on each named index, with no
+   * wildcard resource (docs/standards/aws.md section 14 rule 2).
+   */
+  grantData(grantee: IGrantable): void {
+    const arn = this.table.tableArn;
+    grantee.grantPrincipal.addToPrincipalPolicy(
+      new PolicyStatement({
+        actions: [
+          "dynamodb:GetItem",
+          "dynamodb:BatchGetItem",
+          "dynamodb:Query",
+          "dynamodb:PutItem",
+          "dynamodb:UpdateItem",
+          "dynamodb:DeleteItem",
+          "dynamodb:BatchWriteItem",
+          "dynamodb:ConditionCheckItem",
+        ],
+        resources: [arn, ...this.indexNames.map((name) => `${arn}/index/${name}`)],
+      }),
+    );
   }
 }

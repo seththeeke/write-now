@@ -85,3 +85,13 @@ export function domainNames(
  * domain is attached to Prod, so it does not follow the stage's domain.
  */
 export const EMAIL_DOMAIN = "writenow.social";
+
+/**
+ * The account welcome letters come from (docs/specs/03-backend.md section 2.1
+ * rule 2): in Prod the legacy WriteNow account, so existing welcome letters and
+ * new ones share an author; in Test a fixed id matching the local seeds.
+ */
+export const SYSTEM_ACCOUNT_IDS: Readonly<Record<StageName, string>> = {
+  Test: "00000000-0000-4000-8000-000000000000",
+  Prod: "2f65c45b-b221-4ccc-93a0-5cfa8f243f57",
+};

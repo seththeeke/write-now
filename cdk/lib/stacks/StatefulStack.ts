@@ -1,4 +1,4 @@
-import { Stack, type StackProps } from "aws-cdk-lib";
+import { CfnOutput, Stack, type StackProps } from "aws-cdk-lib";
 import type { Construct } from "constructs";
 import { EMAIL_DOMAIN, isProd, type StageName } from "../config";
 import { Bucket } from "../constructs/Bucket";
@@ -11,6 +11,8 @@ import { legacyTableProps, type LegacyTableId } from "../legacyTables";
 /** Physical names the pipeline's verification step reads, read-only (docs/specs/02-infrastructure.md section 9). */
 export interface VerificationTargets {
   stage: StageName;
+  /** Whether integration tests create users in the stage pool (Test only). */
+  createsUsers: boolean;
   stackName: string;
   tables: string[];
   buckets: string[];
@@ -39,6 +41,9 @@ export class StatefulStack extends Stack {
   /** The stationery bucket; Prod's is the legacy `stationary-bucket`, present after the cutover. */
   readonly stationery: Bucket | undefined;
   readonly userPool: UserPool;
+  /** Outputs the pipeline's verification step reads; the itest client exists in Test only. */
+  readonly userPoolIdOutput: CfnOutput;
+  readonly itestClientIdOutput: CfnOutput | undefined;
 
   constructor(scope: Construct, id: string, props: StatefulStackProps) {
     super(scope, id, { ...props, terminationProtection: isProd(props.stage) });
@@ -96,13 +101,27 @@ export class StatefulStack extends Stack {
       stage: props.stage,
       emailDomain: EMAIL_DOMAIN,
       region: this.region,
+      itestClient: !isProd(props.stage),
     });
+    this.userPoolIdOutput = new CfnOutput(this, "UserPoolId", {
+      value: this.userPool.pool.userPoolId,
+      description: "The stage user pool id.",
+    });
+    const itest = this.userPool.itestClient;
+    this.itestClientIdOutput =
+      itest === undefined
+        ? undefined
+        : new CfnOutput(this, "ItestClientId", {
+            value: itest.userPoolClientId,
+            description: "The client integration tests sign in through.",
+          });
   }
 
   /** Physical names only, because the pipeline stack cannot reference this stack's attributes. */
   verificationTargets(): VerificationTargets {
     return {
       stage: this.stage,
+      createsUsers: this.itestClientIdOutput !== undefined,
       stackName: this.stackName,
       tables: [this.library, ...Object.values(this.legacy)].map((table) => table.tableName),
       buckets: [this.attachments, this.stationery].flatMap((bucket) =>

@@ -150,6 +150,7 @@ describe("PipelineStack", () => {
   it("lets verification read each stage's stateful resources by name, read-only", () => {
     const statements = verificationStatements(new Stack(), "WriteNowApp-Test", {
       stage: "Test",
+      createsUsers: true,
       stackName: "WriteNowStateful-Test",
       tables: ["WriteNow-Library-Test"],
       buckets: ["write-now-attachments-test-1"],
@@ -159,9 +160,15 @@ describe("PipelineStack", () => {
       "cloudformation:DescribeStackResources",
       "dynamodb:DescribeTable",
       "cloudwatch:DescribeAlarms",
+      [
+        "cognito-idp:AdminCreateUser",
+        "cognito-idp:AdminSetUserPassword",
+        "cognito-idp:AdminInitiateAuth",
+        "cognito-idp:AdminDeleteUser",
+      ],
       "s3:ListBucket",
     ]);
-    const policies = JSON.stringify(t.findResources("AWS::IAM::Policy"));
+    const policies = JSON.stringify(t.toJSON());
     for (const name of [
       ":stack/WriteNowStateful-Test/*",
       ":stack/WriteNowStateful-Prod/*",
@@ -169,6 +176,9 @@ describe("PipelineStack", () => {
       ":table/WriteNow-Document-Test",
       ":table/WriteNow-Library-Prod",
       ":alarm:WriteNow-*-Test",
+      "cognito-idp:AdminCreateUser",
+      "ITEST_CLIENT_ID",
+      "USER_POOL_ID",
     ]) {
       expect(policies).toContain(name);
     }
