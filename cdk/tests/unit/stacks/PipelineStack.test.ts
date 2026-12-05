@@ -166,8 +166,10 @@ describe("PipelineStack", () => {
         "cognito-idp:AdminInitiateAuth",
         "cognito-idp:AdminDeleteUser",
       ],
+      "dynamodb:GetItem",
       "s3:ListBucket",
     ]);
+    expect(JSON.stringify(statements[5]?.Resource)).toContain(":table/WriteNow-Library-Test");
     const policies = JSON.stringify(t.toJSON());
     for (const name of [
       ":stack/WriteNowStateful-Test/*",

@@ -15,7 +15,14 @@ import {
 } from "aws-cdk-lib/pipelines";
 import { AwsSolutionsChecks } from "cdk-nag";
 import { Construct } from "constructs";
-import { CONFIG, stackName, STAGES, type BlueprintConfig, type StageName } from "../config";
+import {
+  CONFIG,
+  resourceName,
+  stackName,
+  STAGES,
+  type BlueprintConfig,
+  type StageName,
+} from "../config";
 import { acknowledge } from "../nag";
 import type { VerificationTargets } from "../stacks/StatefulStack";
 import { WriteNowStage } from "../stage";
@@ -101,6 +108,17 @@ export function verificationStatements(
                 service: "cognito-idp",
                 resource: "userpool",
                 resourceName: "*",
+              }),
+            ],
+          }),
+          /* The notifications test reads the sent marker its share left (docs/specs/03-backend.md section 2.6). */
+          new PolicyStatement({
+            actions: ["dynamodb:GetItem"],
+            resources: [
+              pipelineStack.formatArn({
+                service: "dynamodb",
+                resource: "table",
+                resourceName: resourceName("Library", targets.stage),
               }),
             ],
           }),

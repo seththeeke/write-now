@@ -4,9 +4,18 @@ import { accountsRoutes } from "../../../backend/src/controller/web-api/accounts
 import { lettersRoutes } from "../../../backend/src/controller/web-api/letters/lettersRoutes";
 import { healthRoutes } from "../../../backend/src/controller/web-api/health/healthRoutes";
 import { publicRoutes } from "../../../backend/src/controller/web-api/public/publicRoutes";
-import { domainNames, isProd, stageValue, SYSTEM_ACCOUNT_IDS, type StageName } from "../config";
+import {
+  domainNames,
+  EMAIL_DOMAIN,
+  isProd,
+  stageValue,
+  SYSTEM_ACCOUNT_IDS,
+  type StageName,
+} from "../config";
 import { catalogVersion, STATIONERY_ASSETS_DIR } from "../paths";
 import { ApiBundle } from "../constructs/ApiBundle";
+import type { Function } from "../constructs/Function";
+import { Notifications } from "../constructs/Notifications";
 import {
   PRERENDERED_PATHS,
   QR_PATH,
@@ -89,7 +98,12 @@ export class AppStack extends Stack {
       });
     }
     const letters = this.addAccountBundles(props, http);
-    const sitePages = [...this.addPublicLetters(props, publicBundle), ...letters];
+    const notifications = this.addNotifications(props, letters);
+    const sitePages = [
+      ...this.addPublicLetters(props, publicBundle),
+      ...letters,
+      ...notifications,
+    ].map((bundle) => (bundle instanceof ApiBundle ? bundle.handler : bundle));
     this.apiUrl =
       names === null
         ? http.url
@@ -147,7 +161,7 @@ export class AppStack extends Stack {
     }
     this.webUrl = names === null ? web.defaultUrl : `https://${names.site}`;
     /* Share links and QR codes point at the site. */
-    for (const bundle of sitePages) bundle.handler.function.addEnvironment("SITE_URL", this.webUrl);
+    for (const fn of sitePages) fn.function.addEnvironment("SITE_URL", this.webUrl);
 
     this.addAlarms(props);
 
@@ -224,6 +238,22 @@ export class AppStack extends Stack {
       }
     }
     return needSite;
+  }
+
+  /**
+   * Events and notification emails where the legacy tables exist, which the
+   * consumer reads; the letters bundle publishes to the topic.
+   */
+  private addNotifications(props: AppStackProps, publishers: ApiBundle[]): Function[] {
+    const { Account: account, Document: letter } = props.stateful.legacy;
+    if (account === undefined || letter === undefined) return [];
+    const notifications = new Notifications(this, "Notifications", {
+      stage: props.stage,
+      tables: { account, letter, library: props.stateful.library },
+      emailDomain: EMAIL_DOMAIN,
+    });
+    for (const bundle of publishers) notifications.connectPublisher(bundle.handler);
+    return [notifications.consumer];
   }
 
   /**

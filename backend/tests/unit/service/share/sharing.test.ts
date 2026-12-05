@@ -1,3 +1,4 @@
+import { createRecordingPublisher } from "../../../../src/service/events/eventPublisher";
 import { describe, expect, it, vi } from "vitest";
 import { createStorage } from "../../../../src/local/storage";
 import { AccountSchema } from "../../../../src/models/account";
@@ -51,6 +52,7 @@ async function setup() {
     blobs,
     catalog: createCatalogService(),
     siteUrl: "https://site.test",
+    events: createRecordingPublisher(),
     now: () => 1_000,
   });
   const letter = await services.letters.create(author, caller("a@x.co"), {

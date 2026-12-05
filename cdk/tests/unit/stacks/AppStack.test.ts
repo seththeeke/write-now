@@ -171,6 +171,11 @@ describe("AppStack", () => {
       template(appStack("Prod").stack).findResources("AWS::Lambda::Function"),
     ).find((resource) => JSON.stringify(resource).includes("WriteNow-Public-Prod"));
     expect(JSON.stringify(publicProd)).not.toContain("LETTER_TABLE");
+    template(appStack("Test").stack).hasResourceProperties("AWS::Lambda::Function", {
+      FunctionName: "WriteNow-Notifications-Test",
+      Environment: { Variables: Match.objectLike({ SITE_URL: Match.anyValue() }) },
+    });
+    template(appStack("Prod").stack).resourceCountIs("AWS::SQS::Queue", 0);
   });
 
   it("lets the web app reach Cognito and tells it the pool and web client", () => {

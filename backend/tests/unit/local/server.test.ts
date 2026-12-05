@@ -145,6 +145,22 @@ describe("handleRequest", () => {
     expect(reply.status).toBe(400);
   });
 
+  it("lists recorded emails after in-process notifications settle, by recipient", async () => {
+    const { deps: d } = deps();
+    d.providers.recordedEmail.push(
+      { to: "a@x.co", subject: "A", html: "", text: "" },
+      { to: "b@x.co", subject: "B", html: "", text: "" },
+    );
+    const all = await handleRequest(d, request("GET", "/local/recorded/email"));
+    expect(JSON.parse(String(all.body))).toMatchObject({
+      emails: [{ to: "a@x.co" }, { to: "b@x.co" }],
+    });
+    const one = await handleRequest(d, request("GET", "/local/recorded/email?to=B@X.co"));
+    expect(JSON.parse(String(one.body))).toEqual({
+      emails: [{ to: "b@x.co", subject: "B", html: "", text: "" }],
+    });
+  });
+
   it("passes through results without headers or body", async () => {
     const { deps: d } = deps({ routers: { health: () => Promise.resolve({ statusCode: 204 }) } });
     expect(await handleRequest(d, request("GET", "/v1/health"))).toEqual({

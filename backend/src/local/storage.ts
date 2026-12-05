@@ -2,6 +2,8 @@ import type { AccountDao } from "../dao/account/accountDao";
 import { createInMemoryAccountDao } from "../dao/account/inMemoryAccountDao";
 import { createInMemoryLetterDao } from "../dao/letter/inMemoryLetterDao";
 import type { LetterDao } from "../dao/letter/letterDao";
+import { createInMemoryNotifyDao } from "../dao/notify/inMemoryNotifyDao";
+import type { NotifyDao } from "../dao/notify/notifyDao";
 import { createInMemoryRateDao } from "../dao/rate/inMemoryRateDao";
 import type { RateDao } from "../dao/rate/rateDao";
 import { createInMemoryUploadDao } from "../dao/upload/inMemoryUploadDao";
@@ -21,6 +23,7 @@ export interface Storage {
   letters: LetterDao;
   uploads: UploadDao;
   rates: RateDao;
+  notify: NotifyDao;
   /** Whether the DAOs hold state in this process, which seeds and resets act on. */
   inMemory: boolean;
   describe: string;
@@ -41,7 +44,9 @@ export function createStorage(choice: Capabilities["storage"]): Storage {
   const letters = createInMemoryLetterDao();
   const uploads = createInMemoryUploadDao();
   const rates = createInMemoryRateDao();
+  const notify = createInMemoryNotifyDao();
   return {
+    notify,
     accounts,
     letters,
     uploads,
@@ -53,6 +58,7 @@ export function createStorage(choice: Capabilities["storage"]): Storage {
       letters.reset();
       uploads.reset();
       rates.reset();
+      notify.reset();
     },
   };
 }

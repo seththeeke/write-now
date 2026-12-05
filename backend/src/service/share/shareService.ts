@@ -7,6 +7,7 @@ import { NotFoundError } from "../../models/errors";
 import type { LetterChanges, LetterItem } from "../../models/letter";
 import type { BlobStore } from "../blobs/blobStore";
 import { shareState } from "../letter/letterService";
+import type { EventPublisher } from "../events/eventPublisher";
 import { DAY, type RateLimiter } from "../rate/rateLimiter";
 import { newLetterCode } from "./codes";
 
@@ -26,6 +27,7 @@ export interface ShareServiceDeps {
   /** The stage's site origin, such as `https://writenow.social`. */
   siteUrl: string;
   qr: (url: string) => Promise<Buffer>;
+  events: EventPublisher;
   now: () => number;
   newId?: () => string;
   newCode?: () => string;
@@ -80,9 +82,25 @@ export function createShareService(deps: ShareServiceDeps): ShareService {
       ) {
         throw new NotFoundError();
       }
+      await deps.events.publish({
+        type: "LetterShared",
+        eventId: shareEventId,
+        occurredAt: deps.now(),
+        letterId: id,
+        authorAccountId: account.id,
+        title: letter.title,
+        url,
+        mode: request.mode,
+        visibility: request.visibility,
+        notifyReceiver: request.notifyReceiver,
+        ...(receiverEmail === undefined ? {} : { receiverEmail }),
+        ...(letterCode === undefined ? {} : { letterCode }),
+        ...(qrPath === undefined ? {} : { qrUrl: `${deps.siteUrl}${qrPath}` }),
+      });
       const previous = letter.receiverEmail;
       return {
         url,
+        eventId: shareEventId,
         /* The changes only set share attributes, so the letter stays complete. */
         share: shareState({ ...letter, ...changes } as LetterItem, true),
         ...(letterCode === undefined ? {} : { letterCode }),

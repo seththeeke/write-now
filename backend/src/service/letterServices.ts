@@ -4,6 +4,7 @@ import type { RateDao } from "../dao/rate/rateDao";
 import type { UploadDao } from "../dao/upload/uploadDao";
 import type { BlobStore } from "./blobs/blobStore";
 import type { CatalogService } from "./catalog/catalogService";
+import type { EventPublisher } from "./events/eventPublisher";
 import { createInboxService, type InboxService } from "./inbox/inboxService";
 import { createLetterService, UNLIMITED_CREDITS, type LetterService } from "./letter/letterService";
 import { createPublicLetterService, type PublicLetterService } from "./letter/publicLetterService";
@@ -25,6 +26,7 @@ export interface LetterServicesDeps {
   blobs: BlobStore;
   catalog: CatalogService;
   siteUrl: string;
+  events: EventPublisher;
   now: () => number;
 }
 
@@ -57,6 +59,7 @@ export function createLetterServices(deps: LetterServicesDeps): LetterServices {
       blobs: deps.blobs,
       siteUrl: deps.siteUrl,
       qr: qrPng,
+      events: deps.events,
       now,
     }),
     inbox: createInboxService({

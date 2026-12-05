@@ -35,7 +35,7 @@ describe("createProviders", () => {
         name: "email",
         implementation: "recording",
         available: true,
-        detail: "No provider uses this capability yet.",
+        detail: "Records emails at GET /local/recorded/email.",
       },
       {
         name: "blobs",
@@ -43,7 +43,56 @@ describe("createProviders", () => {
         available: true,
         detail: "In-memory blobs; they last until the server stops or /local/reset.",
       },
+      {
+        name: "events",
+        implementation: "inprocess",
+        available: true,
+        detail: "Dispatches events to the notifications controller in process.",
+      },
     ]);
+  });
+
+  it("sends a share's emails in process and records them", async () => {
+    const local = createProviders(loadSettings({ APP_PRESET: "ci" }), memoryLogger().log);
+    const headers = { "x-dev-caller": "USER:s1:ada@x.co" };
+    const letters = local.routers["letters"];
+    if (letters === undefined) throw new Error("no letters router");
+    const created = await letters({
+      ...apiEvent("POST /v1/letters"),
+      headers,
+      body: JSON.stringify({
+        title: "Hi",
+        fontFamily: "Caveat",
+        content: {
+          version: 1,
+          blocks: [{ type: "paragraph", align: "LEFT", runs: [{ text: "x" }] }],
+        },
+      }),
+    });
+    const id = (JSON.parse(String(created.body)) as { id: string }).id;
+    await letters({
+      ...apiEvent("POST /v1/letters/{id}/share"),
+      headers,
+      pathParameters: { id },
+      body: JSON.stringify({
+        mode: "LINK",
+        visibility: "PRIVATE",
+        receiverEmail: "bob@x.co",
+        notifyReceiver: true,
+      }),
+    });
+    await local.eventsSettled();
+    expect(local.recordedEmail.map((email) => email.to)).toEqual(["ada@x.co", "bob@x.co"]);
+  });
+
+  it("reports SES when the email setting asks for it", () => {
+    const ses = createProviders(
+      loadSettings({ APP_PRESET: "ci", APP_EMAIL: "ses" }),
+      memoryLogger().log,
+    );
+    expect(ses.status().find((status) => status.name === "email")?.detail).toBe(
+      "SES v2 with the project profile.",
+    );
   });
 
   it("resets the in-memory storage", async () => {

@@ -20,6 +20,7 @@ describe("loadSettings", () => {
       auth: "mock",
       email: "recording",
       blobs: "memory",
+      events: "inprocess",
     });
     expect(PRESETS.local.blobs).toBe("disk");
     expect(PRESETS["local-aws-auth"].auth).toBe("cognito-test");

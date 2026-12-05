@@ -14,6 +14,10 @@ import {
   type LocalBlobStore,
 } from "../service/blobs/localBlobStore";
 import { createLetterServices } from "../service/letterServices";
+import { createRecordingEmailSender, type Email } from "../service/email/emailSender";
+import { createSesEmailSender } from "../service/email/sesEmailSender";
+import { createNotificationService } from "../service/notifications/notificationService";
+import { eventsFor } from "./events";
 import type { CapabilityName, Settings } from "./settings";
 import { LOCAL_SYSTEM_ACCOUNT_ID } from "./seeds";
 import { createStorage, type Storage } from "./storage";
@@ -40,6 +44,10 @@ export interface Providers {
   routers: Readonly<Record<string, Router>>;
   storage: Storage;
   blobs: LocalBlobStore;
+  /** Emails the recording sink holds, newest last. */
+  recordedEmail: Email[];
+  /** Resolves once every in-process event so far has been handled. */
+  eventsSettled(): Promise<void>;
   /** Set once the server listens, so blob URLs point at it. */
   setBaseUrl(url: string): void;
   status(): CapabilityStatus[];
@@ -55,11 +63,28 @@ export function createProviders(settings: Settings, log: Logger): Providers {
     baseUrl: () => baseUrl,
   });
   const catalog = createCatalogService();
+  const recordedEmail = createRecordingEmailSender();
+  const email = settings.capabilities.email === "ses" ? createSesEmailSender() : recordedEmail;
+  const notificationsLog = log.child({ controller: "notifications" });
+  const notifications = createNotificationService({
+    accounts: storage.accounts,
+    notify: storage.notify,
+    email,
+    siteUrl: LOCAL_SITE_URL,
+    now: Date.now,
+    log: notificationsLog,
+  });
+  const events = eventsFor(
+    settings.capabilities.events,
+    (event) => notifications.handle(event),
+    notificationsLog,
+  );
   const services = createLetterServices({
     storage,
     blobs,
     catalog,
     siteUrl: LOCAL_SITE_URL,
+    events: events.publisher,
     now: Date.now,
   });
   const accounts = createAccountService({
@@ -94,6 +119,12 @@ export function createProviders(settings: Settings, log: Logger): Providers {
   const detailOf = (name: CapabilityName): string => {
     if (name === "storage") return storage.describe;
     if (name === "blobs") return blobs.describe;
+    if (name === "events") return events.describe;
+    if (name === "email") {
+      return email === recordedEmail
+        ? "Records emails at GET /local/recorded/email."
+        : "SES v2 with the project profile.";
+    }
     return "No provider uses this capability yet.";
   };
   return {
@@ -101,6 +132,8 @@ export function createProviders(settings: Settings, log: Logger): Providers {
     routers,
     storage,
     blobs,
+    recordedEmail: recordedEmail.sent,
+    eventsSettled: events.settled,
     setBaseUrl: (url) => {
       baseUrl = url;
     },
@@ -113,6 +146,7 @@ export function createProviders(settings: Settings, log: Logger): Providers {
       })),
     reset: () => {
       storage.reset();
+      recordedEmail.reset();
       void blobs.reset();
     },
   };

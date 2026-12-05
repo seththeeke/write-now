@@ -164,6 +164,15 @@ export async function handleRequest(
       ...(await seed(deps.providers.storage, parsed.data)),
     });
   }
+  if (request.method === "GET" && path === "/local/recorded/email") {
+    /* Notifications run after the request that raised them, so wait for them first. */
+    await deps.providers.eventsSettled();
+    const to = url.searchParams.get("to")?.toLowerCase();
+    const emails = deps.providers.recordedEmail.filter(
+      (email) => to === undefined || email.to === to,
+    );
+    return jsonReply(200, { emails });
+  }
   if (request.method === "POST" && path === "/local/reset") {
     deps.providers.reset();
     return { status: 204 };

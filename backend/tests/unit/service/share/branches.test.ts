@@ -1,3 +1,4 @@
+import { createRecordingPublisher } from "../../../../src/service/events/eventPublisher";
 import { S3Client } from "@aws-sdk/client-s3";
 import { describe, expect, it, vi } from "vitest";
 import { publicLettersFrom } from "../../../../src/controller/web-api/public/handler";
@@ -83,6 +84,7 @@ describe("inbox paging and names", () => {
       blobs: createLocalBlobStore({ backing: memoryBacking(), baseUrl: () => "http://b" }),
       catalog: createCatalogService(),
       siteUrl: "https://s",
+      events: createRecordingPublisher(),
       now: () => 1,
     });
     const page = await services.inbox.list({

@@ -1,3 +1,4 @@
+import { createRecordingPublisher } from "../../../../../src/service/events/eventPublisher";
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import { describe, expect, it } from "vitest";
 import {
@@ -54,6 +55,7 @@ function router() {
     blobs: createLocalBlobStore({ backing: memoryBacking(), baseUrl: () => "http://b" }),
     catalog: createCatalogService(),
     siteUrl: "https://site.test",
+    events: createRecordingPublisher(),
     now: () => 2,
   });
   return createLettersRouter({ ...services, accounts, auth: { allowDevHeader: true }, log });
@@ -169,6 +171,7 @@ describe("letters bundle", () => {
       LIBRARY_TABLE: "lib",
       UPLOADS_BUCKET: "u",
       SITE_URL: "https://site.test",
+      EVENTS_TOPIC_ARN: "arn:aws:sns:us-east-1:000000000000:WriteNow-Events-Test",
       AWS_REGION: "us-east-1",
     });
     expect(deployedLettersRouter({})).toBe(first);
