@@ -111,7 +111,10 @@ export function verificationStatements(
               }),
             ],
           }),
-          /* The import test makes its own itest user Premium (docs/specs/03-backend.md section 2.11 rule 4). */
+          /*
+           * The import tests make their own itest user Premium (docs/specs/03-backend.md
+           * section 2.11 rule 4), finding the account by its Cognito sub.
+           */
           new PolicyStatement({
             actions: ["dynamodb:UpdateItem"],
             resources: [
@@ -119,6 +122,16 @@ export function verificationStatements(
                 service: "dynamodb",
                 resource: "table",
                 resourceName: resourceName("Account", targets.stage),
+              }),
+            ],
+          }),
+          new PolicyStatement({
+            actions: ["dynamodb:Query"],
+            resources: [
+              pipelineStack.formatArn({
+                service: "dynamodb",
+                resource: "table",
+                resourceName: `${resourceName("Account", targets.stage)}/index/AuthReferenceIndex`,
               }),
             ],
           }),

@@ -167,11 +167,15 @@ describe("PipelineStack", () => {
         "cognito-idp:AdminDeleteUser",
       ],
       "dynamodb:UpdateItem",
+      "dynamodb:Query",
       "dynamodb:GetItem",
       "s3:ListBucket",
     ]);
     expect(JSON.stringify(statements[5]?.Resource)).toContain(":table/WriteNow-Account-Test");
-    expect(JSON.stringify(statements[6]?.Resource)).toContain(":table/WriteNow-Library-Test");
+    expect(JSON.stringify(statements[6]?.Resource)).toContain(
+      ":table/WriteNow-Account-Test/index/AuthReferenceIndex",
+    );
+    expect(JSON.stringify(statements[7]?.Resource)).toContain(":table/WriteNow-Library-Test");
     const policies = JSON.stringify(t.toJSON());
     for (const name of [
       ":stack/WriteNowStateful-Test/*",
