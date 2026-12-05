@@ -2,6 +2,7 @@ import {
   CreateChangeSetCommand,
   DeleteChangeSetCommand,
   DescribeChangeSetCommand,
+  DescribeStacksCommand,
   ExecuteChangeSetCommand,
   type Change,
 } from "@aws-sdk/client-cloudformation";
@@ -14,7 +15,7 @@ import {
   LEGACY_WEB_BUCKET,
   LEGACY_WEB_STACK,
 } from "../legacy";
-import { deleteStack, stackResources, stackStatus, template } from "./stacks";
+import { attachmentsBucket, deleteStack, stackResources, stackStatus, template } from "./stacks";
 
 const exists = async (context: CutoverContext, key: string): Promise<boolean> => {
   try {
@@ -102,11 +103,31 @@ export async function retainPolicies(context: CutoverContext): Promise<StepResul
     if (pending.includes(id)) resource.DeletionPolicy = "Retain";
   }
   const name = `cutover-retain-${String(context.now().getTime())}`;
+  /* The legacy template is past the 51,200 byte inline limit, so it travels through S3. */
+  const bucket = await attachmentsBucket(context);
+  const key = `cutover/${name}.json`;
+  await context.clients.s3.send(
+    new PutObjectCommand({
+      Bucket: bucket,
+      Key: key,
+      Body: JSON.stringify(deployed),
+      ContentType: "application/json",
+    }),
+  );
+  /* The legacy stack takes asset parameters; each keeps the value it was deployed with. */
+  const stacks = await context.clients.cloudformation.send(
+    new DescribeStacksCommand({ StackName: LEGACY_API_STACK }),
+  );
+  const parameters = (stacks.Stacks?.[0]?.Parameters ?? []).map((parameter) => ({
+    ParameterKey: parameter.ParameterKey,
+    UsePreviousValue: true,
+  }));
   await context.clients.cloudformation.send(
     new CreateChangeSetCommand({
       StackName: LEGACY_API_STACK,
       ChangeSetName: name,
-      TemplateBody: JSON.stringify(deployed),
+      TemplateURL: `https://${bucket}.s3.amazonaws.com/${key}`,
+      Parameters: parameters,
       Capabilities: ["CAPABILITY_IAM", "CAPABILITY_NAMED_IAM", "CAPABILITY_AUTO_EXPAND"],
     }),
   );

@@ -49,6 +49,11 @@ function legacyApi(retained = false): void {
       { LogicalResourceId: "Qr", PhysicalResourceId: "write-now-qr-code-bucket" },
       { LogicalResourceId: "Imports", PhysicalResourceId: "write-now-import-letter-bucket" },
       { LogicalResourceId: "Other", PhysicalResourceId: "other" },
+      {
+        LogicalResourceId: "Attachments",
+        PhysicalResourceId: "write-now-attachments-prod-1",
+        ResourceType: "AWS::S3::Bucket",
+      },
       { PhysicalResourceId: "write-now-qr-code-bucket" },
       {},
     ] as never,
@@ -103,8 +108,12 @@ describe("legacy stack steps", () => {
         Changes: [modify("StationeryPolicy"), modify("QrPolicy"), modify("ImportsPolicy")],
       });
     mocks.cloudformation.on(ExecuteChangeSetCommand).resolves({});
+    mocks.s3.on(PutObjectCommand).resolves({});
     mocks.cloudformation
       .on(DescribeStacksCommand)
+      .resolvesOnce({
+        Stacks: [{ Parameters: [{ ParameterKey: "AssetKey", ParameterValue: "v1" }] } as never],
+      })
       .resolvesOnce({})
       .resolvesOnce({ Stacks: [{ StackStatus: "UPDATE_IN_PROGRESS" } as never] })
       .resolves({ Stacks: [{ StackStatus: "UPDATE_COMPLETE" } as never] });
@@ -112,10 +121,15 @@ describe("legacy stack steps", () => {
     expect(await retainPolicies(context)).toEqual({
       policies: ["StationeryPolicy", "QrPolicy", "ImportsPolicy"],
     });
-    const body = JSON.parse(
-      mocks.cloudformation.commandCalls(CreateChangeSetCommand)[0]?.args[0].input.TemplateBody ??
-        "{}",
-    ) as {
+    const upload = mocks.s3.commandCalls(PutObjectCommand)[0]?.args[0].input;
+    expect(upload?.Bucket).toBe("write-now-attachments-prod-1");
+    expect(
+      mocks.cloudformation.commandCalls(CreateChangeSetCommand)[0]?.args[0].input.TemplateURL,
+    ).toBe(`https://write-now-attachments-prod-1.s3.amazonaws.com/${String(upload?.Key)}`);
+    expect(
+      mocks.cloudformation.commandCalls(CreateChangeSetCommand)[0]?.args[0].input.Parameters,
+    ).toEqual([{ ParameterKey: "AssetKey", UsePreviousValue: true }]);
+    const body = JSON.parse(typeof upload?.Body === "string" ? upload.Body : "{}") as {
       Resources: Record<string, { DeletionPolicy?: string }>;
     };
     expect(body.Resources["QrPolicy"]?.DeletionPolicy).toBe("Retain");
@@ -125,6 +139,7 @@ describe("legacy stack steps", () => {
 
   it("retain-policies refuses a change set that does more, and stops on failures", async () => {
     legacyApi();
+    mocks.cloudformation.on(DescribeStacksCommand).resolves({});
     mocks.cloudformation.on(CreateChangeSetCommand).resolves({});
     mocks.cloudformation.on(DeleteChangeSetCommand).resolves({});
     mocks.cloudformation.on(DescribeChangeSetCommand).resolves({
