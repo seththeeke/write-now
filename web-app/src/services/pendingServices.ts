@@ -26,5 +26,15 @@ export function createPendingServices(): Services {
       authHeaders: never,
     },
     account: { me: never, update: never },
+    library: {
+      letters: never,
+      moveLetter: never,
+      folders: never,
+      createFolder: never,
+      renameFolder: never,
+      deleteFolder: never,
+    },
+    inbox: { list: never },
+    scheduled: { list: never, cancel: never },
   };
 }

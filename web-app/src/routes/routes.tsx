@@ -2,7 +2,9 @@ import type { ReactNode } from "react";
 import { useNavigate, type RouteObject } from "react-router";
 import { AppShell } from "../components/layout/AppShell";
 import { useAuthActions, useSession } from "../hooks/useSession";
+import { InboxPage } from "../pages/app/InboxPage";
 import { LibraryPage } from "../pages/app/LibraryPage";
+import { ScheduledPage } from "../pages/app/ScheduledPage";
 import {
   ForgotPasswordPage,
   ResetPasswordPage,
@@ -73,7 +75,14 @@ export const routes: RouteObject[] = [
     children: [
       ...marketingRoutes,
       ...authRoutes,
-      { element: <RequireUser />, children: [{ path: "/library", element: <LibraryPage /> }] },
+      {
+        element: <RequireUser />,
+        children: [
+          { path: "/library", element: <LibraryPage /> },
+          { path: "/inbox", element: <InboxPage /> },
+          { path: "/scheduled", element: <ScheduledPage /> },
+        ],
+      },
       { path: "/health", element: <HealthPage /> },
       ...developmentRoutes(import.meta.env.DEV),
     ],

@@ -2,6 +2,13 @@ import type { MeResponse, UpdateMeRequest } from "../models/account";
 import type { AuthUser, DevUser, SignInResult, SignUpInput } from "../models/auth";
 import type { HealthResponse } from "../models/health";
 import type {
+  Folder,
+  FolderListResponse,
+  InboxResponse,
+  LetterListResponse,
+  ScheduledShareListResponse,
+} from "../models/library";
+import type {
   ContactRequest,
   PublicStatsResponse,
   StationeryCatalogResponse,
@@ -47,10 +54,36 @@ export interface AccountService {
   update(changes: UpdateMeRequest): Promise<MeResponse>;
 }
 
+/** The signed-in user's letters and folders (docs/specs/04-web-app.md section 2.7). */
+export interface LibraryService {
+  letters(query: { folderId?: string; cursor?: string }): Promise<LetterListResponse>;
+  /** Files a letter in a folder, or unfiles it with null. */
+  moveLetter(id: string, folderId: string | null): Promise<void>;
+  folders(): Promise<FolderListResponse>;
+  createFolder(name: string): Promise<Folder>;
+  renameFolder(id: string, name: string): Promise<Folder>;
+  /** Deletes a folder; its letters become unfiled. */
+  deleteFolder(id: string): Promise<void>;
+}
+
+/** Letters others sent the user. */
+export interface InboxService {
+  list(cursor?: string): Promise<InboxResponse>;
+}
+
+/** The user's pending scheduled shares. */
+export interface ScheduledService {
+  list(): Promise<ScheduledShareListResponse>;
+  cancel(letterId: string): Promise<void>;
+}
+
 export interface Services {
   health: HealthService;
   catalog: CatalogService;
   contact: ContactService;
   auth: AuthService;
   account: AccountService;
+  library: LibraryService;
+  inbox: InboxService;
+  scheduled: ScheduledService;
 }

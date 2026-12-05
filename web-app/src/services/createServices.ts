@@ -3,6 +3,11 @@ import { createAmplifyAuthService } from "./live/amplifyAuthService";
 import { createLiveAccountService } from "./live/liveAccountService";
 import { createLiveCatalogService, createLiveContactService } from "./live/liveCatalogService";
 import { createLiveHealthService } from "./live/liveHealthService";
+import {
+  createLiveInboxService,
+  createLiveLibraryService,
+  createLiveScheduledService,
+} from "./live/liveLibraryService";
 import type { AuthService, Services } from "./types";
 
 /** Dev sign-in, which exists only in development and memory builds. */
@@ -33,5 +38,8 @@ export async function createServices(config: StageConfig): Promise<Services> {
     contact: createLiveContactService(config.apiUrl),
     auth,
     account: createLiveAccountService(config.apiUrl, headers),
+    library: createLiveLibraryService(config.apiUrl, headers),
+    inbox: createLiveInboxService(config.apiUrl, headers),
+    scheduled: createLiveScheduledService(config.apiUrl, headers),
   };
 }
