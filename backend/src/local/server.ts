@@ -179,6 +179,10 @@ export async function handleRequest(
     await deps.providers.eventsSettled();
     return { status: 204 };
   }
+  if (request.method === "POST" && path === "/local/run/weekly-stats") {
+    await deps.providers.runWeeklyStats();
+    return { status: 204 };
+  }
   if (request.method === "POST" && path === "/local/reset") {
     deps.providers.reset();
     return { status: 204 };

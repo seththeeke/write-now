@@ -18,6 +18,7 @@ import { createSafetyRouter } from "../controller/web-api/safety/handler";
 import { createSchedulesRouter } from "../controller/web-api/schedules/handler";
 import { createScheduleService } from "../service/schedule/scheduleService";
 import { createRecordingScheduler } from "../service/scheduler/scheduler";
+import { createStatsProviders } from "./statsProviders";
 import { createSafetyService } from "../service/safety/safetyService";
 import { createRecordingEmailSender, type Email } from "../service/email/emailSender";
 import { createSesEmailSender } from "../service/email/sesEmailSender";
@@ -55,6 +56,8 @@ export interface Providers {
   eventsSettled(): Promise<void>;
   /** Runs a recorded scheduled share now, as its schedule would. */
   runScheduledShare(letterId: string): Promise<void>;
+  /** Sends the weekly statistics email now, as Monday's schedule would. */
+  runWeeklyStats(): Promise<void>;
   /** Set once the server listens, so blob URLs point at it. */
   setBaseUrl(url: string): void;
   status(): CapabilityStatus[];
@@ -88,6 +91,7 @@ export function createProviders(settings: Settings, log: Logger): Providers {
     notificationsLog,
   );
   const scheduler = createRecordingScheduler();
+  const counted = createStatsProviders({ stats: storage.stats, rates: storage.rates, email, log });
   const services = createLetterServices({
     storage,
     blobs,
@@ -95,6 +99,7 @@ export function createProviders(settings: Settings, log: Logger): Providers {
     siteUrl: LOCAL_SITE_URL,
     events: events.publisher,
     scheduler,
+    stats: counted.stats,
     now: Date.now,
   });
   const schedules = createScheduleService({
@@ -106,6 +111,7 @@ export function createProviders(settings: Settings, log: Logger): Providers {
     now: Date.now,
   });
   const accounts = createAccountService({
+    stats: counted.stats,
     accounts: storage.accounts,
     letters: storage.letters,
     now: Date.now,
@@ -120,6 +126,8 @@ export function createProviders(settings: Settings, log: Logger): Providers {
     public: createPublicRouter({
       catalog,
       publicLetters: services.publicLetters,
+      stats: counted.stats,
+      contact: counted.contact,
       log: log.child({ bundle: "public" }),
     }),
     letters: createLettersRouter({
@@ -173,6 +181,7 @@ export function createProviders(settings: Settings, log: Logger): Providers {
     recordedEmail: recordedEmail.sent,
     eventsSettled: events.settled,
     runScheduledShare: (letterId) => schedules.run(letterId),
+    runWeeklyStats: () => counted.weekly.send(),
     setBaseUrl: (url) => {
       baseUrl = url;
     },

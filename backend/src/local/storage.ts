@@ -13,6 +13,8 @@ import { createInMemoryFolderDao } from "../dao/folder/inMemoryFolderDao";
 import type { FolderDao } from "../dao/folder/folderDao";
 import { createInMemoryScheduledShareDao } from "../dao/schedule/inMemoryScheduledShareDao";
 import type { ScheduledShareDao } from "../dao/schedule/scheduledShareDao";
+import { createInMemoryStatsDao } from "../dao/stats/inMemoryStatsDao";
+import type { StatsDao } from "../dao/stats/statsDao";
 import type { RateDao } from "../dao/rate/rateDao";
 import { createInMemoryUploadDao } from "../dao/upload/inMemoryUploadDao";
 import type { UploadDao } from "../dao/upload/uploadDao";
@@ -37,6 +39,7 @@ export interface Storage {
   safety: SafetyDao;
   folders: FolderDao;
   scheduled: ScheduledShareDao;
+  stats: StatsDao;
   /** Whether the DAOs hold state in this process, which seeds and resets act on. */
   inMemory: boolean;
   describe: string;
@@ -62,7 +65,9 @@ export function createStorage(choice: Capabilities["storage"]): Storage {
   const safety = createInMemorySafetyDao();
   const folders = createInMemoryFolderDao();
   const scheduled = createInMemoryScheduledShareDao();
+  const stats = createInMemoryStatsDao();
   return {
+    stats,
     scheduled,
     folders,
     safety,
@@ -84,6 +89,7 @@ export function createStorage(choice: Capabilities["storage"]): Storage {
       safety.reset();
       folders.reset();
       scheduled.reset();
+      stats.reset();
     },
   };
 }

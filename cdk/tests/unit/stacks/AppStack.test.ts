@@ -175,6 +175,14 @@ describe("AppStack", () => {
     t.hasResourceProperties("AWS::CloudWatch::Alarm", {
       AlarmName: "WriteNow-ScheduledSharesDeadLetters-Test",
     });
+    t.hasResourceProperties("AWS::Events::Rule", {
+      Name: "WriteNow-WeeklyStatsSchedule-Test",
+      ScheduleExpression: "cron(0 13 ? * MON *)",
+    });
+    t.hasResourceProperties("AWS::Lambda::Function", {
+      FunctionName: "WriteNow-Public-Test",
+      Environment: { Variables: Match.objectLike({ LIBRARY_TABLE: Match.anyValue() }) },
+    });
     t.hasResourceProperties("AWS::Lambda::Function", {
       FunctionName: "WriteNow-Safety-Test",
       Environment: { Variables: Match.objectLike({ EVENTS_TOPIC_ARN: Match.anyValue() }) },

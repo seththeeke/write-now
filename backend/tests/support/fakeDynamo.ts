@@ -79,7 +79,15 @@ export function createFakeDynamo(
     const names = input.ExpressionAttributeNames ?? {};
     const values = input.ExpressionAttributeValues ?? {};
     const next = { ...current };
-    for (const part of (input.UpdateExpression ?? "").split(/ (?=SET |REMOVE )/)) {
+    for (const part of (input.UpdateExpression ?? "").split(/ (?=SET |REMOVE |ADD )/)) {
+      if (part.startsWith("ADD ")) {
+        for (const pair of part.slice(4).split(", ")) {
+          const [name = "", value = ""] = pair.split(" ");
+          const attribute = names[name] ?? "";
+          next[attribute] = Number(next[attribute] ?? 0) + Number(values[value]);
+        }
+        continue;
+      }
       if (part.startsWith("SET ")) {
         for (const assignment of part.slice(4).split(", ")) {
           const [name = "", value = ""] = assignment.split(" = ");

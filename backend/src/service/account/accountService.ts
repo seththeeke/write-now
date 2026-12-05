@@ -1,3 +1,4 @@
+import { NO_STATS, type StatsRecorder } from "../stats/statsService";
 import { randomUUID } from "node:crypto";
 import type { AccountDao } from "../../dao/account/accountDao";
 import type { LetterDao } from "../../dao/letter/letterDao";
@@ -22,6 +23,8 @@ export interface AccountServiceDeps {
   /** The account welcome letters come from; none are written without one. */
   systemAccountId: string | undefined;
   log: Logger;
+  /** Counts new accounts (section 2.10 rule 4). */
+  stats?: StatsRecorder;
 }
 
 export interface AccountService {
@@ -72,6 +75,7 @@ export function createAccountService(deps: AccountServiceDeps): AccountService {
     };
     try {
       await deps.accounts.createWithClaim(account);
+      await (deps.stats ?? NO_STATS).record("accountsCreated");
     } catch (error: unknown) {
       if (!(error instanceof ConflictError)) throw error;
       const winner = await deps.accounts.findByEmail(email);

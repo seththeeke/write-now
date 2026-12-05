@@ -1,3 +1,4 @@
+import { NO_STATS, type StatsRecorder } from "../stats/statsService";
 import { randomUUID } from "node:crypto";
 import type { LetterDao } from "../../dao/letter/letterDao";
 import type { Account } from "../../models/account";
@@ -49,6 +50,8 @@ export interface LetterServiceDeps {
   schedules: { remove(letterId: string): Promise<void> };
   now: () => number;
   newId?: () => string;
+  /** Counts letters created and first opened (section 2.10 rule 4). */
+  stats?: StatsRecorder;
 }
 
 export interface LetterService {
@@ -119,6 +122,7 @@ export function createLetterService(deps: LetterServiceDeps): LetterService {
     if (!(await deps.receipts.record(letter.id, reader.id, now))) {
       return (await deps.receipts.firstRead(letter.id)) ?? now;
     }
+    await (deps.stats ?? NO_STATS).record("lettersOpened");
     await deps.events.publish({
       type: "LetterOpened",
       eventId: newId(),
@@ -207,6 +211,7 @@ export function createLetterService(deps: LetterServiceDeps): LetterService {
         lastModifiedTimestamp: now,
       };
       await deps.letters.create(letter);
+      await (deps.stats ?? NO_STATS).record("lettersCreated");
       return respond(letter, true);
     },
 

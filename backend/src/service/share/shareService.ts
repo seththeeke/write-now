@@ -1,3 +1,4 @@
+import { NO_STATS, type StatsRecorder } from "../stats/statsService";
 import { randomUUID } from "node:crypto";
 import type { LetterDao } from "../../dao/letter/letterDao";
 import type { Account } from "../../models/account";
@@ -30,6 +31,8 @@ export interface ShareServiceDeps {
   events: EventPublisher;
   now: () => number;
   newId?: () => string;
+  /** Counts shares (section 2.10 rule 4). */
+  stats?: StatsRecorder;
   newCode?: () => string;
 }
 
@@ -82,6 +85,7 @@ export function createShareService(deps: ShareServiceDeps): ShareService {
       ) {
         throw new NotFoundError();
       }
+      await (deps.stats ?? NO_STATS).record("lettersShared");
       await deps.events.publish({
         type: "LetterShared",
         eventId: shareEventId,

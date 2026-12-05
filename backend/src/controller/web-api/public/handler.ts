@@ -10,9 +10,20 @@ import { NO_SCHEDULER } from "../../../service/scheduler/scheduler";
 import { createCatalogService, type CatalogService } from "../../../service/catalog/catalogService";
 import type { PublicLetterService } from "../../../service/letter/publicLetterService";
 import { createLetterServices } from "../../../service/letterServices";
-import { createDynamoStorage, requiredEnv, tableNamesFrom } from "../../../service/storage";
-import { pathParameter } from "../shared/request";
-import { json, type ApiResult } from "../shared/responses";
+import {
+  createDynamoStorage,
+  createLibraryStorage,
+  requiredEnv,
+  tableNamesFrom,
+} from "../../../service/storage";
+import { parseBody, pathParameter } from "../shared/request";
+import { ContactRequestSchema } from "../../../models/api/contactRequest";
+import { PublicStatsResponseSchema } from "../../../models/api/publicStats";
+import { createContactService, type ContactService } from "../../../service/contact/contactService";
+import { createSesEmailSender } from "../../../service/email/sesEmailSender";
+import { createRateLimiter } from "../../../service/rate/rateLimiter";
+import { createStatsService, type StatsService } from "../../../service/stats/statsService";
+import { json, noContent, type ApiResult } from "../shared/responses";
 import { createRouter, type Router } from "../shared/router";
 import { publicRoutes } from "./publicRoutes";
 
@@ -23,12 +34,14 @@ export interface PublicBundleDeps {
   catalog: CatalogService;
   /** Absent where the stage has no letter table yet (Prod before the cutover). */
   publicLetters: PublicLetterService | undefined;
+  stats: StatsService;
+  contact: ContactService;
   log: Logger;
 }
 
 /** The bundle's router, used by the deployed handler and by the local server. */
 export function createPublicRouter(deps: PublicBundleDeps): Router {
-  const [getStationery, getFonts, getPublicLetter] = publicRoutes;
+  const [getStationery, getFonts, getPublicLetter, getStats, postContact] = publicRoutes;
   return createRouter(
     [
       {
@@ -57,6 +70,23 @@ export function createPublicRouter(deps: PublicBundleDeps): Router {
           return json(200, PublicLetterSchema.parse(await deps.publicLetters.get(id)));
         },
       },
+      {
+        route: getStats,
+        controller: async () =>
+          json(
+            200,
+            PublicStatsResponseSchema.parse(await deps.stats.totals()),
+            CATALOG_CACHE_SECONDS,
+          ),
+      },
+      {
+        route: postContact,
+        controller: async (event) => {
+          const request = parseBody(event, ContactRequestSchema);
+          await deps.contact.send(request, event.requestContext.http.sourceIp);
+          return noContent();
+        },
+      },
     ],
     deps.log,
   );
@@ -80,12 +110,26 @@ export function publicLettersFrom(env: NodeJS.ProcessEnv): PublicLetterService |
 
 /** Deployed composition root: built on first use. */
 export function deployedPublicRouter(env: NodeJS.ProcessEnv): Router {
-  router ??= createPublicRouter({
+  router ??= publicRouterFrom(env);
+  return router;
+}
+
+function publicRouterFrom(env: NodeJS.ProcessEnv): Router {
+  const library = createLibraryStorage(requiredEnv(env, "LIBRARY_TABLE"));
+  return createPublicRouter({
     catalog: createCatalogService(),
     publicLetters: publicLettersFrom(env),
+    stats: createStatsService({
+      stats: library.stats,
+      now: Date.now,
+      log: logger.child({ bundle: "public" }),
+    }),
+    contact: createContactService({
+      email: createSesEmailSender(),
+      limiter: createRateLimiter(library.rates, Date.now),
+    }),
     log: logger.child({ bundle: "public" }),
   });
-  return router;
 }
 
 export const handler = async (event: APIGatewayProxyEventV2): Promise<ApiResult> =>

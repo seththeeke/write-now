@@ -7,6 +7,7 @@ import { schedulesRoutes } from "../../../backend/src/controller/web-api/schedul
 import { healthRoutes } from "../../../backend/src/controller/web-api/health/healthRoutes";
 import { publicRoutes } from "../../../backend/src/controller/web-api/public/publicRoutes";
 import {
+  CONFIG,
   domainNames,
   EMAIL_DOMAIN,
   isProd,
@@ -18,6 +19,7 @@ import { catalogVersion, STATIONERY_ASSETS_DIR } from "../paths";
 import { ApiBundle, type ApiBundleProps } from "../constructs/ApiBundle";
 import type { Function } from "../constructs/Function";
 import { Notifications } from "../constructs/Notifications";
+import { grantSendEmail, ScheduledJob } from "../constructs/ScheduledJob";
 import { ScheduledShares } from "../constructs/ScheduledShares";
 import type { Table } from "../constructs/Table";
 import {
@@ -115,6 +117,7 @@ export class AppStack extends Stack {
         version: catalogVersion(),
       });
     }
+    this.addStatistics(props, publicBundle);
     const bundles = this.addAccountBundles(props, http);
     /* Letters publish shares and opens, safety reports, scheduled shares their shares. */
     const notifications = this.addNotifications(props, [
@@ -281,6 +284,30 @@ export class AppStack extends Stack {
     /* Deleting a letter cancels its schedule. */
     scheduled.connect(letters.handler, false);
     return { letters, safety, schedules, scheduledShare: scheduled.controller };
+  }
+
+  /**
+   * Statistics and the contact form (docs/specs/03-backend.md sections 2.10 and
+   * 2.12): the public bundle reads the counters and writes rate counters in the
+   * Library, which every stage has, and emails support; the weekly job emails the
+   * counters to the alert address every Monday at 13:00 UTC.
+   */
+  private addStatistics(props: AppStackProps, publicBundle: ApiBundle): void {
+    const library = props.stateful.library;
+    publicBundle.handler.function.addEnvironment("LIBRARY_TABLE", library.tableName);
+    library.grantData(publicBundle.handler.function);
+    grantSendEmail(publicBundle.handler, EMAIL_DOMAIN);
+    if (CONFIG.alertEmail === null) return;
+    const weekly = new ScheduledJob(this, "WeeklyStats", {
+      stage: props.stage,
+      name: "WeeklyStats",
+      entry: "controller/scheduled/weeklyStats/handler.ts",
+      description: "Emails the week's statistics to the alert address",
+      cron: { minute: "0", hour: "13", weekDay: "MON" },
+      environment: { LIBRARY_TABLE: library.tableName, ALERT_EMAIL: CONFIG.alertEmail },
+    });
+    library.grantData(weekly.job.function);
+    grantSendEmail(weekly.job, EMAIL_DOMAIN);
   }
 
   /**

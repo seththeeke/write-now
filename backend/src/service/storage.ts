@@ -14,6 +14,8 @@ import { createDynamoFolderDao } from "../dao/folder/dynamoFolderDao";
 import type { FolderDao } from "../dao/folder/folderDao";
 import { createDynamoScheduledShareDao } from "../dao/schedule/dynamoScheduledShareDao";
 import type { ScheduledShareDao } from "../dao/schedule/scheduledShareDao";
+import { createDynamoStatsDao } from "../dao/stats/dynamoStatsDao";
+import type { StatsDao } from "../dao/stats/statsDao";
 import type { RateDao } from "../dao/rate/rateDao";
 import { createDynamoUploadDao } from "../dao/upload/dynamoUploadDao";
 import type { UploadDao } from "../dao/upload/uploadDao";
@@ -37,6 +39,7 @@ export interface DynamoStorage {
   safety: SafetyDao;
   folders: FolderDao;
   scheduled: ScheduledShareDao;
+  stats: StatsDao;
 }
 
 /**
@@ -58,6 +61,7 @@ export function createDynamoStorage(tables: TableNames): DynamoStorage {
     receipts: createDynamoReceiptDao({ client: documentClient, libraryTable: tables.library }),
     safety: createDynamoSafetyDao({ client: documentClient, libraryTable: tables.library }),
     folders: createDynamoFolderDao({ client: documentClient, libraryTable: tables.library }),
+    stats: createDynamoStatsDao({ client: documentClient, libraryTable: tables.library }),
     scheduled: createDynamoScheduledShareDao({
       client: documentClient,
       scheduledShareTable: tables.scheduledShare,
@@ -82,6 +86,14 @@ export function tableNamesFrom(env: NodeJS.ProcessEnv): TableNames {
     scheduledShare: read("SCHEDULED_SHARE_TABLE"),
   };
 }
+
+/** The Library table's counters, which every stage has, for the public bundle and the weekly job. */
+export const createLibraryStorage = (
+  libraryTable: string,
+): { stats: StatsDao; rates: RateDao } => ({
+  stats: createDynamoStatsDao({ client: documentClient, libraryTable }),
+  rates: createDynamoRateDao({ client: documentClient, libraryTable }),
+});
 
 /** The stationery table's DAO, for the catalog writer. */
 export const createStationeryStorage = (stationeryTable: string): StationeryDao =>

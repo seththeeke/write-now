@@ -55,6 +55,22 @@ export function updateExpression(changes: Readonly<Record<string, unknown>>): Ex
   };
 }
 
+/** `ADD #a :a, ...`: atomic increments, so concurrent counts never lose one another (section 2.10 rule 4). */
+export function addExpression(increments: Readonly<Record<string, number>>): Expression {
+  const names: Record<string, string> = {};
+  const values: Record<string, unknown> = {};
+  const adds = Object.entries(increments).map(([attribute, amount]) => {
+    names[`#${attribute}`] = attribute;
+    values[`:${attribute}`] = amount;
+    return `#${attribute} :${attribute}`;
+  });
+  return {
+    UpdateExpression: `ADD ${adds.join(", ")}`,
+    ExpressionAttributeNames: names,
+    ExpressionAttributeValues: values,
+  };
+}
+
 export type Condition =
   | { exists: string }
   | { notExists: string }

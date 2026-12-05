@@ -7,6 +7,7 @@ import type { FolderDao } from "../dao/folder/folderDao";
 import type { ScheduledShareDao } from "../dao/schedule/scheduledShareDao";
 import { scheduleName } from "./schedule/scheduleService";
 import type { Scheduler } from "./scheduler/scheduler";
+import type { StatsRecorder } from "./stats/statsService";
 import { createFolderService, type FolderService } from "./folder/folderService";
 import type { UploadDao } from "../dao/upload/uploadDao";
 import type { BlobStore } from "./blobs/blobStore";
@@ -45,6 +46,8 @@ export interface LetterServicesDeps {
   siteUrl: string;
   events: EventPublisher;
   scheduler: Scheduler;
+  /** Counts letters and shares; absent where a root counts nothing. */
+  stats?: StatsRecorder;
   now: () => number;
 }
 
@@ -70,6 +73,7 @@ export function createLetterServices(deps: LetterServicesDeps): LetterServices {
     receipts: storage.receipts,
     events: deps.events,
     folders,
+    ...(deps.stats === undefined ? {} : { stats: deps.stats }),
     schedules: {
       async remove(letterId) {
         if ((await storage.scheduled.get(letterId)) === undefined) return;
@@ -90,6 +94,7 @@ export function createLetterServices(deps: LetterServicesDeps): LetterServices {
       siteUrl: deps.siteUrl,
       qr: qrPng,
       events: deps.events,
+      ...(deps.stats === undefined ? {} : { stats: deps.stats }),
       now,
     }),
     inbox: createInboxService({
