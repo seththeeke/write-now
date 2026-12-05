@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { ContactForm } from "../../components/marketing/ContactForm";
 import { FaqList } from "../../components/marketing/FaqList";
-import { HowItWorksSteps, ShareModes } from "../../components/marketing/HowItWorksSteps";
+import { ShareShowcase } from "../../components/marketing/home/Showcases";
+import { StepsTimeline } from "../../components/marketing/home/StorySections";
 import { LegalDocument } from "../../components/marketing/LegalPage";
 import { PricingTable } from "../../components/marketing/PricingTable";
 import { ActionLink, MarketingSection, PageHeading } from "../../components/marketing/Sections";
@@ -21,11 +22,11 @@ export function HowItWorksPage(): ReactNode {
         intro="Four steps from a blank page to a letter in someone's hands."
       />
       <MarketingSection id="steps" title="Write, choose, share, keep">
-        <HowItWorksSteps />
+        <StepsTimeline />
       </MarketingSection>
       <MarketingSection id="modes" title="Three ways to share" tone="blush">
-        <ShareModes />
-        <p className="mt-6">
+        <ShareShowcase />
+        <p className="mt-8 text-lg text-muted">
           Schedule any share for a date and time in your own time zone, and choose whether they get
           an email.
         </p>
@@ -88,7 +89,7 @@ export function ContactPage(): ReactNode {
   return (
     <div>
       <PageHeading title="Contact" intro="Send us a message and we reply by email." />
-      <div className="mx-auto max-w-6xl px-4 pb-16">
+      <div className="mx-auto max-w-2xl px-4 pt-6 pb-16">
         <ContactForm topic={params.get("topic")} />
       </div>
     </div>

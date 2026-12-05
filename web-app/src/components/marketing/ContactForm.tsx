@@ -32,7 +32,7 @@ export function ContactForm({ topic }: { topic: string | null }): ReactNode {
   };
   if (send.isSuccess) {
     return (
-      <p role="status" className="rounded-2xl bg-white p-6 text-lg">
+      <p role="status" className="rounded-panel bg-white p-8 text-lg shadow-soft">
         Thank you. Your message is on its way, and we reply by email.
       </p>
     );
@@ -41,7 +41,7 @@ export function ContactForm({ topic }: { topic: string | null }): ReactNode {
     <form
       onSubmit={onSubmit}
       noValidate
-      className="flex max-w-xl flex-col gap-4 rounded-2xl bg-white p-6"
+      className="flex flex-col gap-5 rounded-panel bg-white p-8 shadow-lift"
     >
       <TextField label="Name" name="name" autoComplete="name" required maxLength={100} />
       <TextField label="Email" name="email" type="email" autoComplete="email" required />
@@ -56,7 +56,7 @@ export function ContactForm({ topic }: { topic: string | null }): ReactNode {
           maxLength={2000}
           rows={6}
           defaultValue={topic === "premium" ? PREMIUM_MESSAGE : ""}
-          className="rounded-lg border border-ink/30 p-3 focus-visible:outline-3 focus-visible:outline-primary"
+          className="rounded-control border border-rose p-4 shadow-soft hover:border-primary/40 focus-visible:outline-3 focus-visible:outline-primary"
         />
       </div>
       <div aria-hidden="true" className="hidden">

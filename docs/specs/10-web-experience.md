@@ -147,3 +147,10 @@ None. Memory mode and the local stack run every page of this spec.
 3. The header is sticky: transparent at the top and a blurred `paper` bar once the page scrolls. Its links move into a drawer on small screens.
 4. Every illustration is inline SVG in the palette (`components/art/`).
 5. Gates: `web-app` build clean, lint 0 warnings, every file at 90% or more, 80 functional tests at both widths with axe, including the home page with motion on, revealing every section as it scrolls and passing axe once settled. Integration runs when the owner pushes.
+
+### `WX-3`, 2026-12-05
+
+1. Every inner page opens on an illustrated blush band with its title, and reveals its sections as they scroll in. How it works uses the home page's illustrated steps and share cards. FAQ answers open from rounded cards with a turning plus, legal pages show their effective date as a pill, and the contact form sits on a raised card.
+2. `/stationery` filters by collection from chips (All and each collection), and its cards lift on hover and animate in and out as the filter changes. Every design has the same proportions, so the grid is even rather than masonry. Search by name stays.
+3. The sign-in pages place the form on a raised card beside a blush panel of a letter in flight on wide screens, and below a small band of it on narrow ones.
+4. Gates: `web-app` build clean, lint 0 warnings, every file at 90% or more, 80 functional tests at both widths with axe on every inner page. Integration runs when the owner pushes.

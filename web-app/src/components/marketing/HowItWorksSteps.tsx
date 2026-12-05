@@ -1,5 +1,4 @@
-import type { ReactNode } from "react";
-
+/* The steps and share modes of the marketing pages (docs/specs/04-web-app.md section 2.1 rule 2). */
 export const STEPS = [
   {
     title: "Write",
@@ -19,23 +18,6 @@ export const STEPS = [
   },
 ];
 
-/** The four steps of docs/specs/04-web-app.md section 2.1 rule 2. */
-export function HowItWorksSteps(): ReactNode {
-  return (
-    <ol className="grid gap-6 md:grid-cols-4">
-      {STEPS.map((step, index) => (
-        <li key={step.title} className="rounded-2xl bg-white p-6 shadow-sm">
-          <p className="font-display text-5xl font-semibold text-coral" aria-hidden="true">
-            {index + 1}
-          </p>
-          <h3 className="mt-2 text-xl font-bold">{step.title}</h3>
-          <p className="mt-2">{step.text}</p>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
 export const SHARE_MODES = [
   {
     title: "By link",
@@ -50,17 +32,3 @@ export const SHARE_MODES = [
     text: "Print it in a card or on a gift. A phone camera opens the letter.",
   },
 ];
-
-/** The share modes, with unlocking a sealed letter as the reveal. */
-export function ShareModes(): ReactNode {
-  return (
-    <ul className="grid gap-6 md:grid-cols-3">
-      {SHARE_MODES.map((mode) => (
-        <li key={mode.title} className="rounded-2xl border border-primary/30 bg-white p-6">
-          <h3 className="text-xl font-bold">{mode.title}</h3>
-          <p className="mt-2">{mode.text}</p>
-        </li>
-      ))}
-    </ul>
-  );
-}

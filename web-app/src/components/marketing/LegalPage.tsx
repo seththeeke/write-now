@@ -15,15 +15,17 @@ export function LegalDocument({
   return (
     <div>
       <PageHeading title={title} intro={intro} />
-      <div className="mx-auto max-w-3xl px-4 pb-16">
-        <p className="text-ink/80">Effective {LEGAL_EFFECTIVE_DATE}.</p>
+      <div className="mx-auto max-w-3xl px-4 pt-6 pb-16">
+        <p className="inline-flex rounded-full bg-blush px-4 py-1 text-sm font-medium text-primary-strong">
+          Effective {LEGAL_EFFECTIVE_DATE}.
+        </p>
         {sections.map((section, index) => (
           <section key={section.heading} className="mt-8">
-            <h2 className="text-2xl font-bold">
+            <h2 className="text-2xl font-semibold">
               {index + 1}. {section.heading}
             </h2>
             {section.paragraphs.map((paragraph) => (
-              <p key={paragraph} className="mt-3">
+              <p key={paragraph} className="mt-3 leading-relaxed">
                 {paragraph}
               </p>
             ))}

@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { cx, FOCUS_RING, TARGET } from "../ui/classes";
-import { reveal } from "./home/reveal";
+import { Heart, PaperPlane, Sprig } from "../art/Doodles";
+import { reveal, useRevealObserver } from "./home/reveal";
 
 /** A marketing section with a display heading, revealed as it scrolls into view (docs/specs/10-web-experience.md section 2.2). */
 export function MarketingSection({
@@ -78,14 +79,26 @@ export function ActionLink({
   );
 }
 
-/** The page title block of an inner marketing page. */
+/**
+ * The title band of an inner marketing page: a soft blush panel with drawings
+ * (docs/specs/10-web-experience.md section 2.3 rule 1). It also starts the page's
+ * scroll reveals.
+ */
 export function PageHeading({ title, intro }: { title: string; intro: string }): ReactNode {
+  useRevealObserver();
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-12 pb-4">
-      <h1 className="font-display text-5xl font-semibold tracking-tight text-ink md:text-6xl">
-        {title}
-      </h1>
-      <p className="mt-3 max-w-2xl text-lg">{intro}</p>
+    <div className="px-4 pt-6 pb-4">
+      <div className="relative mx-auto max-w-6xl overflow-hidden rounded-panel bg-gradient-to-br from-blush via-paper to-rose/60 px-6 py-14 sm:px-12 sm:py-20">
+        <Sprig className="absolute top-6 right-8 hidden w-14 rotate-12 sm:block" />
+        <PaperPlane className="drift absolute right-[18%] bottom-8 hidden w-16 sm:block" />
+        <Heart className="drift absolute top-10 right-[34%] hidden w-6 sm:block" />
+        <div {...reveal()} className="relative max-w-2xl">
+          <h1 className="font-display text-5xl font-semibold tracking-tight text-ink md:text-6xl">
+            {title}
+          </h1>
+          <p className="mt-4 text-lg leading-relaxed text-muted">{intro}</p>
+        </div>
+      </div>
     </div>
   );
 }

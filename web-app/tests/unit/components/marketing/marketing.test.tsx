@@ -1,4 +1,4 @@
-import { act, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ContactForm } from "../../../../src/components/marketing/ContactForm";
@@ -140,6 +140,18 @@ describe("ContactForm", () => {
 describe("StationeryGallery", () => {
   it("names categories", () => {
     expect(categoryName("valentines-2022")).toBe("Valentines 2022");
+  });
+
+  it("shows one collection from its chip, and every collection again from All", async () => {
+    renderWithServices(<StationeryGallery />, fakeServices());
+    const spring = await screen.findByRole("button", { name: "Spring 2022" });
+    expect(screen.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(spring);
+    expect(spring).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("heading", { name: "Spring 2022" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Alphabet" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "All" }));
+    expect(await screen.findByRole("heading", { name: "Alphabet" })).toBeInTheDocument();
   });
 
   it("lists designs by category, filters by name, and links each to a new letter", async () => {
