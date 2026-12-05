@@ -1,5 +1,5 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
+import { expectAccessible } from "./accessibility";
 
 /** Every marketing page with its main heading (docs/specs/04-web-app.md section 2.1). */
 export const MARKETING_PAGES: readonly { path: string; heading: string }[] = [
@@ -27,8 +27,5 @@ export async function expectMarketingPage(
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
   );
   expect(overflow, `${path} scrolls sideways`).toBe(false);
-  const results = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-    .analyze();
-  expect(results.violations, path).toEqual([]);
+  await expectAccessible(page);
 }
