@@ -319,6 +319,7 @@ Bundles that touch a legacy table are created in Prod only when `PROD_CUTOVER_CO
 4. `AccountLettersIndex` projects the list fields plus `authorization`, `letterCode`, `openCount` and `qrPath`, which the library's share state needs. DynamoDB cannot change a projection in place, so leg `INF-2` dropped the first definition from Test and this leg creates the index again; Prod creates it at the cutover from this definition. The in-memory letter DAO projects the same fields, so functional tests see what DynamoDB returns.
 5. The bundle deploys where the legacy tables exist, alongside the accounts bundle: Test now, Prod after the cutover. It reads and writes the account, letter and library tables through `Table.grantData`.
 6. Gates: `backend` build clean, lint 0 warnings, 162 unit tests with every file at 90% or more, 17 functional tests; `cdk` build clean, lint 0 warnings, 99 unit tests with every file at 90% or more, functional synth with zero cdk-nag findings. The integration lifecycle runs in Test through the pipeline.
+7. The coverage figures above came from runs without coverage; the pipeline's coverage gate then failed on the bundle's controller and handler, and their unit tests followed in a bugfix commit.
 
 ### `BE-5`, 2026-12-05
 
