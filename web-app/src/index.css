@@ -79,3 +79,20 @@ body {
 .focus-mode [data-app-chrome] {
   display: none;
 }
+
+/* A sealed letter opens with a short reveal; reduced motion shows it at once (section 2.9 rule 2). */
+@keyframes letter-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .letter-reveal {
+    animation: letter-reveal 700ms ease-out;
+  }
+}

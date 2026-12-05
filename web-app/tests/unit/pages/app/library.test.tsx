@@ -188,7 +188,10 @@ describe("InboxPage", () => {
     unmount();
     const services = await signedIn("dev-recipient");
     const list = vi.fn(failing);
-    const second = renderWithServices(<InboxPage />, { ...services, inbox: { list } });
+    const second = renderWithServices(<InboxPage />, {
+      ...services,
+      inbox: { ...services.inbox, list },
+    });
     await userEvent.click(await screen.findByRole("button", { name: "Try again" }));
     expect(list).toHaveBeenCalledTimes(2);
     second.unmount();
@@ -200,7 +203,7 @@ describe("InboxPage", () => {
           : { letters: page.letters.slice(1).map((letter) => ({ ...letter, title: "" })) },
       ),
     );
-    renderWithServices(<InboxPage />, { ...services, inbox: { list: paged } });
+    renderWithServices(<InboxPage />, { ...services, inbox: { ...services.inbox, list: paged } });
     await userEvent.click(await screen.findByRole("button", { name: "Load more letters" }));
     expect(await screen.findByRole("heading", { name: "Untitled letter" })).toBeInTheDocument();
   });

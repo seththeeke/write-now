@@ -12,6 +12,8 @@ export interface EditorActionsProps {
   onShortcuts: () => void;
   onFocusMode: () => void;
   onDelete: () => void;
+  /** Absent until the letter is saved, since only a saved letter can be shared. */
+  onShare: (() => void) | undefined;
 }
 
 /** The title and the editor's own buttons; a sealed letter shows its code and lock (issue #101). */
@@ -39,6 +41,9 @@ export function EditorActions(props: EditorActionsProps): ReactNode {
             </Button>
             <Button variant="ghost" onClick={props.onShortcuts}>
               Shortcuts
+            </Button>
+            <Button disabled={props.onShare === undefined} onClick={props.onShare}>
+              Share
             </Button>
             <Button variant="ghost" onClick={props.onDelete}>
               Delete

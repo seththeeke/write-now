@@ -26,6 +26,9 @@ import {
   SupportPage,
   TermsPage,
 } from "../pages/marketing/InnerPages";
+import { LetterPage } from "../pages/letters/LetterPage";
+import { PublicLetterPage } from "../pages/letters/PublicLetterPage";
+import { legacyRedirects } from "./legacyRedirects";
 import { RequireUser } from "./RequireUser";
 
 /** The layout every page shares, with the signed-in user's navigation when there is one. */
@@ -76,6 +79,8 @@ export const routes: RouteObject[] = [
     children: [
       ...marketingRoutes,
       ...authRoutes,
+      ...legacyRedirects,
+      { path: "/view/:id", element: <PublicLetterPage /> },
       {
         element: <RequireUser />,
         children: [
@@ -84,6 +89,7 @@ export const routes: RouteObject[] = [
           { path: "/scheduled", element: <ScheduledPage /> },
           { path: "/write", element: <EditorPage /> },
           { path: "/write/:id", element: <EditorPage /> },
+          { path: "/letters/:id", element: <LetterPage /> },
         ],
       },
       { path: "/health", element: <HealthPage /> },

@@ -61,6 +61,13 @@ export function createLiveInboxService(apiUrl: string, auth: AuthHeaders): Inbox
   return {
     list: (cursor) =>
       apiRequest(apiUrl, `/v1/inbox${query({ cursor })}`, { schema: InboxResponseSchema, auth }),
+    unlock: (letterId, code) =>
+      apiRequest(apiUrl, "/v1/inbox/unlock", {
+        method: "POST",
+        body: { letterId, code },
+        schema: LetterResponseSchema,
+        auth,
+      }),
   };
 }
 

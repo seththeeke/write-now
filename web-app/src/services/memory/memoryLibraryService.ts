@@ -13,6 +13,7 @@ import type {
   ScheduledService,
   UploadService,
 } from "../types";
+import { ApiError } from "../live/http";
 import { createMemoryLetterService, createMemoryUploads } from "./memoryLetterService";
 
 interface UserLibrary {
@@ -58,6 +59,7 @@ export function createMemoryLibrary(auth: Pick<AuthService, "currentUser">): Mem
   const letters = createMemoryLetterService(
     {
       summaries: async () => (await mine()).letters,
+      scheduled: async () => (await mine()).scheduled,
       owner: async () => `account-${(await auth.currentUser())?.id ?? ""}`,
     },
     uploads.urls,
@@ -115,6 +117,8 @@ export function createMemoryLibrary(auth: Pick<AuthService, "currentUser">): Mem
       },
     },
     inbox: {
+      /* Memory mode keeps no letters across users, so no sealed letter can be opened here. */
+      unlock: () => Promise.reject(new ApiError(404, "NOT_FOUND", "Not found.")),
       async list() {
         const { inbox } = await mine();
         return { letters: [...inbox].sort((a, b) => b.sentTimestamp - a.sentTimestamp) };

@@ -93,6 +93,7 @@ describe("editor dialogs and actions", () => {
         onShortcuts={() => undefined}
         onFocusMode={() => undefined}
         onDelete={() => undefined}
+        onShare={undefined}
       />,
     );
     expect(screen.getByText("Sealed with code , unlocked")).toBeInTheDocument();

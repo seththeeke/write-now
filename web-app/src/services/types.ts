@@ -9,11 +9,18 @@ import type {
 } from "../models/editor";
 import type { HealthResponse } from "../models/health";
 import type {
+  PublicLetter,
+  ScheduleShareRequest,
+  ShareLetterRequest,
+  ShareResult,
+} from "../models/share";
+import type {
   Folder,
   FolderListResponse,
   InboxResponse,
   LetterListResponse,
   LetterResponse,
+  ScheduledShare,
   ScheduledShareListResponse,
 } from "../models/library";
 import type {
@@ -78,6 +85,8 @@ export interface LibraryService {
 /** Letters others sent the user. */
 export interface InboxService {
   list(cursor?: string): Promise<InboxResponse>;
+  /** Opens a sealed letter with its code (docs/specs/03-backend.md section 2.12 rule 2). */
+  unlock(letterId: string, code: string): Promise<LetterResponse>;
 }
 
 /** The user's pending scheduled shares. */
@@ -93,6 +102,10 @@ export interface LetterService {
   /** Throws an error with code `REVISION_CONFLICT` when the letter moved on. */
   update(id: string, request: UpdateLetterRequest): Promise<LetterRevisionResponse>;
   remove(id: string): Promise<void>;
+  share(id: string, request: ShareLetterRequest): Promise<ShareResult>;
+  schedule(id: string, request: ScheduleShareRequest): Promise<ScheduledShare>;
+  /** A public letter, for anyone with its link. */
+  readPublic(id: string): Promise<PublicLetter>;
 }
 
 /** Photo uploads for letters (docs/specs/03-backend.md section 2.11). */

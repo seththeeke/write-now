@@ -4,6 +4,7 @@ import {
   type UploadTicket,
 } from "../../models/editor";
 import { LetterResponseSchema } from "../../models/library";
+import { PublicLetterSchema, ScheduledShareSchema, ShareResultSchema } from "../../models/share";
 import type { LetterService, UploadService } from "../types";
 import { apiRequest, type AuthHeaders } from "./http";
 
@@ -26,6 +27,24 @@ export function createLiveLetterService(apiUrl: string, auth: AuthHeaders): Lett
         auth,
       }),
     remove: (id) => apiRequest(apiUrl, path(id), { method: "DELETE", auth }),
+    share: (id, request) =>
+      apiRequest(apiUrl, `${path(id)}/share`, {
+        method: "POST",
+        body: request,
+        schema: ShareResultSchema,
+        auth,
+      }),
+    schedule: (id, request) =>
+      apiRequest(apiUrl, `${path(id)}/schedule`, {
+        method: "POST",
+        body: request,
+        schema: ScheduledShareSchema,
+        auth,
+      }),
+    readPublic: (id) =>
+      apiRequest(apiUrl, `/v1/public/letters/${encodeURIComponent(id)}`, {
+        schema: PublicLetterSchema,
+      }),
   };
 }
 

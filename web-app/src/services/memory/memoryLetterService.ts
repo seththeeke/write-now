@@ -1,6 +1,6 @@
 import type { StoredDraft } from "../../models/editor";
 import type { LetterContent } from "../../models/letter";
-import type { LetterResponse, LetterSummary } from "../../models/library";
+import type { LetterResponse, LetterSummary, ScheduledShare } from "../../models/library";
 import { ApiError } from "../live/http";
 import type { DraftStore, LetterService, UploadService } from "../types";
 
@@ -21,8 +21,22 @@ export const previewOf = (content: LetterContent): string =>
 /** What the memory letter service shares with the memory library: the user's letter cards. */
 export interface MemoryLetterStore {
   summaries(): Promise<LetterSummary[]>;
+  scheduled(): Promise<ScheduledShare[]>;
   owner(): Promise<string>;
 }
+
+/* Memory mode shows a QR placeholder; the stages draw a real code. */
+const QR_PLACEHOLDER =
+  "data:image/svg+xml," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8" fill="#fff"/><path d="M0 0h3v3H0zM5 0h3v3H5zM0 5h3v3H0zM4 4h1v1H4zM6 6h2v2H6z" fill="#000"/></svg>',
+  );
+
+const memoryCode = (): string =>
+  Array.from(
+    { length: 8 },
+    () => "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 31)],
+  ).join("");
 
 /** Full letters in memory, kept in step with the library's cards. */
 export function createMemoryLetterService(
@@ -119,6 +133,68 @@ export function createMemoryLetterService(
         ...(letter.stationeryKey === undefined ? {} : { stationeryKey: letter.stationeryKey }),
       });
       return { revision: letter.revision, lastModifiedTimestamp: letter.lastModifiedTimestamp };
+    },
+    async share(id, request) {
+      const { letter, card } = await find(id);
+      const visibility = request.visibility;
+      const url = `${window.location.origin}/${visibility === "PUBLIC" ? "view" : "letters"}/${id}`;
+      const letterCode = request.mode === "SECRET_CODE" ? memoryCode() : undefined;
+      const previous = letter.share.receiverEmail;
+      const receiverEmail = request.receiverEmail?.toLowerCase();
+      letter.share = {
+        shareType: { LINK: "URL", SECRET_CODE: "SECRET_KEY", QR_CODE: "QR_CODE" }[request.mode],
+        authorization: visibility,
+        ...(receiverEmail === undefined ? {} : { receiverEmail }),
+        sentTimestamp: Date.now(),
+        locked: letterCode !== undefined,
+        ...(letterCode === undefined ? {} : { letterCode }),
+      };
+      card.share = letter.share;
+      return {
+        url,
+        eventId: `memory-event-${String((next += 1))}`,
+        share: letter.share,
+        ...(letterCode === undefined ? {} : { letterCode }),
+        ...(request.mode === "QR_CODE" ? { qrUrl: QR_PLACEHOLDER } : {}),
+        ...(previous !== undefined && previous !== receiverEmail
+          ? { previousRecipient: previous }
+          : {}),
+      };
+    },
+    async schedule(id, request) {
+      const { letter } = await find(id);
+      const share: ScheduledShare = {
+        letterId: id,
+        title: letter.title,
+        mode: request.mode,
+        visibility: request.visibility,
+        ...(request.receiverEmail === undefined ? {} : { receiverEmail: request.receiverEmail }),
+        sendAt: request.sendAt,
+        timeZone: request.timeZone,
+      };
+      const scheduled = await store.scheduled();
+      scheduled.splice(
+        0,
+        scheduled.length,
+        ...scheduled.filter((item) => item.letterId !== id),
+        share,
+      );
+      return share;
+    },
+    readPublic(id) {
+      const letter = full.get(id);
+      if (letter?.share.authorization !== "PUBLIC") {
+        return Promise.reject(new ApiError(404, "NOT_FOUND", "Not found."));
+      }
+      return Promise.resolve({
+        id,
+        title: letter.title,
+        authorName: "A WriteNow writer",
+        content: letter.content,
+        fontFamily: letter.fontFamily,
+        ...(letter.stationeryKey === undefined ? {} : { stationeryKey: letter.stationeryKey }),
+        imageUrls: imageUrls(),
+      });
     },
     async remove(id) {
       await find(id);

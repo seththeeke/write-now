@@ -65,6 +65,12 @@ export function liveBundleGuard(): Plugin {
 export default defineConfig({
   plugins: [react(), tailwindcss(), liveBundleGuard(), localStationery()],
   resolve: { alias: { "@api-models": apiModels }, dedupe: ["zod"] },
-  server: { port: 5173, strictPort: true, fs: { allow: [import.meta.dirname, apiModels] } },
+  server: {
+    port: 5173,
+    strictPort: true,
+    fs: { allow: [import.meta.dirname, apiModels] },
+    /* QR images: the local server serves /media/qr/ as CloudFront does in the stages. */
+    proxy: { "/media": "http://localhost:4000" },
+  },
   build: { sourcemap: true },
 });

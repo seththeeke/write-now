@@ -85,6 +85,7 @@ export function EditorPage(): ReactNode {
     <LetterEditor
       key={createdHere ? NEW_DRAFT_KEY : (id ?? NEW_DRAFT_KEY)}
       initial={initial}
+      openShare={search.get("share") === "1"}
       onCreated={onCreated}
       onDeleted={onDeleted}
     />
