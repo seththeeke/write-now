@@ -1,9 +1,10 @@
 import { Duration, RemovalPolicy, Stack } from "aws-cdk-lib";
-import { AnyPrincipal, PolicyStatement, ServicePrincipal } from "aws-cdk-lib/aws-iam";
+import { AnyPrincipal, PolicyStatement, ServicePrincipal, type Role } from "aws-cdk-lib/aws-iam";
 import {
   BlockPublicAccess,
   Bucket as S3Bucket,
   BucketEncryption,
+  HttpMethods,
   ObjectOwnership,
   type IBucket,
 } from "aws-cdk-lib/aws-s3";
@@ -31,6 +32,8 @@ export interface BucketProps {
   cloudFrontReadPrefixes?: string[];
   /** Aborts incomplete multipart uploads after 1 day, for buckets clients upload to. */
   abortIncompleteUploads?: boolean;
+  /** Web origins whose browsers post presigned uploads and read presigned objects. */
+  uploadOrigins?: string[];
 }
 
 /**
@@ -62,6 +65,18 @@ export class Bucket extends Construct {
       enforceSSL: true,
       objectOwnership: ObjectOwnership.BUCKET_OWNER_ENFORCED,
       removalPolicy: RemovalPolicy.RETAIN,
+      ...(props.uploadOrigins === undefined || props.uploadOrigins.length === 0
+        ? {}
+        : {
+            cors: [
+              {
+                allowedMethods: [HttpMethods.POST, HttpMethods.GET],
+                allowedOrigins: props.uploadOrigins,
+                allowedHeaders: ["*"],
+                maxAge: 3000,
+              },
+            ],
+          }),
       ...(props.abortIncompleteUploads === true
         ? {
             lifecycleRules: [
@@ -127,6 +142,33 @@ export class Bucket extends Construct {
             },
           ]
         : []),
+    ]);
+  }
+
+  /**
+   * Grants a role object actions under one key prefix, and listing of that prefix
+   * so a missing object reads as 404 rather than 403. Presigned URLs the role signs
+   * carry exactly these permissions.
+   */
+  grantPrefix(role: Role, prefix: string, actions: readonly string[]): void {
+    role.addToPrincipalPolicy(
+      new PolicyStatement({
+        actions: [...actions],
+        resources: [this.bucket.arnForObjects(`${prefix}*`)],
+      }),
+    );
+    role.addToPrincipalPolicy(
+      new PolicyStatement({
+        actions: ["s3:ListBucket"],
+        resources: [this.bucket.bucketArn],
+        conditions: { StringLike: { "s3:prefix": [`${prefix}*`] } },
+      }),
+    );
+    acknowledge(role, [
+      {
+        id: "AwsSolutions-IAM5",
+        reason: `Object actions name the ${prefix} prefix, which holds one object per upload; the bucket ARN is a cross-stack token, so the finding is acknowledged by rule.`,
+      },
     ]);
   }
 }

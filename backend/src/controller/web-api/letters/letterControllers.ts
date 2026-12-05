@@ -4,9 +4,12 @@ import { LetterResponseSchema } from "../../../models/api/letter";
 import { LetterListResponseSchema } from "../../../models/api/letterList";
 import { LetterRevisionResponseSchema } from "../../../models/api/letterRevision";
 import { UpdateLetterRequestSchema } from "../../../models/api/updateLetterRequest";
+import { CreateUploadRequestSchema } from "../../../models/api/createUploadRequest";
+import { UploadTicketSchema } from "../../../models/api/uploadTicket";
 import { ValidationError } from "../../../models/errors";
 import type { AccountService } from "../../../service/account/accountService";
 import type { LetterService } from "../../../service/letter/letterService";
+import type { UploadService } from "../../../service/upload/uploadService";
 import { parseBody, pathParameter } from "../shared/request";
 import { json, noContent } from "../shared/responses";
 import { resolveCaller, type ResolveOptions } from "../shared/resolveCaller";
@@ -15,6 +18,7 @@ import type { Controller } from "../shared/router";
 export interface LetterControllerDeps {
   accounts: AccountService;
   letters: LetterService;
+  uploads: UploadService;
   auth: ResolveOptions;
 }
 
@@ -31,7 +35,7 @@ async function signedIn(deps: LetterControllerDeps, event: Parameters<Controller
 
 export function createLetterControllers(
   deps: LetterControllerDeps,
-): Record<"list" | "create" | "get" | "update" | "remove", Controller> {
+): Record<"list" | "create" | "get" | "update" | "remove" | "upload", Controller> {
   return {
     list: async (event) => {
       const { account } = await signedIn(deps, event);
@@ -72,6 +76,11 @@ export function createLetterControllers(
       const { account } = await signedIn(deps, event);
       await deps.letters.delete(account, id);
       return noContent();
+    },
+    upload: async (event) => {
+      const request = parseBody(event, CreateUploadRequestSchema);
+      const { account } = await signedIn(deps, event);
+      return json(201, UploadTicketSchema.parse(await deps.uploads.createTicket(account, request)));
     },
   };
 }

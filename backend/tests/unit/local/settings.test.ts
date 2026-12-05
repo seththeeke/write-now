@@ -19,7 +19,9 @@ describe("loadSettings", () => {
       llm: "fake",
       auth: "mock",
       email: "recording",
+      blobs: "memory",
     });
+    expect(PRESETS.local.blobs).toBe("disk");
     expect(PRESETS["local-aws-auth"].auth).toBe("cognito-test");
   });
 

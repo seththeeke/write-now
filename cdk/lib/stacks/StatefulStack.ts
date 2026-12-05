@@ -1,6 +1,6 @@
 import { CfnOutput, Stack, type StackProps } from "aws-cdk-lib";
 import type { Construct } from "constructs";
-import { EMAIL_DOMAIN, isProd, type StageName } from "../config";
+import { domainNames, EMAIL_DOMAIN, isProd, type StageName } from "../config";
 import { Bucket } from "../constructs/Bucket";
 import { StageParameter } from "../constructs/StageParameter";
 import { Table } from "../constructs/Table";
@@ -20,6 +20,14 @@ export interface VerificationTargets {
 
 export interface StatefulStackProps extends StackProps {
   stage: StageName;
+  /** Overrides the stage's host names from the config, for tests. */
+  domain?: ReturnType<typeof domainNames>;
+}
+
+/* The stage's site, whose browsers upload images; a stage without a domain has none yet. */
+function uploadOrigins(props: StatefulStackProps): string[] {
+  const names = props.domain === undefined ? domainNames(props.stage) : props.domain;
+  return names === null ? [] : [`https://${names.site}`];
 }
 
 /**
@@ -89,6 +97,7 @@ export class StatefulStack extends Stack {
       name: "attachments",
       abortIncompleteUploads: true,
       cloudFrontReadPrefixes: [QR_PREFIX],
+      uploadOrigins: uploadOrigins(props),
     });
     this.stationery = isProd(props.stage)
       ? undefined

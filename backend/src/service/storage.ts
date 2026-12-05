@@ -3,6 +3,8 @@ import { createDynamoAccountDao } from "../dao/account/dynamoAccountDao";
 import type { LetterDao } from "../dao/letter/letterDao";
 import { createDynamoLetterDao } from "../dao/letter/dynamoLetterDao";
 import { documentClient } from "../dao/shared/dynamo";
+import { createDynamoUploadDao } from "../dao/upload/dynamoUploadDao";
+import type { UploadDao } from "../dao/upload/uploadDao";
 import { createDynamoStationeryDao } from "../dao/stationery/dynamoStationeryDao";
 import type { StationeryDao } from "../dao/stationery/stationeryDao";
 
@@ -15,6 +17,7 @@ export interface TableNames {
 export interface DynamoStorage {
   accounts: AccountDao;
   letters: LetterDao;
+  uploads: UploadDao;
 }
 
 /**
@@ -30,16 +33,20 @@ export function createDynamoStorage(tables: TableNames): DynamoStorage {
       libraryTable: tables.library,
     }),
     letters: createDynamoLetterDao({ client: documentClient, letterTable: tables.letter }),
+    uploads: createDynamoUploadDao({ client: documentClient, libraryTable: tables.library }),
   };
 }
 
 /** The table names a deployed bundle reads from its environment. */
+/** A deployed bundle's environment variable, which its stack always sets. */
+export function requiredEnv(env: NodeJS.ProcessEnv, name: string): string {
+  const value = env[name];
+  if (value === undefined || value.length === 0) throw new Error(`${name} is not set.`);
+  return value;
+}
+
 export function tableNamesFrom(env: NodeJS.ProcessEnv): TableNames {
-  const read = (name: string): string => {
-    const value = env[name];
-    if (value === undefined || value.length === 0) throw new Error(`${name} is not set.`);
-    return value;
-  };
+  const read = (name: string): string => requiredEnv(env, name);
   return {
     account: read("ACCOUNT_TABLE"),
     letter: read("LETTER_TABLE"),

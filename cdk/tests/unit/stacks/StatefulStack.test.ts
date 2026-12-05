@@ -2,7 +2,7 @@ import { Match } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
 import { findings } from "../../../lib/nag";
 import { StatefulStack } from "../../../lib/stacks/StatefulStack";
-import { template, testApp } from "../../testApp";
+import { template, TEST_DOMAIN, testApp } from "../../testApp";
 
 const statefulStack = (stage: "Test" | "Prod"): StatefulStack =>
   new StatefulStack(testApp(), "Stateful", {
@@ -42,6 +42,32 @@ describe("StatefulStack", () => {
     template(prod).resourceCountIs("AWS::S3::Bucket", 1);
     expect(test.stationery).toBeDefined();
     expect(prod.stationery).toBeUndefined();
+  });
+
+  it("lets the stage's site post uploads to the attachments bucket, and no origin without a domain", () => {
+    const withDomain = new StatefulStack(testApp(), "Stateful", {
+      stage: "Test",
+      domain: TEST_DOMAIN,
+      env: { region: "us-east-1" },
+    });
+    template(withDomain).hasResourceProperties("AWS::S3::Bucket", {
+      CorsConfiguration: {
+        CorsRules: [
+          Match.objectLike({
+            AllowedMethods: ["POST", "GET"],
+            AllowedOrigins: ["https://test.writenow.social"],
+          }),
+        ],
+      },
+    });
+    const bare = new StatefulStack(testApp(), "Stateful", {
+      stage: "Test",
+      domain: null,
+      env: { region: "us-east-1" },
+    });
+    expect(JSON.stringify(template(bare).findResources("AWS::S3::Bucket"))).not.toContain(
+      "CorsConfiguration",
+    );
   });
 
   it("gives Test the four legacy-shaped tables, and Prod none until their import", () => {

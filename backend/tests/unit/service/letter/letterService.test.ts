@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import { createInMemoryLetterDao } from "../../../../src/dao/letter/inMemoryLetterDao";
+import { createInMemoryUploadDao } from "../../../../src/dao/upload/inMemoryUploadDao";
 import { AccountSchema } from "../../../../src/models/account";
 import type { LetterContent } from "../../../../src/models/api/letterContent";
 import type { Caller } from "../../../../src/models/caller";
 import { LetterItemSchema } from "../../../../src/models/letter";
+import { createLocalBlobStore, memoryBacking } from "../../../../src/service/blobs/localBlobStore";
 import { createCatalogService } from "../../../../src/service/catalog/catalogService";
+import { createUploadService } from "../../../../src/service/upload/uploadService";
 import {
   createLetterService,
   shareState,
@@ -40,14 +43,24 @@ function setup() {
   let clock = 100;
   let id = 0;
   const credits = { consume: vi.fn(() => Promise.resolve()) };
+  const blobs = createLocalBlobStore({ backing: memoryBacking(), baseUrl: () => "http://b" });
+  const uploadDao = createInMemoryUploadDao();
+  let uploadId = 0;
+  const uploads = createUploadService({
+    uploads: uploadDao,
+    blobs,
+    now: () => 1_000,
+    newId: () => `u${String((uploadId += 1))}`,
+  });
   const service = createLetterService({
     letters,
     catalog: createCatalogService(),
     credits,
+    uploads,
     now: () => (clock += 1),
     newId: () => `l${String((id += 1))}`,
   });
-  return { service, letters, credits };
+  return { service, letters, credits, uploads, uploadDao, blobs };
 }
 
 const draft = {
@@ -202,6 +215,38 @@ describe("LetterService", () => {
     expect((await service.list(author, { cursor: "bad" })).letters).toHaveLength(2);
     await service.delete(author, "l1");
     expect((await service.list(author, {})).letters.map((l) => l.title)).toEqual(["Second"]);
+  });
+
+  it("attaches uploaded images, returns read URLs, and deletes them with the letter", async () => {
+    const { service, uploads, uploadDao, blobs } = setup();
+    const ticket = await uploads.createTicket(author, {
+      purpose: "LETTER_IMAGE",
+      contentType: "image/png",
+      size: 3,
+    });
+    const withImage = (id: string): LetterContent => ({
+      version: 1,
+      blocks: [{ type: "image", attachmentId: id, alt: "", size: "FULL" }],
+    });
+    await expect(
+      service.create(author, caller("a@x.co"), { ...draft, content: withImage(ticket.uploadId) }),
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR", details: { uploadId: "u1" } });
+    await blobs.accept(ticket.fields, Buffer.from("png"), "image/png");
+    const letter = await service.create(author, caller("a@x.co"), {
+      ...draft,
+      content: withImage(ticket.uploadId),
+    });
+    expect(letter.imageUrls["u1"]).toMatch(
+      /^http:\/\/b\/local\/blobs\/uploads\/author\/LETTER_IMAGE\/u1\?expires=/,
+    );
+    expect(await uploadDao.get("author", "u1")).toMatchObject({ status: "READY", letterId: "l2" });
+    await service.update(author, "l2", { expectedRevision: 0, content: withImage("u1") });
+    await expect(
+      service.update(author, "l2", { expectedRevision: 1, content: withImage("nope") }),
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    await service.delete(author, "l2");
+    expect(await uploadDao.get("author", "u1")).toBeUndefined();
+    expect(await blobs.head("uploads/author/LETTER_IMAGE/u1")).toBeUndefined();
   });
 
   it("describes legacy share states", () => {

@@ -9,6 +9,9 @@ export const STATIONERY_PREFIX = "stationary/";
 /** QR images, public by design, linked from letters through `/media/qr/`. */
 export const QR_PREFIX = "public/qr/";
 
+/** Where clients upload images and photos (docs/specs/03-backend.md section 2.11). */
+export const UPLOADS_PREFIX = "uploads/";
+
 export interface ContentPath {
   /** The CloudFront path pattern. */
   pathPattern: string;

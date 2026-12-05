@@ -7,7 +7,9 @@ import {
   UNLIMITED_CREDITS,
   type LetterService,
 } from "../../../service/letter/letterService";
-import { createDynamoStorage, tableNamesFrom } from "../../../service/storage";
+import { createS3BlobStore } from "../../../service/blobs/s3BlobStore";
+import { createDynamoStorage, requiredEnv, tableNamesFrom } from "../../../service/storage";
+import { createUploadService, type UploadService } from "../../../service/upload/uploadService";
 import type { ApiResult } from "../shared/responses";
 import type { ResolveOptions } from "../shared/resolveCaller";
 import { createRouter, type Router } from "../shared/router";
@@ -17,13 +19,14 @@ import { lettersRoutes } from "./lettersRoutes";
 export interface LettersBundleDeps {
   accounts: AccountService;
   letters: LetterService;
+  uploads: UploadService;
   auth: ResolveOptions;
   log: Logger;
 }
 
 /** The bundle's router, used by the deployed handler and by the local server. */
 export function createLettersRouter(deps: LettersBundleDeps): Router {
-  const [list, create, get, update, remove] = lettersRoutes;
+  const [list, create, get, update, remove, upload] = lettersRoutes;
   const controllers = createLetterControllers(deps);
   return createRouter(
     [
@@ -32,6 +35,7 @@ export function createLettersRouter(deps: LettersBundleDeps): Router {
       { route: get, controller: controllers.get },
       { route: update, controller: controllers.update },
       { route: remove, controller: controllers.remove },
+      { route: upload, controller: controllers.upload },
     ],
     deps.log,
   );
@@ -44,6 +48,11 @@ export function deployedLettersRouter(env: NodeJS.ProcessEnv): Router {
   if (router !== undefined) return router;
   const log = logger.child({ bundle: "letters" });
   const storage = createDynamoStorage(tableNamesFrom(env));
+  const uploads = createUploadService({
+    uploads: storage.uploads,
+    blobs: createS3BlobStore({ bucket: requiredEnv(env, "UPLOADS_BUCKET") }),
+    now: Date.now,
+  });
   router = createLettersRouter({
     accounts: createAccountService({
       accounts: storage.accounts,
@@ -56,8 +65,10 @@ export function deployedLettersRouter(env: NodeJS.ProcessEnv): Router {
       letters: storage.letters,
       catalog: createCatalogService(),
       credits: UNLIMITED_CREDITS,
+      uploads,
       now: Date.now,
     }),
+    uploads,
     auth: { allowDevHeader: false },
     log,
   });

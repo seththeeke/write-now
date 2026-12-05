@@ -20,6 +20,7 @@ export async function startLocalServer(
   });
   const address = server.address();
   const port = typeof address === "object" && address !== null ? address.port : settings.port;
+  providers.setBaseUrl(`http://localhost:${String(port)}`);
   log.info("local server listening", {
     url: `http://localhost:${String(port)}`,
     preset: settings.preset,

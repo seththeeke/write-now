@@ -7,7 +7,13 @@ import { publicRoutes } from "../../../backend/src/controller/web-api/public/pub
 import { domainNames, isProd, stageValue, SYSTEM_ACCOUNT_IDS, type StageName } from "../config";
 import { catalogVersion, STATIONERY_ASSETS_DIR } from "../paths";
 import { ApiBundle } from "../constructs/ApiBundle";
-import { PRERENDERED_PATHS, QR_PATH, STATIONERY_PATH, STATIONERY_PREFIX } from "../content";
+import {
+  PRERENDERED_PATHS,
+  QR_PATH,
+  STATIONERY_PATH,
+  STATIONERY_PREFIX,
+  UPLOADS_PREFIX,
+} from "../content";
 import { SesBounceAlarm, TableThrottleAlarm } from "../constructs/Alarm";
 import { ApiDomain } from "../constructs/ApiDomain";
 import { CatalogWriter } from "../constructs/CatalogWriter";
@@ -184,10 +190,21 @@ export class AppStack extends Stack {
           LETTER_TABLE: letterTable.tableName,
           LIBRARY_TABLE: library.tableName,
           WRITENOW_SYSTEM_ACCOUNT_ID: SYSTEM_ACCOUNT_IDS[props.stage],
+          ...(spec.bundle === "letters"
+            ? { UPLOADS_BUCKET: props.stateful.attachments.bucketName }
+            : {}),
         },
       });
       for (const table of [accountTable, letterTable, library]) {
         table.grantData(bundle.handler.function);
+      }
+      if (spec.bundle === "letters") {
+        /* Presigned posts and gets carry the function's own permissions on uploads. */
+        props.stateful.attachments.grantPrefix(bundle.handler.role, UPLOADS_PREFIX, [
+          "s3:PutObject",
+          "s3:GetObject",
+          "s3:DeleteObject",
+        ]);
       }
     }
   }

@@ -140,7 +140,17 @@ describe("AppStack", () => {
         },
       });
     }
-    t.resourcePropertiesCountIs("AWS::ApiGatewayV2::Route", { AuthorizationType: "JWT" }, 7);
+    t.resourcePropertiesCountIs("AWS::ApiGatewayV2::Route", { AuthorizationType: "JWT" }, 8);
+    t.hasResourceProperties("AWS::Lambda::Function", {
+      FunctionName: "WriteNow-Letters-Test",
+      Environment: { Variables: Match.objectLike({ UPLOADS_BUCKET: Match.anyValue() }) },
+    });
+    const policies = JSON.stringify(t.findResources("AWS::IAM::Policy"));
+    for (const action of ["s3:PutObject", "s3:GetObject", "s3:DeleteObject", "s3:ListBucket"]) {
+      expect(policies).toContain(`"${action}"`);
+    }
+    expect(policies).toContain("/uploads/*");
+    expect(policies).toContain('"s3:prefix":["uploads/*"]');
     const prod = JSON.stringify(
       template(appStack("Prod").stack).findResources("AWS::Lambda::Function"),
     );

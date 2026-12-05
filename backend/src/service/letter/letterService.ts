@@ -9,7 +9,9 @@ import type { UpdateLetterRequest } from "../../models/api/updateLetterRequest";
 import type { Caller } from "../../models/caller";
 import { NotFoundError, ValidationError } from "../../models/errors";
 import type { LetterChanges, LetterItem } from "../../models/letter";
+import type { LetterContent } from "../../models/api/letterContent";
 import type { CatalogService } from "../catalog/catalogService";
+import type { UploadService } from "../upload/uploadService";
 import { contentOf, plainText, PREVIEW_LENGTH, previewOf, stationeryKeyOf } from "./legacyContent";
 
 /** The font a letter uses when it names none, as the legacy app did. */
@@ -29,6 +31,7 @@ export interface LetterServiceDeps {
   letters: LetterDao;
   catalog: CatalogService;
   credits: LetterCredits;
+  uploads: UploadService;
   now: () => number;
   newId?: () => string;
 }
@@ -67,6 +70,10 @@ const isRecipient = (letter: LetterItem, caller: Caller): boolean =>
   letter.sentTimestamp !== undefined &&
   letter.moderationStatus !== "REMOVED";
 
+/** The uploads a letter's image blocks reference. */
+export const imageIdsOf = (content: LetterContent | undefined): string[] =>
+  (content?.blocks ?? []).flatMap((block) => (block.type === "image" ? [block.attachmentId] : []));
+
 /** Letters (docs/specs/03-backend.md section 2.2). Every other caller gets 404, never 403 (defect L-1). */
 export function createLetterService(deps: LetterServiceDeps): LetterService {
   const newId = deps.newId ?? randomUUID;
@@ -91,14 +98,15 @@ export function createLetterService(deps: LetterServiceDeps): LetterService {
     if (letter?.accountId !== account.id) throw new NotFoundError();
     return letter;
   };
-  const respond = (letter: LetterItem, isAuthor: boolean): LetterResponse => {
+  const respond = async (letter: LetterItem, isAuthor: boolean): Promise<LetterResponse> => {
     const stationeryKey = stationeryKeyOf(letter);
+    const content = contentOf(letter);
     return {
       id: letter.id,
       accountId: letter.accountId,
       isAuthor,
       title: letter.title,
-      content: contentOf(letter),
+      content,
       fontFamily: letter.fontFamily ?? DEFAULT_FONT,
       ...(stationeryKey === undefined ? {} : { stationeryKey }),
       ...(letter.folderId === undefined ? {} : { folderId: letter.folderId }),
@@ -106,7 +114,7 @@ export function createLetterService(deps: LetterServiceDeps): LetterService {
       createdTimestamp: letter.createdTimestamp,
       lastModifiedTimestamp: letter.lastModifiedTimestamp,
       share: shareState(letter, isAuthor),
-      imageUrls: {},
+      imageUrls: await deps.uploads.readUrls(letter.accountId, imageIdsOf(content)),
     };
   };
 
@@ -144,10 +152,12 @@ export function createLetterService(deps: LetterServiceDeps): LetterService {
     async create(account, caller, request) {
       checkStationery(request.stationeryKey);
       checkFont(request.fontFamily);
+      const id = newId();
+      await deps.uploads.attach(account.id, imageIdsOf(request.content), id);
       await deps.credits.consume(account);
       const now = deps.now();
       const letter: LetterItem = {
-        id: newId(),
+        id,
         accountId: account.id,
         authorizationReferenceId: caller.sub,
         title: request.title,
@@ -183,6 +193,7 @@ export function createLetterService(deps: LetterServiceDeps): LetterService {
       const changes: LetterChanges = { ...fields };
       if (folderId !== undefined) changes.folderId = folderId ?? undefined;
       if (request.content !== undefined) {
+        await deps.uploads.attach(account.id, imageIdsOf(request.content), id);
         changes.contentVersion = request.content.version;
         changes.preview = plainText(request.content).slice(0, PREVIEW_LENGTH);
         if (current.body !== undefined) changes.body = undefined;
@@ -191,8 +202,9 @@ export function createLetterService(deps: LetterServiceDeps): LetterService {
     },
 
     async delete(account, id) {
-      await owned(account, id);
+      const letter = await owned(account, id);
       await deps.letters.delete(id);
+      await deps.uploads.release(account.id, imageIdsOf(contentOf(letter)), id);
     },
   };
 }

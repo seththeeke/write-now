@@ -37,6 +37,12 @@ describe("createProviders", () => {
         available: true,
         detail: "No provider uses this capability yet.",
       },
+      {
+        name: "blobs",
+        implementation: "memory",
+        available: true,
+        detail: "In-memory blobs; they last until the server stops or /local/reset.",
+      },
     ]);
   });
 

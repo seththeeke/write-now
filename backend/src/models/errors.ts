@@ -40,6 +40,15 @@ export class ForbiddenError extends AppError {
   }
 }
 
+/** A feature the account's plan does not include: `PREMIUM_REQUIRED`, `LETTER_LIMIT_REACHED`. */
+export class PaymentRequiredError extends AppError {
+  override readonly name = "PaymentRequiredError";
+  readonly httpStatus = 402;
+  constructor(message: string, code = "PREMIUM_REQUIRED") {
+    super(code, message);
+  }
+}
+
 export class NotFoundError extends AppError {
   override readonly name = "NotFoundError";
   readonly httpStatus = 404;

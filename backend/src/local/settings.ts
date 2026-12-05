@@ -14,16 +14,29 @@ export const CapabilitySchemas = {
   llm: z.enum(["claude-code", "bedrock", "fake"]),
   auth: z.enum(["mock", "cognito-test"]),
   email: z.enum(["recording", "ses"]),
+  blobs: z.enum(["disk", "memory"]),
 } as const;
 
 export type CapabilityName = keyof typeof CapabilitySchemas;
 export type Capabilities = { [K in CapabilityName]: z.infer<(typeof CapabilitySchemas)[K]> };
 
 export const PRESETS: Readonly<Record<Preset, Capabilities>> = {
-  local: { storage: "memory", llm: "claude-code", auth: "mock", email: "recording" },
-  "local-aws": { storage: "memory", llm: "bedrock", auth: "mock", email: "recording" },
-  "local-aws-auth": { storage: "memory", llm: "bedrock", auth: "cognito-test", email: "recording" },
-  ci: { storage: "memory", llm: "fake", auth: "mock", email: "recording" },
+  local: { storage: "memory", llm: "claude-code", auth: "mock", email: "recording", blobs: "disk" },
+  "local-aws": {
+    storage: "memory",
+    llm: "bedrock",
+    auth: "mock",
+    email: "recording",
+    blobs: "disk",
+  },
+  "local-aws-auth": {
+    storage: "memory",
+    llm: "bedrock",
+    auth: "cognito-test",
+    email: "recording",
+    blobs: "disk",
+  },
+  ci: { storage: "memory", llm: "fake", auth: "mock", email: "recording", blobs: "memory" },
 };
 
 export interface Settings {

@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { Logger } from "../logger";
 import { allRoutes } from "../controller/web-api/allRoutes";
 import { matchRoute, toApiGatewayEvent } from "./eventAdapter";
+import { parseMultipart } from "./multipart";
 import type { Providers } from "./providers";
 import { seed, SeedSetSchema } from "./seeds";
 import { stationery } from "./staticFiles";
@@ -38,10 +39,51 @@ const jsonReply = (status: number, body: unknown): Reply => ({
   body: JSON.stringify(body),
 });
 
-async function readBody(request: IncomingMessage): Promise<string> {
+async function readBody(request: IncomingMessage): Promise<Buffer> {
   const chunks: Buffer[] = [];
   for await (const chunk of request) chunks.push(chunk as Buffer);
-  return Buffer.concat(chunks).toString("utf8");
+  return Buffer.concat(chunks);
+}
+
+const BLOBS_PATH = "/local/blobs";
+
+/** `POST /local/blobs`: a form upload with a grant, as S3 takes a presigned post. */
+async function uploadBlob(
+  deps: LocalServerDeps,
+  headers: IncomingMessage["headers"],
+  body: Buffer,
+): Promise<Reply> {
+  const form = parseMultipart(headers["content-type"] ?? "", body);
+  const file = form?.files["file"];
+  if (form === undefined || file === undefined) {
+    return jsonReply(400, {
+      error: { code: "VALIDATION_ERROR", message: "Send the file as form data.", details: {} },
+    });
+  }
+  const { fields } = form;
+  const outcome = await deps.providers.blobs.accept(
+    fields,
+    file.body,
+    fields["Content-Type"] ?? "",
+  );
+  return outcome.ok
+    ? { status: 204 }
+    : jsonReply(outcome.status, {
+        error: {
+          code: outcome.status === 403 ? "FORBIDDEN" : "VALIDATION_ERROR",
+          message: outcome.message,
+          details: {},
+        },
+      });
+}
+
+/** `GET /local/blobs/<key>?expires=`: a read through a URL from `presignRead`. */
+async function readBlob(deps: LocalServerDeps, url: URL): Promise<Reply> {
+  const key = decodeURIComponent(url.pathname.slice(BLOBS_PATH.length + 1));
+  const object = await deps.providers.blobs.read(key, Number(url.searchParams.get("expires")));
+  return object === undefined
+    ? jsonReply(404, { error: { code: "NOT_FOUND", message: "No such blob.", details: {} } })
+    : { status: 200, headers: { "content-type": object.contentType }, body: object.body };
 }
 
 export interface LocalServerDeps {
@@ -57,10 +99,12 @@ export async function handleRequest(
     url: string;
     headers: IncomingMessage["headers"];
     body: string;
+    rawBody?: Buffer;
     sourceIp: string;
   },
 ): Promise<Reply> {
-  const path = new URL(request.url, "http://localhost").pathname;
+  const url = new URL(request.url, "http://localhost");
+  const path = url.pathname;
   if (request.method === "OPTIONS") return { status: 204 };
   if (request.method === "GET" && path === "/local/status") {
     return jsonReply(200, {
@@ -80,6 +124,10 @@ export async function handleRequest(
           body: file.body,
         };
   }
+  if (request.method === "POST" && path === BLOBS_PATH) {
+    return uploadBlob(deps, request.headers, request.rawBody ?? Buffer.from(request.body));
+  }
+  if (request.method === "GET" && path.startsWith(`${BLOBS_PATH}/`)) return readBlob(deps, url);
   if (request.method === "POST" && path === "/local/seed") {
     const parsed = SeedSetSchema.safeParse(
       (JSON.parse(request.body || "{}") as { set?: unknown }).set,
@@ -138,11 +186,13 @@ export function createLocalServer(deps: LocalServerDeps): Server {
     void (async () => {
       const cors = corsHeaders(request.headers.origin);
       try {
+        const rawBody = await readBody(request);
         const reply = await handleRequest(deps, {
           method: request.method ?? "GET",
           url: request.url ?? "/",
           headers: request.headers,
-          body: await readBody(request),
+          body: rawBody.toString("utf8"),
+          rawBody,
           sourceIp: request.socket.remoteAddress ?? "127.0.0.1",
         });
         response.writeHead(reply.status, { ...reply.headers, ...cors });

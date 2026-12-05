@@ -84,6 +84,67 @@ describe("handleRequest", () => {
     });
   });
 
+  it("accepts blob uploads with a grant and serves them back", async () => {
+    const { deps: d } = deps();
+    const grant = await d.providers.blobs.presignUpload({
+      key: "uploads/a/LETTER_IMAGE/u1",
+      contentType: "image/png",
+      maxBytes: 10,
+      expiresSeconds: 60,
+    });
+    const form = new FormData();
+    for (const [name, value] of Object.entries(grant.fields)) form.append(name, value);
+    form.append("file", new Blob([Buffer.from("png")], { type: "image/png" }), "a.png");
+    const encoded = new Request("http://x/", { method: "POST", body: form });
+    const upload = (body: Buffer, type = encoded.headers.get("content-type") ?? "") =>
+      handleRequest(d, {
+        ...request("POST", "/local/blobs"),
+        headers: { "content-type": type },
+        rawBody: body,
+      });
+    const bytes = Buffer.from(await encoded.arrayBuffer());
+    expect((await upload(bytes)).status).toBe(204);
+    expect((await upload(bytes)).status).toBe(403);
+    expect((await upload(Buffer.from("{}"), "application/json")).status).toBe(400);
+    const read = new URL(await d.providers.blobs.presignRead("uploads/a/LETTER_IMAGE/u1", 60));
+    const served = await handleRequest(d, request("GET", `${read.pathname}${read.search}`));
+    expect(served).toMatchObject({ status: 200, headers: { "content-type": "image/png" } });
+    expect(String(served.body)).toBe("png");
+    expect((await handleRequest(d, request("GET", "/local/blobs/missing?expires=1"))).status).toBe(
+      404,
+    );
+  });
+
+  it("checks the grant's type on a blob upload sent without a raw body", async () => {
+    const { deps: d } = deps();
+    const grant = await d.providers.blobs.presignUpload({
+      key: "k",
+      contentType: "image/png",
+      maxBytes: 10,
+      expiresSeconds: 60,
+    });
+    const body = [
+      "--b",
+      'Content-Disposition: form-data; name="key"',
+      "",
+      "k",
+      "--b",
+      'Content-Disposition: form-data; name="token"',
+      "",
+      grant.fields["token"] ?? "",
+      "--b",
+      'Content-Disposition: form-data; name="file"; filename="a"',
+      "",
+      "x",
+      "--b--",
+    ].join("\r\n");
+    const reply = await handleRequest(d, {
+      ...request("POST", "/local/blobs", body),
+      headers: { "content-type": "multipart/form-data; boundary=b" },
+    });
+    expect(reply.status).toBe(400);
+  });
+
   it("passes through results without headers or body", async () => {
     const { deps: d } = deps({ routers: { health: () => Promise.resolve({ statusCode: 204 }) } });
     expect(await handleRequest(d, request("GET", "/v1/health"))).toEqual({

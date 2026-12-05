@@ -2,6 +2,8 @@ import type { AccountDao } from "../dao/account/accountDao";
 import { createInMemoryAccountDao } from "../dao/account/inMemoryAccountDao";
 import { createInMemoryLetterDao } from "../dao/letter/inMemoryLetterDao";
 import type { LetterDao } from "../dao/letter/letterDao";
+import { createInMemoryUploadDao } from "../dao/upload/inMemoryUploadDao";
+import type { UploadDao } from "../dao/upload/uploadDao";
 import { createDynamoStorage } from "../service/storage";
 import type { Capabilities } from "./settings";
 
@@ -15,6 +17,7 @@ export const TEST_TABLES = {
 export interface Storage {
   accounts: AccountDao;
   letters: LetterDao;
+  uploads: UploadDao;
   /** Whether the DAOs hold state in this process, which seeds and resets act on. */
   inMemory: boolean;
   describe: string;
@@ -33,14 +36,17 @@ export function createStorage(choice: Capabilities["storage"]): Storage {
   }
   const accounts = createInMemoryAccountDao();
   const letters = createInMemoryLetterDao();
+  const uploads = createInMemoryUploadDao();
   return {
     accounts,
     letters,
+    uploads,
     inMemory: true,
     describe: "In-memory DAOs; state lasts until the server stops or /local/reset.",
     reset: () => {
       accounts.reset();
       letters.reset();
+      uploads.reset();
     },
   };
 }

@@ -13,6 +13,9 @@ export const STATIONERY_DIR = fileURLToPath(
   new URL("../../../cdk/assets/stationery/", import.meta.url),
 );
 
+/** Where the `disk` blobs capability keeps uploads (docs/specs/03-backend.md section 6). */
+export const LOCAL_BLOBS_DIR = fileURLToPath(new URL("../../.local/blobs", import.meta.url));
+
 const CONTENT_TYPES: Readonly<Record<string, string>> = {
   ".png": "image/png",
   ".jpg": "image/jpeg",
