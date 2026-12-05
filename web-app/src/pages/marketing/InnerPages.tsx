@@ -23,7 +23,7 @@ export function HowItWorksPage(): ReactNode {
       <MarketingSection id="steps" title="Write, choose, share, keep">
         <HowItWorksSteps />
       </MarketingSection>
-      <MarketingSection id="modes" title="Three ways to share" tone="white">
+      <MarketingSection id="modes" title="Three ways to share" tone="blush">
         <ShareModes />
         <p className="mt-6">
           Schedule any share for a date and time in your own time zone, and choose whether they get

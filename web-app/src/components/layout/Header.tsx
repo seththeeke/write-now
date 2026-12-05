@@ -1,9 +1,10 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, useNavigate } from "react-router";
 import { Wordmark } from "../art/Wordmark";
 import { cx, FOCUS_RING, TARGET } from "../ui/classes";
 import { UserIcon } from "../ui/icons";
 import { Menu, type MenuItem } from "../ui/Menu";
+import { NavDrawer } from "./NavDrawer";
 import type { ShellSession } from "./session";
 
 const LINK = cx("rounded-full px-3 py-2 font-medium hover:bg-blush", TARGET, FOCUS_RING);
@@ -13,6 +14,30 @@ const PRIMARY = cx(
   TARGET,
   FOCUS_RING,
 );
+
+/** The marketing pages in the small-screen drawer. */
+const DRAWER_LINKS = [
+  { to: "/how-it-works", label: "How it works" },
+  { to: "/pricing", label: "Pricing" },
+  { to: "/stationery", label: "Stationery" },
+  { to: "/faq", label: "FAQ" },
+  { to: "/signup", label: "Start writing" },
+];
+
+/** Whether the page has scrolled past its top, so the header turns solid. */
+function useScrolled(): boolean {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const update = (): void => {
+      setScrolled(window.scrollY > 8);
+    };
+    window.addEventListener("scroll", update, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", update);
+    };
+  }, []);
+  return scrolled;
+}
 
 export interface HeaderProps {
   session: ShellSession | null;
@@ -27,6 +52,7 @@ export interface HeaderProps {
  */
 export function Header({ session, onSignOut }: HeaderProps): ReactNode {
   const navigate = useNavigate();
+  const scrolled = useScrolled();
   const menu: MenuItem[] =
     session === null
       ? []
@@ -37,7 +63,13 @@ export function Header({ session, onSignOut }: HeaderProps): ReactNode {
           { label: "Sign out", onSelect: onSignOut, tone: "danger" as const },
         ];
   return (
-    <header data-app-chrome className="border-b border-ink/10 bg-paper">
+    <header
+      data-app-chrome
+      className={cx(
+        "sticky top-0 z-40 transition duration-300 motion-reduce:transition-none",
+        scrolled ? "bg-paper/80 shadow-soft backdrop-blur-md" : "bg-transparent",
+      )}
+    >
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2">
         <Link to={session === null ? "/" : "/library"} className={cx(LINK, "text-4xl")}>
           <Wordmark />
@@ -58,9 +90,10 @@ export function Header({ session, onSignOut }: HeaderProps): ReactNode {
             <NavLink to="/signin" className={cx(LINK, ACTIVE)}>
               Sign in
             </NavLink>
-            <Link to="/signup" className={PRIMARY}>
+            <Link to="/signup" className={cx(PRIMARY, "hidden sm:inline-flex")}>
               Start writing
             </Link>
+            <NavDrawer links={DRAWER_LINKS} />
           </nav>
         ) : (
           <nav aria-label="Main" className="flex items-center gap-1">

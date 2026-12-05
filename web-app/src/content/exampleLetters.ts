@@ -17,7 +17,7 @@ export const HERO_LETTER: ExampleLetter = {
   id: "thank-you",
   label: "Example letter: a thank you to a teacher",
   font: "Caveat",
-  stationeryKey: "spring-2022/basic-blue.png",
+  stationeryKey: "spring-2022/blossum-tree-pink.png",
   content: {
     version: 1,
     blocks: [

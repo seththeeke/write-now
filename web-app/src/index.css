@@ -225,3 +225,62 @@ h3 {
     animation: shimmer 1.6s linear infinite;
   }
 }
+
+/* Marketing reveals (docs/specs/10-web-experience.md section 2.2 rule 2): hidden only once scripts mark the page able to animate. */
+[data-reveal] {
+  transform: var(--reveal-rest, none);
+}
+.can-animate [data-reveal] {
+  opacity: 0;
+  transition:
+    opacity 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 800ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.can-animate [data-reveal="rise"] {
+  transform: translateY(32px);
+}
+.can-animate [data-reveal="pop"] {
+  transform: scale(0.9);
+}
+.can-animate [data-reveal="tilt"] {
+  transform: translateY(40px) rotate(-6deg);
+}
+.can-animate [data-reveal="fan-left"] {
+  transform: translateX(40%) rotate(0deg);
+}
+.can-animate [data-reveal="fan-right"] {
+  transform: translateX(-40%) rotate(0deg);
+}
+.can-animate [data-reveal].is-in {
+  opacity: 1;
+  transform: var(--reveal-rest, none);
+}
+
+/* Drifting decorations of the closing band. */
+@keyframes drift {
+  0%,
+  100% {
+    transform: translateY(0) rotate(var(--tilt, 0deg));
+  }
+  50% {
+    transform: translateY(-18px) rotate(calc(var(--tilt, 0deg) + 8deg));
+  }
+}
+/* The light that scans a photo of a paper letter. */
+@keyframes scan {
+  0% {
+    transform: translateY(-10%);
+  }
+  100% {
+    transform: translateY(1000%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .drift {
+    animation: drift var(--drift-time, 7s) ease-in-out infinite;
+  }
+  .scan-light {
+    animation: scan 2.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  }
+}

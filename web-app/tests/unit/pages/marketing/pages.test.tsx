@@ -19,7 +19,9 @@ describe("marketing pages", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Write a letter worth keeping" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Start writing" })).toHaveAttribute("href", "/signup");
+    for (const link of screen.getAllByRole("link", { name: "Start writing" })) {
+      expect(link).toHaveAttribute("href", "/signup");
+    }
     for (const name of [
       "Letters people keep",
       "How it works",

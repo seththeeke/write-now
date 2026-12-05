@@ -68,7 +68,8 @@ describe("TypingLetter", () => {
 describe("StatsBand", () => {
   it("shows totals when available and nothing otherwise", async () => {
     renderWithServices(<StatsBand />, fakeServices());
-    expect(await screen.findByText("1,280")).toBeInTheDocument();
+    /* The totals count up over 1.4 seconds before they settle. */
+    expect(await screen.findByText("1,280", {}, { timeout: 4000 })).toBeInTheDocument();
     const failing = fakeServices({
       catalog: {
         stationery: () => Promise.reject(new Error("x")),

@@ -139,3 +139,11 @@ None. Memory mode and the local stack run every page of this spec.
 3. Every component is restyled: pill buttons, rounded fields with soft shadows, menus, dialogs, sheets and toasts that scale or slide in, and shimmering skeletons, all still under reduced motion. Empty states carry the envelope illustration. Page headings move from uppercase League Gothic to Fraunces.
 4. The functional tier runs with reduced motion, so axe measures settled colors; tests of motion itself opt back in.
 5. Gates: `web-app` build clean, lint 0 warnings, every file at 90% or more, 78 functional tests at both widths with axe, including the gallery with the brand board.
+
+### `WX-2`, 2026-12-05
+
+1. The home page tells the story of a letter. The hero letter types itself on blossom-tree stationery; as the page scrolls it shrinks into an envelope that rises to meet it, a heart stamp seals it, and a paper plane flies off. A dashed flight path is drawn down the page with the scroll on wide screens. The example letters fan out with parallax, the four steps reveal along a dashed line with their own illustrations, the share cards tilt in with a link, a live unlock and a QR code, the photo demo scans a handwritten page into typed lines, the statistics count up, and a closing band of drifting hearts and envelopes leads to the wave footer.
+2. Reveals are CSS driven: elements carry `data-reveal`, and only an `html.can-animate` class, added by script when motion is allowed, hides them until they enter the viewport. The prerendered HTML stays readable without scripts, and with reduced motion nothing hides or moves. Elements that render after their data arrives are observed as they appear.
+3. The header is sticky: transparent at the top and a blurred `paper` bar once the page scrolls. Its links move into a drawer on small screens.
+4. Every illustration is inline SVG in the palette (`components/art/`).
+5. Gates: `web-app` build clean, lint 0 warnings, every file at 90% or more, 80 functional tests at both widths with axe, including the home page with motion on, revealing every section as it scrolls and passing axe once settled. Integration runs when the owner pushes.

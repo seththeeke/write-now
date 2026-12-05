@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -69,6 +69,39 @@ describe("AppShell", () => {
     await userEvent.click(screen.getByRole("button", { name: "Account menu for Root" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Admin" }));
     expect(router.state.location.pathname).toBe("/admin");
+  });
+
+  it("turns the header solid once the page scrolls", () => {
+    renderShell(null, vi.fn(), "/");
+    const header = screen.getByRole("banner");
+    expect(header).toHaveClass("bg-transparent");
+    act(() => {
+      window.scrollY = 40;
+      window.dispatchEvent(new Event("scroll"));
+    });
+    expect(header).toHaveClass("backdrop-blur-md");
+    act(() => {
+      window.scrollY = 0;
+      window.dispatchEvent(new Event("scroll"));
+    });
+  });
+
+  it("opens the small-screen drawer and closes it from its button, the backdrop and a link", async () => {
+    renderShell(null, vi.fn(), "/");
+    const open = screen.getByRole("button", { name: "Open menu" });
+    await userEvent.click(open);
+    const drawer = screen.getByRole("dialog", { name: "Menu" });
+    expect(within(drawer).getByRole("link", { name: "FAQ" })).toHaveAttribute("href", "/faq");
+    await userEvent.click(within(drawer).getByRole("button", { name: "Close menu" }));
+    expect(screen.queryByRole("dialog", { name: "Menu" })).toBeNull();
+    await userEvent.click(open);
+    fireEvent.click(screen.getAllByRole("button", { name: "Close menu" })[0] as HTMLElement);
+    expect(screen.queryByRole("dialog", { name: "Menu" })).toBeNull();
+    await userEvent.click(open);
+    await userEvent.click(
+      within(screen.getByRole("dialog", { name: "Menu" })).getByRole("link", { name: "Pricing" }),
+    );
+    expect(screen.queryByRole("dialog", { name: "Menu" })).toBeNull();
   });
 
   it("renders given children instead of the outlet", () => {

@@ -33,3 +33,4 @@ export const UserIcon = (): ReactNode => (
   <Icon path="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-4 4-6 8-6s7 2 8 6" />
 );
 export const AlertIcon = (): ReactNode => <Icon path="M12 3l10 18H2L12 3zM12 10v4M12 17v.5" />;
+export const MenuIcon = (): ReactNode => <Icon path="M4 7h16M4 12h16M4 17h16" />;
