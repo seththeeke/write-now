@@ -175,3 +175,13 @@ The web app calls the routes of `docs/specs/03-backend.md` section 4 and adds no
 6. League Gothic is self-hosted from `public/fonts/brand/` by `fonts:sync`.
 7. Gates: `web-app` build clean with 9 prerendered pages, lint 0 warnings, 133 unit tests with every file at 90% or more, 34 functional tests at both widths with axe on every page; `cdk` build clean, lint 0 warnings, 89 unit tests with every file at 90% or more, functional synth with zero cdk-nag findings; `backend` lint 0 warnings, 83 unit tests with every file at 90% or more.
 
+
+### `WEB-4`, 2026-12-04
+
+1. `config.json` carries `auth`: in Test and Prod the Cognito region, pool and `web` client, written by `WriteNowApp-<Stage>`; locally `{ "mode": "dev" }`. The Content Security Policy allows the stage's Cognito endpoint.
+2. `AuthService` has an Amplify implementation (sign-in, sign-up with auto sign-in after verification, code resend, password reset, sign-out, the ID token as `Authorization: Bearer`) and a dev implementation for development and memory builds, which signs in a picked demo user or any typed email and sends `x-dev-caller`. A production build refuses `auth` mode `dev` and contains neither the dev users nor the dev header.
+3. Sign-in outcomes route by Cognito's answer: an unconfirmed user goes to `/verify-email` with a fresh code, and a migrated user, whose password Cognito requires to be reset, goes to `/reset-password` with "We moved WriteNow to a new home. Check your email for a reset code." After sign-in the user returns to the page they came from, or `/library`.
+4. `RequireUser` guards signed-in pages and shows the Terms screen to a user on an older version. Names entered at sign-up and the Terms accepted there are kept in session storage and applied with `PATCH /v1/me` once `GET /v1/me` has provisioned the account.
+5. The header and the bottom tab bar follow the session; Sign out is in the user menu. `/library` shows its empty state until leg `WEB-5`.
+6. Integration: in Test the suite creates an `itest-` user in the pool, signs in through the site with email and password, accepts the Terms, reaches the library, and deletes the user.
+7. Gates: `web-app` build clean with 9 prerendered pages, lint 0 warnings, 154 unit tests with every file at 90% or more, 40 functional tests at both widths with axe; `cdk` build clean, lint 0 warnings, 96 unit tests with every file at 90% or more, functional synth with zero cdk-nag findings.

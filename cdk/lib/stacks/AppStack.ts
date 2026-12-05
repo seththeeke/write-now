@@ -77,8 +77,18 @@ export class AppStack extends Stack {
     const web = new WebHosting(this, "Web", {
       stage: props.stage,
       webDistDir: props.webDistDir,
-      stageConfig: { stage: stageValue(props.stage), apiUrl: this.apiUrl },
+      stageConfig: {
+        stage: stageValue(props.stage),
+        apiUrl: this.apiUrl,
+        auth: {
+          mode: "cognito",
+          region: this.region,
+          userPoolId: props.stateful.userPool.pool.userPoolId,
+          userPoolClientId: props.stateful.userPool.clients.web.userPoolClientId,
+        },
+      },
       connectSources: [
+        `https://cognito-idp.${this.region}.amazonaws.com`,
         names === null ? `https://*.execute-api.${this.region}.amazonaws.com` : this.apiUrl,
       ],
       prerenderedPaths: PRERENDERED_PATHS,

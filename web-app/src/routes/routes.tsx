@@ -1,6 +1,15 @@
 import type { ReactNode } from "react";
-import type { RouteObject } from "react-router";
+import { useNavigate, type RouteObject } from "react-router";
 import { AppShell } from "../components/layout/AppShell";
+import { useAuthActions, useSession } from "../hooks/useSession";
+import { LibraryPage } from "../pages/app/LibraryPage";
+import {
+  ForgotPasswordPage,
+  ResetPasswordPage,
+  VerifyEmailPage,
+} from "../pages/auth/RecoveryPages";
+import { SignInPage } from "../pages/auth/SignInPage";
+import { SignUpPage } from "../pages/auth/SignUpPage";
 import { GalleryPage } from "../pages/GalleryPage";
 import { HealthPage } from "../pages/HealthPage";
 import { HomePage } from "../pages/marketing/HomePage";
@@ -14,16 +23,31 @@ import {
   SupportPage,
   TermsPage,
 } from "../pages/marketing/InnerPages";
+import { RequireUser } from "./RequireUser";
 
-/** Sign out before authentication exists: there is no session to end (leg WEB-4 replaces it). */
-export function signOutBeforeAuth(): void {
-  return undefined;
+/** The layout every page shares, with the signed-in user's navigation when there is one. */
+export function Layout(): ReactNode {
+  const session = useSession();
+  const { signOut } = useAuthActions();
+  const navigate = useNavigate();
+  return (
+    <AppShell
+      session={session.shell}
+      onSignOut={() => {
+        signOut.mutate(undefined, { onSuccess: () => void navigate("/") });
+      }}
+    />
+  );
 }
 
-/** The layout every page shares; the session arrives with authentication (leg WEB-4). */
-function Layout(): ReactNode {
-  return <AppShell session={null} onSignOut={signOutBeforeAuth} />;
-}
+/** Sign-in pages (docs/specs/04-web-app.md section 2.3). */
+export const authRoutes: RouteObject[] = [
+  { path: "/signin", element: <SignInPage /> },
+  { path: "/signup", element: <SignUpPage /> },
+  { path: "/verify-email", element: <VerifyEmailPage /> },
+  { path: "/forgot-password", element: <ForgotPasswordPage /> },
+  { path: "/reset-password", element: <ResetPasswordPage /> },
+];
 
 /** Development-only pages, which Vite removes from production builds. */
 export const developmentRoutes = (development: boolean): RouteObject[] =>
@@ -42,12 +66,14 @@ export const marketingRoutes: RouteObject[] = [
   { path: "/terms", element: <TermsPage /> },
 ];
 
-/** The route table. Guards per access tier arrive with authentication (leg WEB-4). */
+/** The route table: public pages, sign-in pages, and signed-in pages behind `RequireUser`. */
 export const routes: RouteObject[] = [
   {
     element: <Layout />,
     children: [
       ...marketingRoutes,
+      ...authRoutes,
+      { element: <RequireUser />, children: [{ path: "/library", element: <LibraryPage /> }] },
       { path: "/health", element: <HealthPage /> },
       ...developmentRoutes(import.meta.env.DEV),
     ],

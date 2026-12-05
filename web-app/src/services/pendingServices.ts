@@ -12,5 +12,19 @@ export function createPendingServices(): Services {
     health: { check: never },
     catalog: { stationery: never, stats: never },
     contact: { send: never },
+    auth: {
+      currentUser: never,
+      signIn: never,
+      signUp: never,
+      confirmSignUp: never,
+      resendCode: never,
+      requestPasswordReset: never,
+      confirmPasswordReset: never,
+      signOut: never,
+      devUsers: () => [],
+      signInAs: never,
+      authHeaders: never,
+    },
+    account: { me: never, update: never },
   };
 }

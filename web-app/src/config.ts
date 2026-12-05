@@ -6,9 +6,26 @@ import { z } from "zod";
  * (web-app/README.md section 5). A missing or malformed config is a hard error.
  */
 
+/**
+ * How the app signs people in: the stage's Cognito pool and `web` client, or, on
+ * a developer machine, the local server's `x-dev-caller` header
+ * (docs/specs/04-web-app.md section 6).
+ */
+export const AuthConfigSchema = z.discriminatedUnion("mode", [
+  z.object({
+    mode: z.literal("cognito"),
+    region: z.string().min(1),
+    userPoolId: z.string().min(1),
+    userPoolClientId: z.string().min(1),
+  }),
+  z.object({ mode: z.literal("dev") }),
+]);
+export type AuthConfig = z.infer<typeof AuthConfigSchema>;
+
 export const StageConfigSchema = z.object({
   stage: z.enum(["LOCAL", "TEST", "PROD"]),
   apiUrl: z.url(),
+  auth: AuthConfigSchema,
 });
 export type StageConfig = z.infer<typeof StageConfigSchema>;
 

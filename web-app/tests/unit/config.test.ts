@@ -10,34 +10,49 @@ function fetchFrom(files: Record<string, Response | Error>) {
   });
 }
 
+const COGNITO = {
+  mode: "cognito",
+  region: "us-east-1",
+  userPoolId: "us-east-1_x",
+  userPoolClientId: "c",
+};
+const DEV = { mode: "dev" };
+
 describe("loadConfig", () => {
   it("reads /config.json without caching", async () => {
     const fetchFn = fetchFrom({
       "/config.json": jsonResponse(200, {
         stage: "TEST",
         apiUrl: "https://api.test.writenow.social",
+        auth: COGNITO,
       }),
     });
     await expect(loadConfig(fetchFn)).resolves.toEqual({
       stage: "TEST",
       apiUrl: "https://api.test.writenow.social",
+      auth: COGNITO,
     });
     expect(fetchFn).toHaveBeenCalledWith("/config.json", { cache: "no-store" });
   });
 
   it("merges /config.local.json over it", async () => {
     const fetchFn = fetchFrom({
-      "/config.json": jsonResponse(200, { stage: "LOCAL", apiUrl: "http://localhost:4000" }),
+      "/config.json": jsonResponse(200, {
+        stage: "LOCAL",
+        apiUrl: "http://localhost:4000",
+        auth: DEV,
+      }),
       "/config.local.json": jsonResponse(200, { apiUrl: "http://localhost:4100" }),
     });
     await expect(loadConfig(fetchFn)).resolves.toEqual({
       stage: "LOCAL",
       apiUrl: "http://localhost:4100",
+      auth: DEV,
     });
   });
 
   it("ignores a local override that is not an object or cannot be read", async () => {
-    const base = { stage: "PROD", apiUrl: "https://api.writenow.social" };
+    const base = { stage: "PROD", apiUrl: "https://api.writenow.social", auth: COGNITO };
     await expect(
       loadConfig(
         fetchFrom({
@@ -67,7 +82,7 @@ describe("loadConfig", () => {
       loadConfig(
         fetchFrom({ "/config.json": jsonResponse(200, { stage: "STAGING", apiUrl: "nope" }) }),
       ),
-    ).rejects.toThrow("/config.json is invalid: stage, apiUrl.");
+    ).rejects.toThrow("/config.json is invalid: stage, apiUrl, auth.");
   });
 
   it("uses the browser fetch by default", async () => {

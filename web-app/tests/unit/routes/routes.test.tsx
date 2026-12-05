@@ -2,12 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it } from "vitest";
-import {
-  developmentRoutes,
-  marketingRoutes,
-  routes,
-  signOutBeforeAuth,
-} from "../../../src/routes/routes";
+import { developmentRoutes, marketingRoutes, routes } from "../../../src/routes/routes";
 import { PRERENDERED_PATHS } from "../../../src/routes/pageMeta";
 import { ServicesProvider } from "../../../src/services/ServicesContext";
 import { fakeServices } from "../support/render";
@@ -17,6 +12,12 @@ describe("route table", () => {
     expect(routes).toHaveLength(1);
     expect(routes[0]?.children?.map((route) => route.path)).toEqual([
       ...PRERENDERED_PATHS,
+      "/signin",
+      "/signup",
+      "/verify-email",
+      "/forgot-password",
+      "/reset-password",
+      undefined,
       "/health",
       "/gallery",
     ]);
@@ -38,6 +39,5 @@ describe("route table", () => {
     );
     expect(await screen.findByRole("link", { name: "Sign in" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "Pricing" })).toBeInTheDocument();
-    expect(signOutBeforeAuth).not.toThrow();
   });
 });

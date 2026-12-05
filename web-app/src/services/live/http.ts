@@ -13,6 +13,11 @@ export class ApiError extends Error {
 }
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
+const defaultFetch: Fetch = (input, init) => fetch(input, init);
+
+/** Headers that sign a request in: a bearer token, or the local dev header. */
+export type AuthHeaders = () => Promise<Record<string, string>>;
+const noAuth: AuthHeaders = () => Promise.resolve({});
 
 function errorFrom(status: number, body: unknown): ApiError {
   const error = (body as { error?: { code?: unknown; message?: unknown } } | null)?.error;
@@ -22,32 +27,55 @@ function errorFrom(status: number, body: unknown): ApiError {
   return new ApiError(status, code, message);
 }
 
-/** GETs `apiUrl + path` and parses the body with `schema`, so no unvalidated data reaches the app. */
-export async function getJson<T>(
+export interface RequestOptions<T> {
+  method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+  body?: unknown;
+  /** Parses the response; omitted for routes answering 204. */
+  schema?: z.ZodType<T>;
+  auth?: AuthHeaders;
+  fetchFn?: Fetch;
+}
+
+/**
+ * Calls `apiUrl + path`, signed in through `auth`, and parses the body with
+ * `schema`, so no unvalidated data reaches the app.
+ */
+export async function apiRequest<T>(
+  apiUrl: string,
+  path: string,
+  options: RequestOptions<T> = {},
+): Promise<T> {
+  const { method = "GET", body, schema, auth = noAuth, fetchFn = defaultFetch } = options;
+  const headers: Record<string, string> = { accept: "application/json", ...(await auth()) };
+  if (body !== undefined) headers["content-type"] = "application/json";
+  const response = await fetchFn(new URL(path, apiUrl).toString(), {
+    method,
+    headers,
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  const parsed: unknown = response.status === 204 ? null : await response.json().catch(() => null);
+  if (!response.ok) throw errorFrom(response.status, parsed);
+  return schema === undefined ? (undefined as T) : schema.parse(parsed);
+}
+
+/** GETs and parses a public route. */
+export const getJson = <T>(
   apiUrl: string,
   path: string,
   schema: z.ZodType<T>,
-  fetchFn: Fetch = (input, init) => fetch(input, init),
-): Promise<T> {
-  const response = await fetchFn(new URL(path, apiUrl).toString(), {
-    headers: { accept: "application/json" },
-  });
-  const body: unknown = await response.json().catch(() => null);
-  if (!response.ok) throw errorFrom(response.status, body);
-  return schema.parse(body);
-}
+  fetchFn?: Fetch,
+): Promise<T> =>
+  apiRequest(apiUrl, path, { schema, ...(fetchFn === undefined ? {} : { fetchFn }) });
 
-/** POSTs JSON to `apiUrl + path`; resolves on any 2xx, which carries no body for these routes. */
-export async function postJson(
+/** POSTs JSON to a public route answering with no body. */
+export const postJson = (
   apiUrl: string,
   path: string,
   body: unknown,
-  fetchFn: Fetch = (input, init) => fetch(input, init),
-): Promise<void> {
-  const response = await fetchFn(new URL(path, apiUrl).toString(), {
+  fetchFn?: Fetch,
+): Promise<void> =>
+  apiRequest<undefined>(apiUrl, path, {
     method: "POST",
-    headers: { accept: "application/json", "content-type": "application/json" },
-    body: JSON.stringify(body),
+    body,
+    ...(fetchFn === undefined ? {} : { fetchFn }),
   });
-  if (!response.ok) throw errorFrom(response.status, await response.json().catch(() => null));
-}

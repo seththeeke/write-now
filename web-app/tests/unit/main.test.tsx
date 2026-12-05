@@ -19,7 +19,9 @@ describe("start", () => {
   it("renders the app once the config loads", async () => {
     window.history.pushState({}, "", "/health");
     await act(() =>
-      start(root(), () => Promise.resolve({ stage: "LOCAL", apiUrl: "http://localhost:4000" })),
+      start(root(), () =>
+        Promise.resolve({ stage: "LOCAL", apiUrl: "http://localhost:4000", auth: { mode: "dev" } }),
+      ),
     );
     expect(await screen.findByTestId("health-status")).toHaveTextContent("OK");
   });

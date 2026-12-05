@@ -1,4 +1,5 @@
 {
   "stage": "LOCAL",
-  "apiUrl": "http://localhost:4000"
+  "apiUrl": "http://localhost:4000",
+  "auth": { "mode": "dev" }
 }

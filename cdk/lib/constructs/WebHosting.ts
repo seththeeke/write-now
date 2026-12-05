@@ -34,7 +34,7 @@ export interface WebHostingProps {
   /** The web app's build output (web-app/dist). */
   webDistDir: string;
   /** Written to /config.json in the bucket; values may be tokens. */
-  stageConfig: Record<string, string>;
+  stageConfig: Record<string, unknown>;
   /** Origins the page may call besides itself, for the Content Security Policy. */
   connectSources: string[];
   /** Custom domain names and their us-east-1 certificate, when the stage has a domain. */

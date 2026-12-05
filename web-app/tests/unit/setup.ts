@@ -15,5 +15,8 @@ globalThis.FontFace = class {
 } as unknown as typeof FontFace;
 
 afterEach(() => {
+  /* Node-environment tests (prerendering) have no web storage. */
+  if (typeof sessionStorage !== "undefined") sessionStorage.clear();
+  if (typeof localStorage !== "undefined") localStorage.clear();
   cleanup();
 });

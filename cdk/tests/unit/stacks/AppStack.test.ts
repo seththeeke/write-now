@@ -145,6 +145,15 @@ describe("AppStack", () => {
     );
   });
 
+  it("lets the web app reach Cognito and tells it the pool and web client", () => {
+    const t = template(appStack("Test").stack);
+    expect(JSON.stringify(t.findResources("AWS::CloudFront::ResponseHeadersPolicy"))).toContain(
+      "https://cognito-idp.us-east-1.amazonaws.com",
+    );
+    const markers = JSON.stringify(t.findResources("Custom::CDKBucketDeployment"));
+    expect(markers).toContain("UserPoolClientweb");
+  });
+
   it("depends on the stateful stack and never the reverse", () => {
     const { stack, stateful } = appStack("Test", TEST_DOMAIN);
     expect(stack.dependencies).toContain(stateful);

@@ -12,6 +12,7 @@ describe("getJson", () => {
       ok: true,
     });
     expect(fetchFn).toHaveBeenCalledWith("https://api.example/v1/x", {
+      method: "GET",
       headers: { accept: "application/json" },
     });
   });
