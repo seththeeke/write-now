@@ -6,7 +6,7 @@ import { ScheduleShareRequestSchema } from "../../../models/api/scheduleShareReq
 import { createAccountService, type AccountService } from "../../../service/account/accountService";
 import { createS3BlobStore } from "../../../service/blobs/s3BlobStore";
 import { createCatalogService } from "../../../service/catalog/catalogService";
-import { createSnsEventPublisher } from "../../../service/events/snsEventPublisher";
+import { NO_EVENTS, type EventPublisher } from "../../../service/events/eventPublisher";
 import { createLetterServices } from "../../../service/letterServices";
 import {
   createScheduleService,
@@ -75,6 +75,7 @@ export function createSchedulesRouter(deps: SchedulesBundleDeps): Router {
 export function deployedScheduleService(
   env: NodeJS.ProcessEnv,
   scheduler: Scheduler,
+  events: EventPublisher,
 ): {
   schedules: ScheduleService;
   accounts: AccountService;
@@ -86,7 +87,7 @@ export function deployedScheduleService(
     blobs: createS3BlobStore({ bucket: requiredEnv(env, "UPLOADS_BUCKET") }),
     catalog: createCatalogService(),
     siteUrl: requiredEnv(env, "SITE_URL"),
-    events: createSnsEventPublisher(requiredEnv(env, "EVENTS_TOPIC_ARN")),
+    events,
     scheduler,
     now: Date.now,
   });
@@ -114,7 +115,8 @@ let router: Router | undefined;
 /** Deployed composition root: built on first use from the Lambda environment. */
 export function deployedSchedulesRouter(env: NodeJS.ProcessEnv): Router {
   router ??= createSchedulesRouter({
-    ...deployedScheduleService(env, eventBridgeSchedulerFrom(env, requiredEnv)),
+    /* The bundle schedules and cancels; only the scheduledShare controller shares and publishes. */
+    ...deployedScheduleService(env, eventBridgeSchedulerFrom(env, requiredEnv), NO_EVENTS),
     auth: { allowDevHeader: false },
     log: logger.child({ bundle: "schedules" }),
   });

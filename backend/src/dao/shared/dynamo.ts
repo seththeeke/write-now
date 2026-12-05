@@ -107,6 +107,7 @@ export function conditionExpression(conditions: readonly Condition[]): Expressio
 
 /** Merges an update and a condition into one command's expression fields. */
 export function combine(update: Expression, condition: Expression): Expression {
+  const values = { ...update.ExpressionAttributeValues, ...condition.ExpressionAttributeValues };
   return {
     ...(update.UpdateExpression === undefined ? {} : { UpdateExpression: update.UpdateExpression }),
     ...(condition.ConditionExpression === undefined
@@ -116,10 +117,8 @@ export function combine(update: Expression, condition: Expression): Expression {
       ...update.ExpressionAttributeNames,
       ...condition.ExpressionAttributeNames,
     },
-    ExpressionAttributeValues: {
-      ...update.ExpressionAttributeValues,
-      ...condition.ExpressionAttributeValues,
-    },
+    /* DynamoDB rejects an empty map, as a REMOVE-only update without a valued condition has. */
+    ...(Object.keys(values).length === 0 ? {} : { ExpressionAttributeValues: values }),
   };
 }
 

@@ -185,6 +185,20 @@ export function createFakeDynamo(
 
   return {
     send: ((command: { constructor: { name: string }; input: Input }) => {
+      /* DynamoDB rejects empty expression maps, so the fake does too. */
+      const inputs = [
+        command.input,
+        ...(command.input.TransactItems ?? []).flatMap((item) => Object.values<Input>(item)),
+      ];
+      for (const input of inputs) {
+        for (const map of [input.ExpressionAttributeValues, input.ExpressionAttributeNames]) {
+          if (map !== undefined && Object.keys(map).length === 0) {
+            const error = new Error("ExpressionAttributeValues must not be empty");
+            error.name = "ValidationException";
+            return Promise.reject(error);
+          }
+        }
+      }
       if (command.constructor.name === "TransactWriteCommand") {
         const items = command.input.TransactItems ?? [];
         const before = new Map([...data].map(([name, rows]) => [name, new Map(rows)]));

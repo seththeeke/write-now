@@ -2,6 +2,8 @@ import { z } from "zod";
 import { logger } from "../../../logger";
 import type { ScheduleService } from "../../../service/schedule/scheduleService";
 import { NO_SCHEDULER } from "../../../service/scheduler/scheduler";
+import { createSnsEventPublisher } from "../../../service/events/snsEventPublisher";
+import { requiredEnv } from "../../../service/storage";
 import { deployedScheduleService } from "../../web-api/schedules/handler";
 
 /** What each `WriteNow-Share-<letterId>` schedule sends (docs/specs/03-backend.md section 2.10 rule 2). */
@@ -23,6 +25,12 @@ let run: ((input: unknown) => Promise<void>) | undefined;
 
 export const handler = async (input: unknown): Promise<void> => {
   /* Running a share schedules nothing, so the controller needs no scheduler of its own. */
-  run ??= createScheduledShareHandler(deployedScheduleService(process.env, NO_SCHEDULER).schedules);
+  run ??= createScheduledShareHandler(
+    deployedScheduleService(
+      process.env,
+      NO_SCHEDULER,
+      createSnsEventPublisher(requiredEnv(process.env, "EVENTS_TOPIC_ARN")),
+    ).schedules,
+  );
   await run(input);
 };

@@ -343,7 +343,9 @@ describe("schedules bundle and controller", () => {
       401,
     );
     vi.stubEnv("ACCOUNT_TABLE", "");
-    await expect(scheduledHandler({ letterId: "l" })).rejects.toThrow("ACCOUNT_TABLE is not set.");
+    await expect(scheduledHandler({ letterId: "l" })).rejects.toThrow(
+      "EVENTS_TOPIC_ARN is not set.",
+    );
     vi.unstubAllEnvs();
   });
 });

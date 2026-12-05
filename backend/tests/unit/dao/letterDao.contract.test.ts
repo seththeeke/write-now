@@ -64,6 +64,13 @@ describe.each(implementations)("LetterDao contract: %s", (_name, build) => {
     expect((await dao.listByReceiver("other@x.co")).items).toEqual([]);
   });
 
+  it("patches with only removals, as unfiling a letter does", async () => {
+    const dao = build();
+    await dao.create(letter("r1", "a1", 1, { folderId: "f1" }));
+    expect(await dao.patch("r1", { folderId: undefined })).toBe(true);
+    expect((await dao.get("r1"))?.folderId).toBeUndefined();
+  });
+
   it("patches share state without a revision, under an optional expectation", async () => {
     const dao = build();
     await dao.create(letter("p1", "a1", 5, { lockStatus: "LOCKED", letterCode: "ABC" }));

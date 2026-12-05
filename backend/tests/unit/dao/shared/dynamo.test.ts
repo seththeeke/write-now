@@ -7,6 +7,7 @@ import {
   documentClient,
   encodeCursor,
   isConditionFailure,
+  queryPrefix,
   updateExpression,
 } from "../../../../src/dao/shared/dynamo";
 
@@ -36,10 +37,30 @@ describe("dynamo helpers", () => {
     expect(conditionExpression([{ exists: "id" }]).ExpressionAttributeValues).toBeUndefined();
     const merged = combine(updateExpression({ a: 1 }), condition);
     expect(merged.ExpressionAttributeValues).toEqual({ ":a": 1, ":c2": 2, ":c3": 0 });
-    expect(combine({ ExpressionAttributeNames: {} }, { ExpressionAttributeNames: {} })).toEqual({
-      ExpressionAttributeNames: {},
-      ExpressionAttributeValues: {},
+    /* A REMOVE-only update with a value-free condition sends no value map, which DynamoDB would reject empty. */
+    expect(
+      combine(updateExpression({ folderId: undefined }), conditionExpression([{ exists: "id" }])),
+    ).toEqual({
+      UpdateExpression: "REMOVE #folderId",
+      ConditionExpression: "attribute_exists(#c0)",
+      ExpressionAttributeNames: { "#folderId": "folderId", "#c0": "id" },
     });
+  });
+
+  it("query a prefix page by page", async () => {
+    const pages = [
+      { Items: [{ SK: "A#1" }], LastEvaluatedKey: { PK: "p", SK: "A#1" } },
+      { Items: undefined, LastEvaluatedKey: undefined },
+    ];
+    const inputs: unknown[] = [];
+    const client = {
+      send: (command: { input: unknown }) => {
+        inputs.push(command.input);
+        return Promise.resolve(pages.shift());
+      },
+    };
+    expect(await queryPrefix(client as never, "t", "p", "A#")).toEqual([{ SK: "A#1" }]);
+    expect(inputs[1]).toMatchObject({ ExclusiveStartKey: { PK: "p", SK: "A#1" } });
   });
 
   it("recognise condition failures alone and in transactions", () => {
