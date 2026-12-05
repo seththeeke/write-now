@@ -364,3 +364,9 @@ Bundles that touch a legacy table are created in Prod only when `PROD_CUTOVER_CO
 3. `ReportService` lists open reports and resolves each once as `DISMISSED`, `LETTER_REMOVED` (the letter's `moderationStatus` becomes `REMOVED`, hiding it from its recipient and the public route) or `ACCOUNT_SUSPENDED` (also sets the author's `suspendedAt` and `suspendedBy` and disables their user through the identity provider). Its routes arrive with leg `ADM-6`; the identity provider has an in-memory implementation here, and leg `BE-14` adds Cognito.
 4. The bundle deploys where the legacy tables exist and publishes to the events topic. The DynamoDB fake now reads `begins_with` sort key conditions, as the block and report queries use.
 5. Gates: `backend` build clean, lint 0 warnings, every file at 90% or more, 26 functional tests; `cdk` build clean, lint 0 warnings, every file at 90% or more, functional synth with zero cdk-nag findings. Integration in Test: a reader blocks and unblocks an author and reports a letter, between two `itest-` users.
+
+### `BE-10`, 2026-12-05
+
+1. `GET`, `POST /v1/folders`, `PATCH` and `DELETE /v1/folders/{id}` join the `letters` bundle and serve the models leg `WEB-5` wrote first. Folders live at `ACCOUNT#<id>` / `FOLDER#<folderId>` with `name` (1 to 60 characters, trimmed) and `createdAt`, one level deep, at most 100 per account, listed by name.
+2. Deleting a folder files each of its letters as unfiled, page by page, without a new revision, then deletes the folder. Creating or moving a letter into a folder that is not the author's answers `VALIDATION_ERROR`.
+3. Gates: `backend` build clean, lint 0 warnings, every file at 90% or more, every functional test passing; `cdk` build clean, lint 0 warnings, every file at 90% or more, functional synth with zero cdk-nag findings. Integration in Test: an `itest-` user creates, renames, fills and deletes a folder.

@@ -66,6 +66,12 @@ function setup() {
     uploads,
     receipts,
     events,
+    folders: {
+      check: (_account, id) =>
+        id === "missing"
+          ? Promise.reject(Object.assign(new Error("x"), { code: "VALIDATION_ERROR" }))
+          : Promise.resolve(),
+    },
     now: () => (clock += 1),
     newId: () => `l${String((id += 1))}`,
   });
@@ -289,6 +295,21 @@ describe("LetterService", () => {
     });
     await service.delete(author, "l1");
     expect(await receipts.firstRead("l1")).toBeUndefined();
+  });
+
+  it("refuses a folder that is not the author's", async () => {
+    const { service } = setup();
+    await expect(
+      service.create(author, caller("a@x.co"), { ...draft, folderId: "missing" }),
+    ).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+    });
+    await service.create(author, caller("a@x.co"), draft);
+    await expect(
+      service.update(author, "l1", { expectedRevision: 0, folderId: "missing" }),
+    ).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+    });
   });
 
   it("describes legacy share states", () => {

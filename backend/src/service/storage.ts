@@ -10,6 +10,8 @@ import { createDynamoReceiptDao } from "../dao/receipt/dynamoReceiptDao";
 import type { ReceiptDao } from "../dao/receipt/receiptDao";
 import { createDynamoSafetyDao } from "../dao/safety/dynamoSafetyDao";
 import type { SafetyDao } from "../dao/safety/safetyDao";
+import { createDynamoFolderDao } from "../dao/folder/dynamoFolderDao";
+import type { FolderDao } from "../dao/folder/folderDao";
 import type { RateDao } from "../dao/rate/rateDao";
 import { createDynamoUploadDao } from "../dao/upload/dynamoUploadDao";
 import type { UploadDao } from "../dao/upload/uploadDao";
@@ -30,6 +32,7 @@ export interface DynamoStorage {
   notify: NotifyDao;
   receipts: ReceiptDao;
   safety: SafetyDao;
+  folders: FolderDao;
 }
 
 /**
@@ -50,6 +53,7 @@ export function createDynamoStorage(tables: TableNames): DynamoStorage {
     notify: createDynamoNotifyDao({ client: documentClient, libraryTable: tables.library }),
     receipts: createDynamoReceiptDao({ client: documentClient, libraryTable: tables.library }),
     safety: createDynamoSafetyDao({ client: documentClient, libraryTable: tables.library }),
+    folders: createDynamoFolderDao({ client: documentClient, libraryTable: tables.library }),
   };
 }
 

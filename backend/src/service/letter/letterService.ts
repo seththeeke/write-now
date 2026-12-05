@@ -14,6 +14,7 @@ import type { CatalogService } from "../catalog/catalogService";
 import type { UploadService } from "../upload/uploadService";
 import type { ReceiptDao } from "../../dao/receipt/receiptDao";
 import type { EventPublisher } from "../events/eventPublisher";
+import type { FolderService } from "../folder/folderService";
 import { authorNameOf } from "../inbox/authors";
 import { contentOf, plainText, PREVIEW_LENGTH, previewOf, stationeryKeyOf } from "./legacyContent";
 
@@ -43,6 +44,7 @@ export interface LetterServiceDeps {
   uploads: UploadService;
   receipts: ReceiptDao;
   events: EventPublisher;
+  folders: Pick<FolderService, "check">;
   now: () => number;
   newId?: () => string;
 }
@@ -180,6 +182,7 @@ export function createLetterService(deps: LetterServiceDeps): LetterService {
     async create(account, caller, request) {
       checkStationery(request.stationeryKey);
       checkFont(request.fontFamily);
+      if (request.folderId !== undefined) await deps.folders.check(account, request.folderId);
       const id = newId();
       await deps.uploads.attach(account.id, imageIdsOf(request.content), id);
       await deps.credits.consume(account);
@@ -234,6 +237,7 @@ export function createLetterService(deps: LetterServiceDeps): LetterService {
       checkStationery(request.stationeryKey);
       checkFont(request.fontFamily);
       const { expectedRevision, folderId, ...fields } = request;
+      if (typeof folderId === "string") await deps.folders.check(account, folderId);
       const changes: LetterChanges = { ...fields };
       if (folderId !== undefined) changes.folderId = folderId ?? undefined;
       if (request.content !== undefined) {

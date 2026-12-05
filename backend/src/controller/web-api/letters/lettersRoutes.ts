@@ -12,4 +12,8 @@ export const lettersRoutes = [
   { method: "POST", path: "/v1/letters/{id}/share", minimumTier: "USER" },
   { method: "GET", path: "/v1/inbox", minimumTier: "USER" },
   { method: "POST", path: "/v1/inbox/unlock", minimumTier: "USER" },
+  { method: "GET", path: "/v1/folders", minimumTier: "USER" },
+  { method: "POST", path: "/v1/folders", minimumTier: "USER" },
+  { method: "PATCH", path: "/v1/folders/{id}", minimumTier: "USER" },
+  { method: "DELETE", path: "/v1/folders/{id}", minimumTier: "USER" },
 ] as const;

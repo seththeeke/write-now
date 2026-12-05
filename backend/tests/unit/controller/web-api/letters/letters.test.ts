@@ -85,15 +85,24 @@ describe("letters bundle", () => {
       "POST /v1/letters/{id}/share",
       "GET /v1/inbox",
       "POST /v1/inbox/unlock",
+      "GET /v1/folders",
+      "POST /v1/folders",
+      "PATCH /v1/folders/{id}",
+      "DELETE /v1/folders/{id}",
     ]);
   });
 
   it("creates, lists by folder, reads, saves and deletes a letter", async () => {
     const route = router();
-    const created = await route(event("POST /v1/letters", { body: { ...draft, folderId: "f1" } }));
+    const folder = String(
+      body(await route(event("POST /v1/folders", { body: { name: "F" } })))["id"],
+    );
+    const created = await route(
+      event("POST /v1/letters", { body: { ...draft, folderId: folder } }),
+    );
     expect(created.statusCode).toBe(201);
     const id = String(body(created)["id"]);
-    const listed = await route(event("GET /v1/letters", { query: { folderId: "f1" } }));
+    const listed = await route(event("GET /v1/letters", { query: { folderId: folder } }));
     expect(body(listed)["letters"]).toHaveLength(1);
     expect(body(await route(event("GET /v1/letters")))["letters"]).toHaveLength(1);
     const paged = await route(event("GET /v1/letters", { query: { cursor: "not-a-cursor" } }));
@@ -161,6 +170,23 @@ describe("letters bundle", () => {
       }),
     );
     expect(body(opened)).toMatchObject({ id, isAuthor: false, share: { locked: false } });
+  });
+
+  it("manages folders and moves their letters to unfiled when one is deleted", async () => {
+    const route = router();
+    const created = await route(event("POST /v1/folders", { body: { name: "Family" } }));
+    const id = String(body(created)["id"]);
+    expect(body(await route(event("GET /v1/folders")))).toMatchObject({
+      folders: [{ id, name: "Family" }],
+    });
+    expect(
+      body(await route(event("PATCH /v1/folders/{id}", { id, body: { name: "Kin" } }))),
+    ).toMatchObject({ name: "Kin" });
+    await route(event("POST /v1/letters", { body: { ...draft, folderId: id } }));
+    expect((await route(event("DELETE /v1/folders/{id}", { id }))).statusCode).toBe(204);
+    expect(
+      body(await route(event("GET /v1/letters", { query: { folderId: "none" } })))["letters"],
+    ).toHaveLength(1);
   });
 
   it("builds the deployed router from the environment, once", async () => {

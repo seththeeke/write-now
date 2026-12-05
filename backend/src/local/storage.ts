@@ -9,6 +9,8 @@ import { createInMemoryReceiptDao } from "../dao/receipt/inMemoryReceiptDao";
 import type { ReceiptDao } from "../dao/receipt/receiptDao";
 import { createInMemorySafetyDao } from "../dao/safety/inMemorySafetyDao";
 import type { SafetyDao } from "../dao/safety/safetyDao";
+import { createInMemoryFolderDao } from "../dao/folder/inMemoryFolderDao";
+import type { FolderDao } from "../dao/folder/folderDao";
 import type { RateDao } from "../dao/rate/rateDao";
 import { createInMemoryUploadDao } from "../dao/upload/inMemoryUploadDao";
 import type { UploadDao } from "../dao/upload/uploadDao";
@@ -30,6 +32,7 @@ export interface Storage {
   notify: NotifyDao;
   receipts: ReceiptDao;
   safety: SafetyDao;
+  folders: FolderDao;
   /** Whether the DAOs hold state in this process, which seeds and resets act on. */
   inMemory: boolean;
   describe: string;
@@ -53,7 +56,9 @@ export function createStorage(choice: Capabilities["storage"]): Storage {
   const notify = createInMemoryNotifyDao();
   const receipts = createInMemoryReceiptDao();
   const safety = createInMemorySafetyDao();
+  const folders = createInMemoryFolderDao();
   return {
+    folders,
     safety,
     notify,
     receipts,
@@ -71,6 +76,7 @@ export function createStorage(choice: Capabilities["storage"]): Storage {
       notify.reset();
       receipts.reset();
       safety.reset();
+      folders.reset();
     },
   };
 }

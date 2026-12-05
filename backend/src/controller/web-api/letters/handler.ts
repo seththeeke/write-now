@@ -9,6 +9,7 @@ import { createLetterServices, type LetterServices } from "../../../service/lett
 import type { ApiResult } from "../shared/responses";
 import type { ResolveOptions } from "../shared/resolveCaller";
 import { createRouter, type Router } from "../shared/router";
+import { createFolderControllers } from "./folderControllers";
 import { createLetterControllers } from "./letterControllers";
 import { lettersRoutes } from "./lettersRoutes";
 
@@ -20,8 +21,11 @@ export interface LettersBundleDeps extends Omit<LetterServices, "publicLetters">
 
 /** The bundle's router, used by the deployed handler and by the local server. */
 export function createLettersRouter(deps: LettersBundleDeps): Router {
-  const [list, create, get, update, remove, upload, share, inbox, unlock] = lettersRoutes;
+  const [list, create, get, update, remove, upload, share, inbox, unlock, ...folderRoutes] =
+    lettersRoutes;
+  const [listFolders, createFolder, renameFolder, deleteFolder] = folderRoutes;
   const controllers = createLetterControllers(deps);
+  const folders = createFolderControllers(deps);
   return createRouter(
     [
       { route: list, controller: controllers.list },
@@ -33,6 +37,10 @@ export function createLettersRouter(deps: LettersBundleDeps): Router {
       { route: share, controller: controllers.share },
       { route: inbox, controller: controllers.inbox },
       { route: unlock, controller: controllers.unlock },
+      { route: listFolders, controller: folders.listFolders },
+      { route: createFolder, controller: folders.createFolder },
+      { route: renameFolder, controller: folders.renameFolder },
+      { route: deleteFolder, controller: folders.deleteFolder },
     ],
     deps.log,
   );

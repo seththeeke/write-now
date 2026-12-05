@@ -3,6 +3,8 @@ import type { LetterDao } from "../dao/letter/letterDao";
 import type { RateDao } from "../dao/rate/rateDao";
 import type { ReceiptDao } from "../dao/receipt/receiptDao";
 import type { SafetyDao } from "../dao/safety/safetyDao";
+import type { FolderDao } from "../dao/folder/folderDao";
+import { createFolderService, type FolderService } from "./folder/folderService";
 import type { UploadDao } from "../dao/upload/uploadDao";
 import type { BlobStore } from "./blobs/blobStore";
 import type { CatalogService } from "./catalog/catalogService";
@@ -21,6 +23,7 @@ export interface LetterServices {
   shares: ShareService;
   inbox: InboxService;
   publicLetters: PublicLetterService;
+  folders: FolderService;
 }
 
 export interface LetterServicesDeps {
@@ -31,6 +34,7 @@ export interface LetterServicesDeps {
     rates: RateDao;
     receipts: ReceiptDao;
     safety: SafetyDao;
+    folders: FolderDao;
   };
   blobs: BlobStore;
   catalog: CatalogService;
@@ -52,6 +56,7 @@ export function createLetterServices(deps: LetterServicesDeps): LetterServices {
     limiter,
     now,
   });
+  const folders = createFolderService({ folders: storage.folders, letters: storage.letters, now });
   const letters = createLetterService({
     letters: storage.letters,
     catalog: deps.catalog,
@@ -59,11 +64,13 @@ export function createLetterServices(deps: LetterServicesDeps): LetterServices {
     uploads,
     receipts: storage.receipts,
     events: deps.events,
+    folders,
     now,
   });
   return {
     letters,
     uploads,
+    folders,
     shares: createShareService({
       letters: storage.letters,
       limiter,
