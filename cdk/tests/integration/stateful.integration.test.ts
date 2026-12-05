@@ -82,12 +82,12 @@ describe(`WriteNowStateful-${stage}`, () => {
     }
   });
 
-  it("holds the user pool, its web and ios clients, and the admin group", async () => {
+  it("holds the user pool, its web and ios clients (plus itest in Test), and the admin group", async () => {
     const all = await resources();
     const count = (type: string): number =>
       all.filter((r) => r.type === type && r.status.endsWith("_COMPLETE")).length;
     expect(count("AWS::Cognito::UserPool")).toBe(1);
-    expect(count("AWS::Cognito::UserPoolClient")).toBe(2);
+    expect(count("AWS::Cognito::UserPoolClient")).toBe(stage === "Test" ? 3 : 2);
     expect(count("AWS::Cognito::UserPoolGroup")).toBe(1);
   });
 });
