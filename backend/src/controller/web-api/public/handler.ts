@@ -6,6 +6,7 @@ import { PublicLetterSchema } from "../../../models/api/publicLetter";
 import { NotFoundError } from "../../../models/errors";
 import { createS3BlobStore } from "../../../service/blobs/s3BlobStore";
 import { NO_EVENTS } from "../../../service/events/eventPublisher";
+import { NO_SCHEDULER } from "../../../service/scheduler/scheduler";
 import { createCatalogService, type CatalogService } from "../../../service/catalog/catalogService";
 import type { PublicLetterService } from "../../../service/letter/publicLetterService";
 import { createLetterServices } from "../../../service/letterServices";
@@ -72,6 +73,7 @@ export function publicLettersFrom(env: NodeJS.ProcessEnv): PublicLetterService |
     catalog: createCatalogService(),
     siteUrl: requiredEnv(env, "SITE_URL"),
     events: NO_EVENTS,
+    scheduler: NO_SCHEDULER,
     now: Date.now,
   }).publicLetters;
 }

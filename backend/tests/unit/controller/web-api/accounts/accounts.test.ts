@@ -87,6 +87,10 @@ describe("accounts bundle", () => {
       ACCOUNT_TABLE: "a",
       LETTER_TABLE: "l",
       LIBRARY_TABLE: "lib",
+      SCHEDULED_SHARE_TABLE: "s",
+      SCHEDULE_TARGET_ARN: "arn:aws:lambda:us-east-1:000000000000:function:f",
+      SCHEDULER_ROLE_ARN: "arn:aws:iam::000000000000:role/r",
+      SCHEDULE_DLQ_ARN: "arn:aws:sqs:us-east-1:000000000000:q",
       AWS_REGION: "us-east-1",
     };
     const first = deployedAccountsRouter(env);

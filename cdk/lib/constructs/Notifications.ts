@@ -7,13 +7,10 @@ import type { StageName } from "../config";
 import { acknowledge } from "../nag";
 import { Function } from "./Function";
 import { Queue } from "./Queue";
-import type { Table } from "./Table";
 import { Topic } from "./Topic";
 
 export interface NotificationsProps {
   stage: StageName;
-  /** Tables the consumer reads (accounts) and writes (sent markers in the Library). */
-  tables: { account: Table; letter: Table; library: Table };
   /** The SES identity every email is sent from. */
   emailDomain: string;
 }
@@ -48,16 +45,11 @@ export class Notifications extends Construct {
       entry: "controller/queue/notifications/handler.ts",
       description: "Sends the emails each domain event asks for",
       timeout,
-      environment: {
-        ACCOUNT_TABLE: props.tables.account.tableName,
-        LETTER_TABLE: props.tables.letter.tableName,
-        LIBRARY_TABLE: props.tables.library.tableName,
-      },
+      /* The stack adds the table names and grants every letter reader gets. */
     });
     this.consumer.function.addEventSource(
       new SqsEventSource(this.queue.queue, { batchSize: 10, reportBatchItemFailures: true }),
     );
-    for (const table of Object.values(props.tables)) table.grantData(this.consumer.function);
     this.consumer.role.addToPrincipalPolicy(
       new PolicyStatement({
         actions: ["ses:SendEmail"],

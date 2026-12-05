@@ -11,6 +11,8 @@ import { createInMemorySafetyDao } from "../dao/safety/inMemorySafetyDao";
 import type { SafetyDao } from "../dao/safety/safetyDao";
 import { createInMemoryFolderDao } from "../dao/folder/inMemoryFolderDao";
 import type { FolderDao } from "../dao/folder/folderDao";
+import { createInMemoryScheduledShareDao } from "../dao/schedule/inMemoryScheduledShareDao";
+import type { ScheduledShareDao } from "../dao/schedule/scheduledShareDao";
 import type { RateDao } from "../dao/rate/rateDao";
 import { createInMemoryUploadDao } from "../dao/upload/inMemoryUploadDao";
 import type { UploadDao } from "../dao/upload/uploadDao";
@@ -22,6 +24,7 @@ export const TEST_TABLES = {
   account: "WriteNow-Account-Test",
   letter: "WriteNow-Document-Test",
   library: "WriteNow-Library-Test",
+  scheduledShare: "WriteNow-ScheduledShare-Test",
 } as const;
 
 export interface Storage {
@@ -33,6 +36,7 @@ export interface Storage {
   receipts: ReceiptDao;
   safety: SafetyDao;
   folders: FolderDao;
+  scheduled: ScheduledShareDao;
   /** Whether the DAOs hold state in this process, which seeds and resets act on. */
   inMemory: boolean;
   describe: string;
@@ -57,7 +61,9 @@ export function createStorage(choice: Capabilities["storage"]): Storage {
   const receipts = createInMemoryReceiptDao();
   const safety = createInMemorySafetyDao();
   const folders = createInMemoryFolderDao();
+  const scheduled = createInMemoryScheduledShareDao();
   return {
+    scheduled,
     folders,
     safety,
     notify,
@@ -77,6 +83,7 @@ export function createStorage(choice: Capabilities["storage"]): Storage {
       receipts.reset();
       safety.reset();
       folders.reset();
+      scheduled.reset();
     },
   };
 }

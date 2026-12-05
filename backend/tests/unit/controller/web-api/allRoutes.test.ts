@@ -4,7 +4,14 @@ import { routeKey } from "../../../../src/controller/web-api/shared/route";
 
 describe("allRoutes", () => {
   it("lists every bundle", () => {
-    expect(Object.keys(allRoutes)).toEqual(["health", "accounts", "public", "letters", "safety"]);
+    expect(Object.keys(allRoutes)).toEqual([
+      "health",
+      "accounts",
+      "public",
+      "letters",
+      "safety",
+      "schedules",
+    ]);
   });
 
   it("has unique, versioned route keys", () => {

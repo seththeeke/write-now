@@ -66,6 +66,7 @@ function setup() {
     uploads,
     receipts,
     events,
+    schedules: { remove: () => Promise.resolve() },
     folders: {
       check: (_account, id) =>
         id === "missing"

@@ -140,7 +140,41 @@ describe("AppStack", () => {
         },
       });
     }
-    t.resourcePropertiesCountIs("AWS::ApiGatewayV2::Route", { AuthorizationType: "JWT" }, 19);
+    t.resourcePropertiesCountIs("AWS::ApiGatewayV2::Route", { AuthorizationType: "JWT" }, 22);
+    for (const name of ["Schedules", "ScheduledShare"]) {
+      t.hasResourceProperties("AWS::Lambda::Function", {
+        FunctionName: `WriteNow-${name}-Test`,
+        Environment: {
+          Variables: Match.objectLike({
+            SCHEDULED_SHARE_TABLE: Match.anyValue(),
+            SITE_URL: Match.anyValue(),
+          }),
+        },
+      });
+    }
+    t.hasResourceProperties("AWS::Lambda::Function", {
+      FunctionName: "WriteNow-Schedules-Test",
+      Environment: {
+        Variables: Match.objectLike({
+          SCHEDULE_TARGET_ARN: Match.anyValue(),
+          SCHEDULER_ROLE_ARN: Match.anyValue(),
+        }),
+      },
+    });
+    const schedulePolicies = JSON.stringify(t.findResources("AWS::IAM::Policy"));
+    for (const action of ["scheduler:CreateSchedule", "scheduler:DeleteSchedule", "iam:PassRole"]) {
+      expect(schedulePolicies).toContain(action);
+    }
+    expect(schedulePolicies).toContain("schedule/default/WriteNow-Share-*");
+    t.hasResourceProperties("AWS::IAM::Role", {
+      RoleName: "WriteNow-ShareSchedulerRole-Test",
+      AssumeRolePolicyDocument: Match.objectLike({
+        Statement: [Match.objectLike({ Principal: { Service: "scheduler.amazonaws.com" } })],
+      }),
+    });
+    t.hasResourceProperties("AWS::CloudWatch::Alarm", {
+      AlarmName: "WriteNow-ScheduledSharesDeadLetters-Test",
+    });
     t.hasResourceProperties("AWS::Lambda::Function", {
       FunctionName: "WriteNow-Safety-Test",
       Environment: { Variables: Match.objectLike({ EVENTS_TOPIC_ARN: Match.anyValue() }) },

@@ -1,3 +1,4 @@
+import { createRecordingScheduler } from "../../../../src/service/scheduler/scheduler";
 import { createRecordingPublisher } from "../../../../src/service/events/eventPublisher";
 import { S3Client } from "@aws-sdk/client-s3";
 import { describe, expect, it, vi } from "vitest";
@@ -33,6 +34,10 @@ describe("public letters by stage", () => {
         ACCOUNT_TABLE: "a",
         LETTER_TABLE: "l",
         LIBRARY_TABLE: "lib",
+        SCHEDULED_SHARE_TABLE: "s",
+        SCHEDULE_TARGET_ARN: "arn:aws:lambda:us-east-1:000000000000:function:f",
+        SCHEDULER_ROLE_ARN: "arn:aws:iam::000000000000:role/r",
+        SCHEDULE_DLQ_ARN: "arn:aws:sqs:us-east-1:000000000000:q",
         UPLOADS_BUCKET: "u",
         SITE_URL: "https://s",
         AWS_REGION: "us-east-1",
@@ -86,6 +91,7 @@ describe("inbox paging and names", () => {
       catalog: createCatalogService(),
       siteUrl: "https://s",
       events: createRecordingPublisher(),
+      scheduler: createRecordingScheduler(),
       now: () => 1,
     });
     const page = await services.inbox.list(

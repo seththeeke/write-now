@@ -3,6 +3,7 @@ import type { Construct } from "constructs";
 import { accountsRoutes } from "../../../backend/src/controller/web-api/accounts/accountsRoutes";
 import { lettersRoutes } from "../../../backend/src/controller/web-api/letters/lettersRoutes";
 import { safetyRoutes } from "../../../backend/src/controller/web-api/safety/safetyRoutes";
+import { schedulesRoutes } from "../../../backend/src/controller/web-api/schedules/schedulesRoutes";
 import { healthRoutes } from "../../../backend/src/controller/web-api/health/healthRoutes";
 import { publicRoutes } from "../../../backend/src/controller/web-api/public/publicRoutes";
 import {
@@ -14,9 +15,11 @@ import {
   type StageName,
 } from "../config";
 import { catalogVersion, STATIONERY_ASSETS_DIR } from "../paths";
-import { ApiBundle } from "../constructs/ApiBundle";
+import { ApiBundle, type ApiBundleProps } from "../constructs/ApiBundle";
 import type { Function } from "../constructs/Function";
 import { Notifications } from "../constructs/Notifications";
+import { ScheduledShares } from "../constructs/ScheduledShares";
+import type { Table } from "../constructs/Table";
 import {
   PRERENDERED_PATHS,
   QR_PATH,
@@ -49,6 +52,20 @@ export interface AppStackProps extends StackProps {
  * stage's domain records (docs/standards/aws.md section 5). Replaceable; it
  * receives stateful resources from the stateful stack and never the reverse.
  */
+interface StageTables {
+  account: Table;
+  letter: Table;
+  scheduledShare: Table;
+  library: Table;
+}
+
+interface AccountBundles {
+  letters?: ApiBundle;
+  safety?: ApiBundle;
+  schedules?: ApiBundle;
+  scheduledShare?: Function;
+}
+
 export class AppStack extends Stack {
   readonly apiUrl: string;
   readonly webUrl: string;
@@ -99,15 +116,19 @@ export class AppStack extends Stack {
       });
     }
     const bundles = this.addAccountBundles(props, http);
-    /* Letters publish shares and opens, safety publishes reports. */
-    const notifications = this.addNotifications(props, [bundles.letters, bundles.safety]);
+    /* Letters publish shares and opens, safety reports, scheduled shares their shares. */
+    const notifications = this.addNotifications(props, [
+      bundles.letters?.handler,
+      bundles.safety?.handler,
+      bundles.scheduledShare,
+    ]);
     const sitePages = [
       ...this.addPublicLetters(props, publicBundle),
-      ...[bundles.letters],
+      bundles.letters?.handler,
+      bundles.schedules?.handler,
+      bundles.scheduledShare,
       ...notifications,
-    ].flatMap((bundle) =>
-      bundle === undefined ? [] : [bundle instanceof ApiBundle ? bundle.handler : bundle],
-    );
+    ].flatMap((fn) => (fn === undefined ? [] : [fn]));
     this.apiUrl =
       names === null
         ? http.url
@@ -183,94 +204,99 @@ export class AppStack extends Stack {
     });
   }
 
+  /** The legacy-shaped tables and the Library, where the stage has them (Test now, Prod after the cutover). */
+  private tablesOf(props: AppStackProps): StageTables | undefined {
+    const {
+      Account: account,
+      Document: letter,
+      ScheduledShare: scheduledShare,
+    } = props.stateful.legacy;
+    if (account === undefined || letter === undefined || scheduledShare === undefined)
+      return undefined;
+    return { account, letter, scheduledShare, library: props.stateful.library };
+  }
+
+  /** The table names every bundle that reads letters finds in its environment, and their grants. */
+  private useTables(fn: Function, tables: StageTables): void {
+    fn.function.addEnvironment("ACCOUNT_TABLE", tables.account.tableName);
+    fn.function.addEnvironment("LETTER_TABLE", tables.letter.tableName);
+    fn.function.addEnvironment("LIBRARY_TABLE", tables.library.tableName);
+    fn.function.addEnvironment("SCHEDULED_SHARE_TABLE", tables.scheduledShare.tableName);
+    for (const table of [tables.account, tables.letter, tables.library, tables.scheduledShare]) {
+      table.grantData(fn.function);
+    }
+  }
+
   /**
-   * The accounts and letters bundles (docs/specs/03-backend.md section 5). They read
-   * the legacy-shaped tables, which Prod holds only after the cutover imports them,
-   * so Prod creates them then (docs/specs/02-infrastructure.md section 7.1).
+   * The accounts, letters, safety and schedules bundles and the scheduled-share
+   * controller (docs/specs/03-backend.md section 5). They read the legacy-shaped
+   * tables, which Prod holds only after the cutover imports them, so Prod creates
+   * them then (docs/specs/02-infrastructure.md section 7.1).
    */
-  private addAccountBundles(
-    props: AppStackProps,
-    http: HttpApi,
-  ): { letters?: ApiBundle; safety?: ApiBundle } {
-    const { Account: accountTable, Document: letterTable } = props.stateful.legacy;
-    if (accountTable === undefined || letterTable === undefined) return {};
-    const created: { letters?: ApiBundle; safety?: ApiBundle } = {};
-    const library = props.stateful.library;
-    const bundles = [
-      {
-        id: "Accounts",
-        bundle: "accounts",
-        description: "GET and PATCH /v1/me",
-        routes: accountsRoutes,
-      },
-      {
-        id: "Letters",
-        bundle: "letters",
-        description: "Letters in the library",
-        routes: lettersRoutes,
-      },
-      {
-        id: "Safety",
-        bundle: "safety",
-        description: "Blocks and reports",
-        routes: safetyRoutes,
-      },
-    ];
-    for (const spec of bundles) {
-      const bundle = new ApiBundle(this, spec.id, {
+  private addAccountBundles(props: AppStackProps, http: HttpApi): AccountBundles {
+    const tables = this.tablesOf(props);
+    if (tables === undefined) return {};
+    const attachments = props.stateful.attachments;
+    const bundle = (
+      id: string,
+      name: string,
+      description: string,
+      routes: ApiBundleProps["routes"],
+    ): ApiBundle => {
+      const created = new ApiBundle(this, id, {
         stage: props.stage,
         api: http.api,
-        bundle: spec.bundle,
-        name: spec.id,
-        description: spec.description,
-        routes: spec.routes,
+        bundle: name,
+        name: id,
+        description,
+        routes,
         ...(http.authorizer === undefined ? {} : { authorizer: http.authorizer }),
-        environment: {
-          ACCOUNT_TABLE: accountTable.tableName,
-          LETTER_TABLE: letterTable.tableName,
-          LIBRARY_TABLE: library.tableName,
-          WRITENOW_SYSTEM_ACCOUNT_ID: SYSTEM_ACCOUNT_IDS[props.stage],
-          ...(spec.bundle === "letters"
-            ? { UPLOADS_BUCKET: props.stateful.attachments.bucketName }
-            : {}),
-        },
+        environment: { WRITENOW_SYSTEM_ACCOUNT_ID: SYSTEM_ACCOUNT_IDS[props.stage] },
       });
-      for (const table of [accountTable, letterTable, library]) {
-        table.grantData(bundle.handler.function);
-      }
-      if (spec.bundle === "letters") {
-        /* Presigned posts and gets carry the function's own permissions on uploads. */
-        props.stateful.attachments.grantPrefix(bundle.handler.role, UPLOADS_PREFIX, [
-          "s3:PutObject",
-          "s3:GetObject",
-          "s3:DeleteObject",
-        ]);
-        /* QR images go under public/qr/, which CloudFront serves at /media/qr/. */
-        props.stateful.attachments.grantPrefix(bundle.handler.role, QR_PREFIX, ["s3:PutObject"]);
-        created.letters = bundle;
-      }
-      if (spec.bundle === "safety") created.safety = bundle;
+      this.useTables(created.handler, tables);
+      return created;
+    };
+    bundle("Accounts", "accounts", "GET and PATCH /v1/me", accountsRoutes);
+    const letters = bundle("Letters", "letters", "Letters in the library", lettersRoutes);
+    const safety = bundle("Safety", "safety", "Blocks and reports", safetyRoutes);
+    const schedules = bundle("Schedules", "schedules", "Scheduled shares", schedulesRoutes);
+    const scheduled = new ScheduledShares(this, "ScheduledShares", {
+      stage: props.stage,
+      environment: { WRITENOW_SYSTEM_ACCOUNT_ID: SYSTEM_ACCOUNT_IDS[props.stage] },
+    });
+    this.useTables(scheduled.controller, tables);
+    for (const fn of [letters.handler, schedules.handler, scheduled.controller]) {
+      fn.function.addEnvironment("UPLOADS_BUCKET", attachments.bucketName);
     }
-    return created;
+    /* Presigned posts and gets carry the function's own permissions on uploads. */
+    attachments.grantPrefix(letters.handler.role, UPLOADS_PREFIX, [
+      "s3:PutObject",
+      "s3:GetObject",
+      "s3:DeleteObject",
+    ]);
+    /* QR images go under public/qr/, which CloudFront serves at /media/qr/. */
+    for (const fn of [letters.handler, scheduled.controller])
+      attachments.grantPrefix(fn.role, QR_PREFIX, ["s3:PutObject"]);
+    scheduled.connect(schedules.handler, true);
+    /* Deleting a letter cancels its schedule. */
+    scheduled.connect(letters.handler, false);
+    return { letters, safety, schedules, scheduledShare: scheduled.controller };
   }
 
   /**
    * Events and notification emails where the legacy tables exist, which the
    * consumer reads; the letters bundle publishes to the topic.
    */
-  private addNotifications(
-    props: AppStackProps,
-    publishers: (ApiBundle | undefined)[],
-  ): Function[] {
-    const { Account: account, Document: letter } = props.stateful.legacy;
-    if (account === undefined || letter === undefined) return [];
+  private addNotifications(props: AppStackProps, publishers: (Function | undefined)[]): Function[] {
+    const tables = this.tablesOf(props);
+    if (tables === undefined) return [];
     const notifications = new Notifications(this, "Notifications", {
       stage: props.stage,
-      tables: { account, letter, library: props.stateful.library },
       emailDomain: EMAIL_DOMAIN,
     });
-    for (const bundle of publishers) {
-      if (bundle !== undefined) notifications.connectPublisher(bundle.handler);
+    this.useTables(notifications.consumer, tables);
+    for (const fn of publishers) {
+      if (fn !== undefined) notifications.connectPublisher(fn);
     }
     return [notifications.consumer];
   }
@@ -280,18 +306,13 @@ export class AppStack extends Stack {
    * tables, so the public bundle gets them where they exist: Test now, Prod after
    * the cutover. Until then the route answers 404.
    */
-  private addPublicLetters(props: AppStackProps, bundle: ApiBundle): ApiBundle[] {
-    const { Account: accountTable, Document: letterTable } = props.stateful.legacy;
-    if (accountTable === undefined || letterTable === undefined) return [];
-    const library = props.stateful.library;
-    const fn = bundle.handler.function;
-    fn.addEnvironment("ACCOUNT_TABLE", accountTable.tableName);
-    fn.addEnvironment("LETTER_TABLE", letterTable.tableName);
-    fn.addEnvironment("LIBRARY_TABLE", library.tableName);
-    fn.addEnvironment("UPLOADS_BUCKET", props.stateful.attachments.bucketName);
-    for (const table of [accountTable, letterTable, library]) table.grantData(fn);
+  private addPublicLetters(props: AppStackProps, bundle: ApiBundle): Function[] {
+    const tables = this.tablesOf(props);
+    if (tables === undefined) return [];
+    this.useTables(bundle.handler, tables);
+    bundle.handler.function.addEnvironment("UPLOADS_BUCKET", props.stateful.attachments.bucketName);
     props.stateful.attachments.grantPrefix(bundle.handler.role, UPLOADS_PREFIX, ["s3:GetObject"]);
-    return [bundle];
+    return [bundle.handler];
   }
 
   /**

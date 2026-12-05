@@ -4,6 +4,7 @@ import { createAccountService, type AccountService } from "../../../service/acco
 import { createCatalogService } from "../../../service/catalog/catalogService";
 import { createS3BlobStore } from "../../../service/blobs/s3BlobStore";
 import { createSnsEventPublisher } from "../../../service/events/snsEventPublisher";
+import { eventBridgeSchedulerFrom } from "../../../service/scheduler/eventBridgeScheduler";
 import { createDynamoStorage, requiredEnv, tableNamesFrom } from "../../../service/storage";
 import { createLetterServices, type LetterServices } from "../../../service/letterServices";
 import type { ApiResult } from "../shared/responses";
@@ -59,6 +60,7 @@ export function deployedLettersRouter(env: NodeJS.ProcessEnv): Router {
     catalog: createCatalogService(),
     siteUrl: requiredEnv(env, "SITE_URL"),
     events: createSnsEventPublisher(requiredEnv(env, "EVENTS_TOPIC_ARN")),
+    scheduler: eventBridgeSchedulerFrom(env, requiredEnv),
     now: Date.now,
   });
   router = createLettersRouter({

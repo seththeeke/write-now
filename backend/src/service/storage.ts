@@ -12,6 +12,8 @@ import { createDynamoSafetyDao } from "../dao/safety/dynamoSafetyDao";
 import type { SafetyDao } from "../dao/safety/safetyDao";
 import { createDynamoFolderDao } from "../dao/folder/dynamoFolderDao";
 import type { FolderDao } from "../dao/folder/folderDao";
+import { createDynamoScheduledShareDao } from "../dao/schedule/dynamoScheduledShareDao";
+import type { ScheduledShareDao } from "../dao/schedule/scheduledShareDao";
 import type { RateDao } from "../dao/rate/rateDao";
 import { createDynamoUploadDao } from "../dao/upload/dynamoUploadDao";
 import type { UploadDao } from "../dao/upload/uploadDao";
@@ -22,6 +24,7 @@ export interface TableNames {
   account: string;
   letter: string;
   library: string;
+  scheduledShare: string;
 }
 
 export interface DynamoStorage {
@@ -33,6 +36,7 @@ export interface DynamoStorage {
   receipts: ReceiptDao;
   safety: SafetyDao;
   folders: FolderDao;
+  scheduled: ScheduledShareDao;
 }
 
 /**
@@ -54,6 +58,10 @@ export function createDynamoStorage(tables: TableNames): DynamoStorage {
     receipts: createDynamoReceiptDao({ client: documentClient, libraryTable: tables.library }),
     safety: createDynamoSafetyDao({ client: documentClient, libraryTable: tables.library }),
     folders: createDynamoFolderDao({ client: documentClient, libraryTable: tables.library }),
+    scheduled: createDynamoScheduledShareDao({
+      client: documentClient,
+      scheduledShareTable: tables.scheduledShare,
+    }),
   };
 }
 
@@ -71,6 +79,7 @@ export function tableNamesFrom(env: NodeJS.ProcessEnv): TableNames {
     account: read("ACCOUNT_TABLE"),
     letter: read("LETTER_TABLE"),
     library: read("LIBRARY_TABLE"),
+    scheduledShare: read("SCHEDULED_SHARE_TABLE"),
   };
 }
 

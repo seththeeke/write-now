@@ -4,6 +4,9 @@ import type { RateDao } from "../dao/rate/rateDao";
 import type { ReceiptDao } from "../dao/receipt/receiptDao";
 import type { SafetyDao } from "../dao/safety/safetyDao";
 import type { FolderDao } from "../dao/folder/folderDao";
+import type { ScheduledShareDao } from "../dao/schedule/scheduledShareDao";
+import { scheduleName } from "./schedule/scheduleService";
+import type { Scheduler } from "./scheduler/scheduler";
 import { createFolderService, type FolderService } from "./folder/folderService";
 import type { UploadDao } from "../dao/upload/uploadDao";
 import type { BlobStore } from "./blobs/blobStore";
@@ -35,11 +38,13 @@ export interface LetterServicesDeps {
     receipts: ReceiptDao;
     safety: SafetyDao;
     folders: FolderDao;
+    scheduled: ScheduledShareDao;
   };
   blobs: BlobStore;
   catalog: CatalogService;
   siteUrl: string;
   events: EventPublisher;
+  scheduler: Scheduler;
   now: () => number;
 }
 
@@ -65,6 +70,13 @@ export function createLetterServices(deps: LetterServicesDeps): LetterServices {
     receipts: storage.receipts,
     events: deps.events,
     folders,
+    schedules: {
+      async remove(letterId) {
+        if ((await storage.scheduled.get(letterId)) === undefined) return;
+        await storage.scheduled.delete(letterId);
+        await deps.scheduler.cancel(scheduleName(letterId));
+      },
+    },
     now,
   });
   return {

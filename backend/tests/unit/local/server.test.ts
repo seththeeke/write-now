@@ -161,6 +161,12 @@ describe("handleRequest", () => {
     });
   });
 
+  it("runs a recorded scheduled share", async () => {
+    const { deps: d } = deps();
+    const reply = await handleRequest(d, request("POST", "/local/run/scheduled-share/nothing"));
+    expect(reply.status).toBe(204);
+  });
+
   it("passes through results without headers or body", async () => {
     const { deps: d } = deps({ routers: { health: () => Promise.resolve({ statusCode: 204 }) } });
     expect(await handleRequest(d, request("GET", "/v1/health"))).toEqual({

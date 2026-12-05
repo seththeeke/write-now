@@ -49,6 +49,12 @@ describe("createProviders", () => {
         available: true,
         detail: "Dispatches events to the notifications controller in process.",
       },
+      {
+        name: "scheduler",
+        implementation: "recording",
+        available: true,
+        detail: "Records schedules; POST /local/run/scheduled-share/<letterId> runs one.",
+      },
     ]);
   });
 

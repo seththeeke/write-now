@@ -3,7 +3,6 @@ import { Match, Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
 import { Function } from "../../../lib/constructs/Function";
 import { Notifications } from "../../../lib/constructs/Notifications";
-import { Table } from "../../../lib/constructs/Table";
 import { findings } from "../../../lib/nag";
 import { testApp } from "../../testApp";
 
@@ -11,11 +10,8 @@ function build() {
   const stack = new Stack(testApp(), "Stack", {
     env: { account: "000000000000", region: "us-east-1" },
   });
-  const table = (name: string) =>
-    new Table(stack, name, { stage: "Test", name, partitionKey: { name: "id", type: "S" } });
   const notifications = new Notifications(stack, "Notifications", {
     stage: "Test",
-    tables: { account: table("Account"), letter: table("Document"), library: table("Library") },
     emailDomain: "writenow.social",
   });
   const publisher = new Function(stack, "Publisher", {
@@ -63,7 +59,6 @@ describe("Notifications", () => {
     });
     t.hasResourceProperties("AWS::Lambda::Function", {
       FunctionName: "WriteNow-Notifications-Test",
-      Environment: { Variables: Match.objectLike({ LIBRARY_TABLE: Match.anyValue() }) },
     });
     t.hasResourceProperties("AWS::Lambda::Function", {
       FunctionName: "WriteNow-Letters-Test",

@@ -16,6 +16,7 @@ export const CapabilitySchemas = {
   email: z.enum(["recording", "ses"]),
   blobs: z.enum(["disk", "memory"]),
   events: z.enum(["inprocess", "sns", "recording"]),
+  scheduler: z.enum(["local", "recording"]),
 } as const;
 
 export type CapabilityName = keyof typeof CapabilitySchemas;
@@ -29,6 +30,7 @@ export const PRESETS: Readonly<Record<Preset, Capabilities>> = {
     email: "recording",
     blobs: "disk",
     events: "inprocess",
+    scheduler: "local",
   },
   "local-aws": {
     storage: "memory",
@@ -37,6 +39,7 @@ export const PRESETS: Readonly<Record<Preset, Capabilities>> = {
     email: "recording",
     blobs: "disk",
     events: "inprocess",
+    scheduler: "local",
   },
   "local-aws-auth": {
     storage: "memory",
@@ -45,6 +48,7 @@ export const PRESETS: Readonly<Record<Preset, Capabilities>> = {
     email: "recording",
     blobs: "disk",
     events: "inprocess",
+    scheduler: "local",
   },
   ci: {
     storage: "memory",
@@ -53,6 +57,7 @@ export const PRESETS: Readonly<Record<Preset, Capabilities>> = {
     email: "recording",
     blobs: "memory",
     events: "inprocess",
+    scheduler: "recording",
   },
 };
 

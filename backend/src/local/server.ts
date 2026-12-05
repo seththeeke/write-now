@@ -173,6 +173,12 @@ export async function handleRequest(
     );
     return jsonReply(200, { emails });
   }
+  const run = /^\/local\/run\/scheduled-share\/([^/]+)$/.exec(path);
+  if (request.method === "POST" && run !== null) {
+    await deps.providers.runScheduledShare(decodeURIComponent(run[1] ?? ""));
+    await deps.providers.eventsSettled();
+    return { status: 204 };
+  }
   if (request.method === "POST" && path === "/local/reset") {
     deps.providers.reset();
     return { status: 204 };

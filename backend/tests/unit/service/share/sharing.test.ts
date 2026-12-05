@@ -1,3 +1,4 @@
+import { createRecordingScheduler } from "../../../../src/service/scheduler/scheduler";
 import { createRecordingPublisher } from "../../../../src/service/events/eventPublisher";
 import { describe, expect, it, vi } from "vitest";
 import { createStorage } from "../../../../src/local/storage";
@@ -53,6 +54,7 @@ async function setup() {
     catalog: createCatalogService(),
     siteUrl: "https://site.test",
     events: createRecordingPublisher(),
+    scheduler: createRecordingScheduler(),
     now: () => 1_000,
   });
   const letter = await services.letters.create(author, caller("a@x.co"), {

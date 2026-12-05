@@ -15,6 +15,9 @@ import {
 } from "../service/blobs/localBlobStore";
 import { createLetterServices } from "../service/letterServices";
 import { createSafetyRouter } from "../controller/web-api/safety/handler";
+import { createSchedulesRouter } from "../controller/web-api/schedules/handler";
+import { createScheduleService } from "../service/schedule/scheduleService";
+import { createRecordingScheduler } from "../service/scheduler/scheduler";
 import { createSafetyService } from "../service/safety/safetyService";
 import { createRecordingEmailSender, type Email } from "../service/email/emailSender";
 import { createSesEmailSender } from "../service/email/sesEmailSender";
@@ -50,6 +53,8 @@ export interface Providers {
   recordedEmail: Email[];
   /** Resolves once every in-process event so far has been handled. */
   eventsSettled(): Promise<void>;
+  /** Runs a recorded scheduled share now, as its schedule would. */
+  runScheduledShare(letterId: string): Promise<void>;
   /** Set once the server listens, so blob URLs point at it. */
   setBaseUrl(url: string): void;
   status(): CapabilityStatus[];
@@ -82,12 +87,22 @@ export function createProviders(settings: Settings, log: Logger): Providers {
     (event) => notifications.handle(event),
     notificationsLog,
   );
+  const scheduler = createRecordingScheduler();
   const services = createLetterServices({
     storage,
     blobs,
     catalog,
     siteUrl: LOCAL_SITE_URL,
     events: events.publisher,
+    scheduler,
+    now: Date.now,
+  });
+  const schedules = createScheduleService({
+    scheduled: storage.scheduled,
+    letters: storage.letters,
+    accounts: storage.accounts,
+    shares: services.shares,
+    scheduler,
     now: Date.now,
   });
   const accounts = createAccountService({
@@ -125,6 +140,12 @@ export function createProviders(settings: Settings, log: Logger): Providers {
       auth: { allowDevHeader: true },
       log: log.child({ bundle: "safety" }),
     }),
+    schedules: createSchedulesRouter({
+      accounts,
+      schedules,
+      auth: { allowDevHeader: true },
+      log: log.child({ bundle: "schedules" }),
+    }),
     accounts: createAccountsRouter({
       accounts,
       auth: { allowDevHeader: true },
@@ -135,6 +156,8 @@ export function createProviders(settings: Settings, log: Logger): Providers {
     if (name === "storage") return storage.describe;
     if (name === "blobs") return blobs.describe;
     if (name === "events") return events.describe;
+    if (name === "scheduler")
+      return "Records schedules; POST /local/run/scheduled-share/<letterId> runs one.";
     if (name === "email") {
       return email === recordedEmail
         ? "Records emails at GET /local/recorded/email."
@@ -149,6 +172,7 @@ export function createProviders(settings: Settings, log: Logger): Providers {
     blobs,
     recordedEmail: recordedEmail.sent,
     eventsSettled: events.settled,
+    runScheduledShare: (letterId) => schedules.run(letterId),
     setBaseUrl: (url) => {
       baseUrl = url;
     },
@@ -162,6 +186,7 @@ export function createProviders(settings: Settings, log: Logger): Providers {
     reset: () => {
       storage.reset();
       recordedEmail.reset();
+      scheduler.reset();
       void blobs.reset();
     },
   };

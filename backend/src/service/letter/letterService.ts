@@ -45,6 +45,8 @@ export interface LetterServiceDeps {
   receipts: ReceiptDao;
   events: EventPublisher;
   folders: Pick<FolderService, "check">;
+  /** Removes a deleted letter's scheduled share and its schedule. */
+  schedules: { remove(letterId: string): Promise<void> };
   now: () => number;
   newId?: () => string;
 }
@@ -254,6 +256,7 @@ export function createLetterService(deps: LetterServiceDeps): LetterService {
       await deps.letters.delete(id);
       await deps.uploads.release(account.id, imageIdsOf(contentOf(letter)), id);
       await deps.receipts.deleteAll(id);
+      await deps.schedules.remove(id);
     },
   };
 }
