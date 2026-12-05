@@ -34,4 +34,20 @@ describe("synth", () => {
       ]);
     }
   });
+
+  it("synthesizes the Prod import of the legacy tables and buckets with zero cdk-nag findings", () => {
+    const context = Object.fromEntries(
+      Object.entries(UNIT_CONTEXT).filter(([key]) => key !== "aws:cdk:bundling-stacks"),
+    );
+    const app = new App({
+      context: { ...context, "writenow:webDistDir": WEB_FIXTURE, importLegacy: "true" },
+      outdir: mkdtempSync(join(tmpdir(), "writenow-import-")),
+    });
+    const pipeline = buildApp(app);
+    app.synth();
+    const prod = pipeline.delivery.stages.find((stage) => stage.stageName === "Prod");
+    expect(Object.keys(prod?.stateful.importMapping ?? {})).toHaveLength(7);
+    expect(findings(prod?.stateful ?? pipeline)).toEqual([]);
+    expect(findings(prod?.app ?? pipeline)).toEqual([]);
+  });
 });

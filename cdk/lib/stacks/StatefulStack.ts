@@ -6,7 +6,9 @@ import { StageParameter } from "../constructs/StageParameter";
 import { Table } from "../constructs/Table";
 import { UserPool } from "../constructs/UserPool";
 import { QR_PREFIX, STATIONERY_PREFIX } from "../content";
-import { legacyTableProps, type LegacyTableId } from "../legacyTables";
+import type { LegacyBucketId } from "../legacyBuckets";
+import { addLegacyResources, type LegacyMode, type LegacyResources } from "../legacyResources";
+import type { LegacyTableId } from "../legacyTables";
 
 /** Physical names the pipeline's verification step reads, read-only (docs/specs/02-infrastructure.md section 9). */
 export interface VerificationTargets {
@@ -22,6 +24,8 @@ export interface StatefulStackProps extends StackProps {
   stage: StageName;
   /** Overrides the stage's host names from the config, for tests. */
   domain?: ReturnType<typeof domainNames>;
+  /** How Prod holds the legacy tables and buckets; Test always creates its tables. */
+  prodLegacy?: LegacyMode;
 }
 
 /* The stage's site, whose browsers upload images; a stage without a domain has none yet. */
@@ -45,6 +49,10 @@ export class StatefulStack extends Stack {
    * the live legacy tables, present after their import at the cutover.
    */
   readonly legacy: Partial<Record<LegacyTableId, Table>>;
+  /** Prod's legacy stationery, QR and import buckets, once the stack owns them. */
+  readonly legacyBuckets: Partial<Record<LegacyBucketId, Bucket>>;
+  /** The resource mapping of the import in `import` mode (docs/specs/02-infrastructure.md section 7.1 step 8). */
+  readonly importMapping: LegacyResources["importMapping"];
   readonly attachments: Bucket;
   /** The stationery bucket; Prod's is the legacy `stationary-bucket`, present after the cutover. */
   readonly stationery: Bucket | undefined;
@@ -76,22 +84,12 @@ export class StatefulStack extends Stack {
       ],
       timeToLiveAttribute: "ttl",
     });
-    this.legacy = isProd(props.stage)
-      ? {}
-      : {
-          Account: new Table(this, "AccountTable", legacyTableProps("Account", props.stage)),
-          Document: new Table(this, "DocumentTable", legacyTableProps("Document", props.stage)),
-          Stationery: new Table(
-            this,
-            "StationeryTable",
-            legacyTableProps("Stationery", props.stage),
-          ),
-          ScheduledShare: new Table(
-            this,
-            "ScheduledShareTable",
-            legacyTableProps("ScheduledShare", props.stage),
-          ),
-        };
+    const mode: LegacyMode = isProd(props.stage) ? (props.prodLegacy ?? "absent") : "owned";
+    const legacy = addLegacyResources(this, props.stage, mode);
+    /* Resources being imported stay out of the app stack, so the import changes nothing else. */
+    this.legacy = mode === "import" ? {} : legacy.tables;
+    this.legacyBuckets = legacy.buckets;
+    this.importMapping = legacy.importMapping;
     this.attachments = new Bucket(this, "Attachments", {
       stage: props.stage,
       name: "attachments",
@@ -100,7 +98,7 @@ export class StatefulStack extends Stack {
       uploadOrigins: uploadOrigins(props),
     });
     this.stationery = isProd(props.stage)
-      ? undefined
+      ? legacy.buckets.Stationery
       : new Bucket(this, "Stationery", {
           stage: props.stage,
           name: "stationery",

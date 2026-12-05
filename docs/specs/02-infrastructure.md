@@ -225,3 +225,10 @@ Steps 9 and 11 combine when the certificate validates within the pipeline run. B
 4. The verification steps gain `cloudwatch:DescribeAlarms` on `WriteNow-*-<Stage>`, and `cdk/tests/integration/alarms.integration.test.ts` checks the stage's alarms and their action.
 5. Pipeline execution `3a7593ab-7382-4b32-9387-1fffa74dc461` deployed legs `INF-1` and `INF-2` to Test and Prod with both verification steps green.
 6. Gates: build clean; lint 0 warnings; 88 unit tests, every file at 90% or more; functional synth with zero cdk-nag findings.
+
+### `INF-5`, 2026-12-05
+
+1. With context `importLegacy=true`, `WriteNowStateful-Prod` synthesizes its existing resources unchanged plus the four legacy tables and three legacy buckets, and nothing else: the app stack does not see them, so the import adds no outputs or references. The tables use the one legacy definition shared with Test, so they carry the step 3 indexes, deletion protection, point-in-time recovery, on-demand billing, new-and-old-image streams, AWS owned encryption and no TTL. The buckets are imported in their live shape only: AES256 encryption without a bucket key, no versioning, public access block, ownership controls, CORS, lifecycle, website or logging, retained.
+2. The live configuration was recorded on 2026-12-05 by read-only describe calls and lives in `cdk/lib/legacyBuckets.ts` (`LIVE_LEGACY`), which the unit tests compare the template against. The buckets carry only the CloudFormation tags of `WriteNowInfraStack`, which no template sets.
+3. `cdk/cutover/import-mapping.json` maps each imported resource's logical id to its table or bucket name. A test fails when it differs from the stack's mapping. The same logical ids hold once `PROD_CUTOVER_COMPLETE` is set, when Prod manages the tables and buckets: the buckets then get the project bucket shape with legacy public read, which leg `INF-8` narrows. The stationery bucket becomes the stage's stationery bucket, read by CloudFront under `stationary/`.
+4. Gates: `cdk` build clean, lint 0 warnings, every file at 90% or more, functional synth with zero cdk-nag findings both as deployed and with `importLegacy=true`.

@@ -1,0 +1,23 @@
+{
+  "AccountTable36566732": {
+    "TableName": "AccountTable"
+  },
+  "DocumentTableE88AFB8E": {
+    "TableName": "DocumentTable"
+  },
+  "StationeryTable76315C59": {
+    "TableName": "StationaryTable"
+  },
+  "ScheduledShareTableB50EA21D": {
+    "TableName": "ScheduledUpdateTableV2"
+  },
+  "StationeryBucketA5B85FB9": {
+    "BucketName": "stationary-bucket"
+  },
+  "LegacyQrCodesBucket8C5B6361": {
+    "BucketName": "write-now-qr-code-bucket"
+  },
+  "LegacyImportsBucket26ED76F1": {
+    "BucketName": "write-now-import-letter-bucket"
+  }
+}
