@@ -79,7 +79,7 @@ const draft = {
   },
 };
 
-const body = (reply: { body?: string }): Record<string, unknown> =>
+const body = (reply: { body?: string | undefined }): Record<string, unknown> =>
   JSON.parse(String(reply.body)) as Record<string, unknown>;
 
 describe("letters bundle", () => {
