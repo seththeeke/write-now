@@ -62,6 +62,12 @@ export function LibraryPage(): ReactNode {
           >
             Scheduled
           </Link>
+          <Link
+            to="/import"
+            className={cx("rounded-full px-4 py-3 text-primary underline", FOCUS_RING)}
+          >
+            Import a photo
+          </Link>
           {WRITE}
         </div>
       </div>

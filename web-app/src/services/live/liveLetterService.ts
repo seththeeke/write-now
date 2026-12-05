@@ -1,3 +1,4 @@
+import { ImportResultSchema } from "../../models/importing";
 import {
   LetterRevisionResponseSchema,
   UploadTicketSchema,
@@ -45,6 +46,13 @@ export function createLiveLetterService(apiUrl: string, auth: AuthHeaders): Lett
       apiRequest(apiUrl, `/v1/public/letters/${encodeURIComponent(id)}`, {
         schema: PublicLetterSchema,
       }),
+    importPhoto: (uploadId, title) =>
+      apiRequest(apiUrl, "/v1/letters/import", {
+        method: "POST",
+        body: { uploadId, title },
+        schema: ImportResultSchema,
+        auth,
+      }),
   };
 }
 
@@ -81,10 +89,10 @@ export function createLiveUploadService(
   post: PostForm = xhrPostForm,
 ): UploadService {
   return {
-    async upload(file, onProgress) {
+    async upload(file, onProgress, purpose = "LETTER_IMAGE") {
       const ticket = await apiRequest(apiUrl, "/v1/uploads", {
         method: "POST",
-        body: { purpose: "LETTER_IMAGE", contentType: file.type, size: file.size },
+        body: { purpose, contentType: file.type, size: file.size },
         schema: UploadTicketSchema,
         auth,
       });

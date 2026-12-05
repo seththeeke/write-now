@@ -6,6 +6,7 @@ import { EditorPage } from "../pages/app/EditorPage";
 import { InboxPage } from "../pages/app/InboxPage";
 import { LibraryPage } from "../pages/app/LibraryPage";
 import { AccountPage } from "../pages/app/AccountPage";
+import { ImportPage } from "../pages/app/ImportPage";
 import { ScheduledPage } from "../pages/app/ScheduledPage";
 import {
   ForgotPasswordPage,
@@ -89,6 +90,7 @@ export const routes: RouteObject[] = [
           { path: "/inbox", element: <InboxPage /> },
           { path: "/scheduled", element: <ScheduledPage /> },
           { path: "/account", element: <AccountPage /> },
+          { path: "/import", element: <ImportPage /> },
           { path: "/write", element: <EditorPage /> },
           { path: "/write/:id", element: <EditorPage /> },
           { path: "/letters/:id", element: <LetterPage /> },

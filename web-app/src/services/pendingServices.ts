@@ -44,6 +44,7 @@ export function createPendingServices(): Services {
       share: never,
       schedule: never,
       readPublic: never,
+      importPhoto: never,
     },
     uploads: { upload: never },
     drafts: { get: never, put: never, remove: never },

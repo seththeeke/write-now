@@ -1,3 +1,4 @@
+import type { ImportResult, UploadPurpose } from "../models/importing";
 import type { BlockListResponse, MeResponse, UpdateMeRequest } from "../models/account";
 import type { AuthUser, DevUser, SignInResult, SignUpInput } from "../models/auth";
 import type {
@@ -111,12 +112,18 @@ export interface LetterService {
   schedule(id: string, request: ScheduleShareRequest): Promise<ScheduledShare>;
   /** A public letter, for anyone with its link. */
   readPublic(id: string): Promise<PublicLetter>;
+  /** Turns an uploaded photo of a paper letter into a new letter (Premium). */
+  importPhoto(uploadId: string, title: string): Promise<ImportResult>;
 }
 
 /** Photo uploads for letters (docs/specs/03-backend.md section 2.11). */
 export interface UploadService {
   /** Uploads a JPEG or PNG, reporting progress from 0 to 1, and returns its upload id. */
-  upload(file: Blob, onProgress: (fraction: number) => void): Promise<string>;
+  upload(
+    file: Blob,
+    onProgress: (fraction: number) => void,
+    purpose?: UploadPurpose,
+  ): Promise<string>;
 }
 
 /** Unsent drafts kept on this device (docs/specs/04-web-app.md section 3). */

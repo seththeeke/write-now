@@ -75,7 +75,7 @@ export function createMemoryLetterService(
     ...structuredClone(letter),
     imageUrls: imageUrls(),
   });
-  return {
+  const service: LetterService = {
     async get(id) {
       return withImages((await find(id)).letter);
     },
@@ -205,7 +205,27 @@ export function createMemoryLetterService(
         1,
       );
     },
+    /* The fake reads the same text from every photo, as the backend's fake OCR does. */
+    async importPhoto(_uploadId, title) {
+      const letter = await service.create({
+        title,
+        fontFamily: "La Belle Aurore",
+        content: {
+          version: 1,
+          blocks: [
+            { type: "paragraph", align: "LEFT", runs: [{ text: "Dear Ada," }] },
+            {
+              type: "paragraph",
+              align: "LEFT",
+              runs: [{ text: "Thank you for the letter.\nIt made my week." }],
+            },
+          ],
+        },
+      });
+      return { letter, confidence: 91.3 };
+    },
   };
+  return service;
 }
 
 /** Uploads kept as object URLs on the instance. */
