@@ -4,3 +4,4 @@ cdk.out
 package-lock.json
 README.md
 cdk.json
+cutover/state.json

@@ -38,7 +38,7 @@ export async function importLegacy(context: CutoverContext): Promise<StepResult>
     [
       "cdk",
       "import",
-      `${PIPELINE}Pipeline/Prod/Stateful`,
+      `${PIPELINE}Pipeline/Delivery/Prod/Stateful`,
       "--context",
       "importLegacy=true",
       "--resource-mapping",

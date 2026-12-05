@@ -45,7 +45,7 @@ describe("release steps", () => {
     expect(args).toEqual(
       expect.arrayContaining([
         "import",
-        "WriteNowPipeline/Prod/Stateful",
+        "WriteNowPipeline/Delivery/Prod/Stateful",
         "importLegacy=true",
         "--profile",
         "writenow",
