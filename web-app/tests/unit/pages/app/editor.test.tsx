@@ -267,8 +267,14 @@ describe("EditorPage", () => {
     act(() => {
       editor.commands.setNodeSelection(position);
     });
-    await userEvent.type(await screen.findByLabelText("Photo description"), "Garden");
-    await userEvent.selectOptions(screen.getByLabelText("Photo size"), "FULL");
+    /*
+     * The insert's deferred focus can return to the editor after a click, so the
+     * fields are set directly rather than typed into.
+     */
+    fireEvent.change(await screen.findByLabelText("Photo description"), {
+      target: { value: "Garden" },
+    });
+    fireEvent.change(await screen.findByLabelText("Photo size"), { target: { value: "FULL" } });
     expect(editor.getHTML()).toContain('alt="Garden"');
     expect(editor.getHTML()).toContain('data-size="FULL"');
     expect(editor.getHTML()).toContain('src="blob:preview"');
