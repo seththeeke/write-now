@@ -14,6 +14,15 @@ globalThis.FontFace = class {
   }
 } as unknown as typeof FontFace;
 
+/* ProseMirror measures ranges to scroll the selection into view; jsdom has no layout. */
+if (typeof Range !== "undefined") {
+  Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+  Range.prototype.getBoundingClientRect = () => new DOMRect();
+}
+if (typeof document !== "undefined" && typeof document.elementFromPoint !== "function") {
+  document.elementFromPoint = () => null;
+}
+
 afterEach(() => {
   /* Node-environment tests (prerendering) have no web storage. */
   if (typeof sessionStorage !== "undefined") sessionStorage.clear();
