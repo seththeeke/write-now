@@ -56,8 +56,8 @@ describe("domainNames", () => {
     });
   });
 
-  it("gives Prod no domain until the cutover completes", () => {
-    expect(domainNames("Prod")).toBeNull();
+  it("gives Prod no domain until the cutover completes, which it has", () => {
+    expect(domainNames("Prod")).toEqual(domainNames("Prod", CONFIG, true));
     expect(domainNames("Prod", CONFIG, false)).toBeNull();
     expect(domainNames("Prod", CONFIG, true)).toEqual({
       site: "writenow.social",

@@ -39,7 +39,7 @@ describe("AppStack", () => {
   });
 
   it("in Prod before the cutover uses the default URLs and touches no domain record", () => {
-    const { stack } = appStack("Prod");
+    const { stack } = appStack("Prod", null);
     const t = template(stack);
     t.resourceCountIs("AWS::Route53::RecordSet", 0);
     t.resourceCountIs("AWS::CertificateManager::Certificate", 0);

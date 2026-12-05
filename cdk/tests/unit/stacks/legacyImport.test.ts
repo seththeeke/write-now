@@ -120,6 +120,6 @@ describe("the importLegacy synthesis of WriteNowStateful-Prod (leg INF-5)", () =
     expect(prodLegacyMode(testApp({ ...UNIT_CONTEXT, importLegacy: "true" }))).toBe("import");
     expect(prodLegacyMode(testApp(), true)).toBe("owned");
     expect(prodLegacyMode(testApp(), false)).toBe("absent");
-    expect(prodLegacyMode(testApp())).toBe("absent");
+    expect(prodLegacyMode(testApp())).toBe("owned");
   });
 });

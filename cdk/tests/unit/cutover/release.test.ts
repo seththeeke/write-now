@@ -57,7 +57,7 @@ describe("release steps", () => {
   });
 
   it("cutover-flag commits the flag, pushes, and follows the pipeline", async () => {
-    mocks.codepipeline.on(StartPipelineExecutionCommand).resolves({});
+    mocks.codepipeline.on(StartPipelineExecutionCommand).resolves({ pipelineExecutionId: "run-1" });
     const context = fakeContext({
       files: { "cdk/lib/cutover.ts": "export const PROD_CUTOVER_COMPLETE = false;\n" },
     });
@@ -69,16 +69,25 @@ describe("release steps", () => {
       ["git", "push"],
       ["node", "scripts/watch-pipeline.mjs"],
     ]);
+    expect(context.run.mock.calls[3]?.[1]).toEqual([
+      "scripts/watch-pipeline.mjs",
+      "--until",
+      "Prod",
+      "--execution",
+      "run-1",
+    ]);
     const again = fakeContext({
       files: { "cdk/lib/cutover.ts": "export const PROD_CUTOVER_COMPLETE = true;\n" },
     });
     await cutoverFlag(again);
     expect(again.run).toHaveBeenCalledTimes(1);
     await expect(cutoverFlag(fakeContext())).rejects.toThrow("has no cutover flag");
+    mocks.codepipeline.on(StartPipelineExecutionCommand).resolves({});
+    await expect(cutoverFlag(again)).rejects.toThrow("did not start");
   });
 
   it("domain deploys only when the names do not answer, then waits for them", async () => {
-    mocks.codepipeline.on(StartPipelineExecutionCommand).resolves({});
+    mocks.codepipeline.on(StartPipelineExecutionCommand).resolves({ pipelineExecutionId: "run-1" });
     const ready = fakeContext();
     expect(await domain(ready)).toEqual({
       site: "https://writenow.social",

@@ -7,8 +7,9 @@ const stage = (stageName, status, pipelineExecutionId = "e1") => ({ stageName, l
 
 describe("parseArgs", () => {
   it("reads options with defaults", () => {
-    assert.deepEqual(parseArgs([]), { until: null, interval: 30, timeout: 60 });
-    assert.deepEqual(parseArgs(["--until", "Test", "--interval", "5", "--timeout", "10"]), { until: "Test", interval: 5, timeout: 10 });
+    assert.deepEqual(parseArgs([]), { until: null, interval: 30, timeout: 60, execution: null });
+    assert.deepEqual(parseArgs(["--until", "Test", "--interval", "5", "--timeout", "10"]), { until: "Test", interval: 5, timeout: 10, execution: null });
+    assert.equal(parseArgs(["--execution", "run-1"]).execution, "run-1");
   });
 
   it("rejects a missing value and unknown options", () => {

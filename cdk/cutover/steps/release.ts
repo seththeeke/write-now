@@ -51,6 +51,16 @@ export async function importLegacy(context: CutoverContext): Promise<StepResult>
   return { imported: names };
 }
 
+/* Follows the run it starts by its id, so an earlier finished run never stands in for it. */
+async function followPipeline(context: CutoverContext): Promise<void> {
+  const started = await context.clients.codepipeline.send(
+    new StartPipelineExecutionCommand({ name: PIPELINE }),
+  );
+  const id = started.pipelineExecutionId;
+  if (id === undefined) throw new Error(`Pipeline ${PIPELINE} did not start.`);
+  await context.run("node", ["scripts/watch-pipeline.mjs", "--until", "Prod", "--execution", id]);
+}
+
 /** Step 9: commits `PROD_CUTOVER_COMPLETE = true`, pushes, starts the pipeline and follows it through Prod. */
 export async function cutoverFlag(context: CutoverContext): Promise<StepResult> {
   const source = context.readFile(FLAG) ?? "";
@@ -69,8 +79,7 @@ export async function cutoverFlag(context: CutoverContext): Promise<StepResult> 
     await context.run("git", ["commit", "-m", "[feat] - INF-7: Mark the Prod cutover complete"]);
     await context.run("git", ["push"]);
   }
-  await context.clients.codepipeline.send(new StartPipelineExecutionCommand({ name: PIPELINE }));
-  await context.run("node", ["scripts/watch-pipeline.mjs", "--until", "Prod"]);
+  await followPipeline(context);
   return { flag: true };
 }
 
@@ -83,8 +92,7 @@ export async function domain(context: CutoverContext): Promise<StepResult> {
     await confirmOrStop(context, "domain", [
       `Start pipeline ${PIPELINE} to attach ${SITE} and ${API}`,
     ]);
-    await context.clients.codepipeline.send(new StartPipelineExecutionCommand({ name: PIPELINE }));
-    await context.run("node", ["scripts/watch-pipeline.mjs", "--until", "Prod"]);
+    await followPipeline(context);
     await waitFor(context, "the domain to answer", answers, 90, 20_000);
   }
   return { site: SITE, api: API };

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
- * `node scripts/watch-pipeline.mjs [--until <Stage>] [--interval 30] [--timeout 60]`
- * follows the newest execution of the project's pipeline
+ * `node scripts/watch-pipeline.mjs [--until <Stage>] [--interval 30] [--timeout 60] [--execution <id>]`
+ * follows the named execution, or else the newest, of the project's pipeline
  * (docs/playbooks/ship-and-verify.md). It prints every stage's status each
  * interval, exits 0 when the --until stage (or the whole execution)
  * succeeds, and 1 when a stage fails or the timeout passes. Read-only.
@@ -13,13 +13,14 @@ import { loadConfig, ROOT } from "./lib/config.mjs";
 const FAILED = new Set(["Failed", "Stopped", "Cancelled", "Superseded"]);
 
 export function parseArgs(argv) {
-  const options = { until: null, interval: 30, timeout: 60 };
+  const options = { until: null, interval: 30, timeout: 60, execution: null };
   for (let index = 0; index < argv.length; index += 2) {
     const [flag, value] = [argv[index], argv[index + 1]];
     if (value === undefined) throw new Error(`${flag} needs a value.`);
     if (flag === "--until") options.until = value;
     else if (flag === "--interval") options.interval = Number(value);
     else if (flag === "--timeout") options.timeout = Number(value);
+    else if (flag === "--execution") options.execution = value;
     else throw new Error(`Unknown option '${flag}'.`);
   }
   return options;
@@ -70,7 +71,7 @@ export async function main(argv, deps = {}) {
   const config = loadConfig(root);
   const name = config.projectName;
   const profile = config.aws.profile;
-  const executionId = pickExecution(
+  const executionId = options.execution ?? pickExecution(
     aws(["codepipeline", "list-pipeline-executions", "--pipeline-name", name, "--max-items", "5"], profile).pipelineExecutionSummaries ?? [],
   );
   if (executionId === null) {
