@@ -54,4 +54,6 @@ export const LetterItemSchema = z.object({
 export type LetterItem = z.infer<typeof LetterItemSchema>;
 
 /** Attributes an update may set; `undefined` removes the attribute. */
-export type LetterChanges = Partial<Omit<LetterItem, "id" | "accountId" | "revision">>;
+export type LetterChanges = {
+  [K in keyof Omit<LetterItem, "id" | "accountId" | "revision">]?: LetterItem[K] | undefined;
+};

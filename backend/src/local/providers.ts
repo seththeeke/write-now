@@ -1,10 +1,12 @@
 import type { Logger } from "../logger";
 import { createAccountsRouter } from "../controller/web-api/accounts/handler";
 import { createHealthRouter } from "../controller/web-api/health/handler";
+import { createLettersRouter } from "../controller/web-api/letters/handler";
 import { createPublicRouter } from "../controller/web-api/public/handler";
 import type { Router } from "../controller/web-api/shared/router";
 import { createAccountService } from "../service/account/accountService";
 import { createCatalogService } from "../service/catalog/catalogService";
+import { createLetterService, UNLIMITED_CREDITS } from "../service/letter/letterService";
 import { createHealthService } from "../service/health/healthService";
 import type { CapabilityName, Settings } from "./settings";
 import { LOCAL_SYSTEM_ACCOUNT_ID } from "./seeds";
@@ -33,23 +35,33 @@ export interface Providers {
 
 export function createProviders(settings: Settings, log: Logger): Providers {
   const storage = createStorage(settings.capabilities.storage);
+  const catalog = createCatalogService();
+  const accounts = createAccountService({
+    accounts: storage.accounts,
+    letters: storage.letters,
+    now: Date.now,
+    systemAccountId: LOCAL_SYSTEM_ACCOUNT_ID,
+    log: log.child({ bundle: "accounts" }),
+  });
   const routers: Record<string, Router> = {
     health: createHealthRouter({
       health: createHealthService({ stage: "LOCAL" }),
       log: log.child({ bundle: "health" }),
     }),
-    public: createPublicRouter({
-      catalog: createCatalogService(),
-      log: log.child({ bundle: "public" }),
+    public: createPublicRouter({ catalog, log: log.child({ bundle: "public" }) }),
+    letters: createLettersRouter({
+      accounts,
+      letters: createLetterService({
+        letters: storage.letters,
+        catalog,
+        credits: UNLIMITED_CREDITS,
+        now: Date.now,
+      }),
+      auth: { allowDevHeader: true },
+      log: log.child({ bundle: "letters" }),
     }),
     accounts: createAccountsRouter({
-      accounts: createAccountService({
-        accounts: storage.accounts,
-        letters: storage.letters,
-        now: Date.now,
-        systemAccountId: LOCAL_SYSTEM_ACCOUNT_ID,
-        log: log.child({ bundle: "accounts" }),
-      }),
+      accounts,
       auth: { allowDevHeader: true },
       log: log.child({ bundle: "accounts" }),
     }),
