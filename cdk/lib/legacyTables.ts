@@ -18,7 +18,6 @@ export interface LegacyTable {
 }
 
 /** Fields `GET /v1/letters` returns without reading a letter's content (docs/specs/03-backend.md section 2.2). */
-/** `AccountLettersIndex` returns with leg BE-4, recreated with the share fields the library shows. */
 export const LETTER_LIST_FIELDS = [
   "title",
   "preview",
@@ -35,6 +34,10 @@ export const LETTER_LIST_FIELDS = [
   "createdTimestamp",
   "contentVersion",
   "moderationStatus",
+  "authorization",
+  "letterCode",
+  "openCount",
+  "qrPath",
 ];
 
 /** Fields `GET /v1/inbox` returns; `body` serves the preview of legacy letters without one. */
@@ -71,6 +74,12 @@ export const LEGACY_TABLES: Record<LegacyTableId, LegacyTable> = {
     prodName: "DocumentTable",
     indexes: [
       { name: "AccountIdIndex", partitionKey: hash("accountId") },
+      {
+        name: "AccountLettersIndex",
+        partitionKey: hash("accountId"),
+        sortKey: { name: "lastModifiedTimestamp", type: "N" },
+        include: LETTER_LIST_FIELDS,
+      },
       {
         name: "ReceiverEmailIndex",
         partitionKey: hash("receiverEmail"),

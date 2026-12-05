@@ -48,7 +48,7 @@ describe("StatefulStack", () => {
     const test = template(statefulStack("Test"));
     for (const [name, indexes] of [
       ["WriteNow-Account-Test", ["UsernameIndex", "EmailIndex", "AuthReferenceIndex"]],
-      ["WriteNow-Document-Test", ["AccountIdIndex", "ReceiverEmailIndex"]],
+      ["WriteNow-Document-Test", ["AccountIdIndex", "AccountLettersIndex", "ReceiverEmailIndex"]],
       ["WriteNow-ScheduledShare-Test", ["ScheduledDateIndex", "AccountIdIndex"]],
     ] as const) {
       test.hasResourceProperties("AWS::DynamoDB::Table", {

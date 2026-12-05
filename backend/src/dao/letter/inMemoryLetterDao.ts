@@ -23,6 +23,10 @@ export const LIST_FIELDS = [
   "createdTimestamp",
   "contentVersion",
   "moderationStatus",
+  "authorization",
+  "letterCode",
+  "openCount",
+  "qrPath",
 ] as const;
 
 const project = (letter: LetterItem): LetterItem =>

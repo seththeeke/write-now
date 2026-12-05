@@ -30,7 +30,7 @@ const LEGACY_INDEXES: Record<string, string[]> =
   stage === "Test"
     ? {
         "WriteNow-Account-Test": ["AuthReferenceIndex", "EmailIndex", "UsernameIndex"],
-        "WriteNow-Document-Test": ["AccountIdIndex", "ReceiverEmailIndex"],
+        "WriteNow-Document-Test": ["AccountIdIndex", "AccountLettersIndex", "ReceiverEmailIndex"],
         "WriteNow-Stationery-Test": [],
         "WriteNow-ScheduledShare-Test": ["AccountIdIndex", "ScheduledDateIndex"],
       }

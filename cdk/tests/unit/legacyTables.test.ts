@@ -20,12 +20,13 @@ describe("legacy tables", () => {
     );
     expect(names).toEqual({
       Account: ["UsernameIndex", "EmailIndex", "AuthReferenceIndex"],
-      Document: ["AccountIdIndex", "ReceiverEmailIndex"],
+      Document: ["AccountIdIndex", "AccountLettersIndex", "ReceiverEmailIndex"],
       Stationery: [],
       ScheduledShare: ["ScheduledDateIndex", "AccountIdIndex"],
     });
     const letters = LEGACY_TABLES.Document.indexes;
-    expect(letters[1]?.partitionKey.name).toBe("receiverEmail");
-    expect(letters[1]?.sortKey).toEqual({ name: "sentTimestamp", type: "N" });
+    expect(letters[1]?.sortKey).toEqual({ name: "lastModifiedTimestamp", type: "N" });
+    expect(letters[2]?.partitionKey.name).toBe("receiverEmail");
+    expect(letters[2]?.sortKey).toEqual({ name: "sentTimestamp", type: "N" });
   });
 });

@@ -1,5 +1,6 @@
 import { accountsRoutes } from "./accounts/accountsRoutes";
 import { healthRoutes } from "./health/healthRoutes";
+import { lettersRoutes } from "./letters/lettersRoutes";
 import { publicRoutes } from "./public/publicRoutes";
 import type { Route } from "./shared/route";
 
@@ -8,4 +9,5 @@ export const allRoutes: Readonly<Record<string, readonly Route[]>> = {
   health: healthRoutes,
   accounts: accountsRoutes,
   public: publicRoutes,
+  letters: lettersRoutes,
 };

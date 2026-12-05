@@ -1,6 +1,7 @@
 import { CfnOutput, Stack, type StackProps } from "aws-cdk-lib";
 import type { Construct } from "constructs";
 import { accountsRoutes } from "../../../backend/src/controller/web-api/accounts/accountsRoutes";
+import { lettersRoutes } from "../../../backend/src/controller/web-api/letters/lettersRoutes";
 import { healthRoutes } from "../../../backend/src/controller/web-api/health/healthRoutes";
 import { publicRoutes } from "../../../backend/src/controller/web-api/public/publicRoutes";
 import { domainNames, isProd, stageValue, SYSTEM_ACCOUNT_IDS, type StageName } from "../config";
@@ -80,7 +81,7 @@ export class AppStack extends Stack {
         version: catalogVersion(),
       });
     }
-    this.addAccounts(props, http);
+    this.addAccountBundles(props, http);
     this.apiUrl =
       names === null
         ? http.url
@@ -147,31 +148,47 @@ export class AppStack extends Stack {
   }
 
   /**
-   * The accounts bundle (docs/specs/03-backend.md section 5). It reads the
-   * legacy-shaped tables, which Prod holds only after the cutover imports them,
-   * so Prod creates it then (docs/specs/02-infrastructure.md section 7.1).
+   * The accounts and letters bundles (docs/specs/03-backend.md section 5). They read
+   * the legacy-shaped tables, which Prod holds only after the cutover imports them,
+   * so Prod creates them then (docs/specs/02-infrastructure.md section 7.1).
    */
-  private addAccounts(props: AppStackProps, http: HttpApi): void {
+  private addAccountBundles(props: AppStackProps, http: HttpApi): void {
     const { Account: accountTable, Document: letterTable } = props.stateful.legacy;
     if (accountTable === undefined || letterTable === undefined) return;
     const library = props.stateful.library;
-    const bundle = new ApiBundle(this, "Accounts", {
-      stage: props.stage,
-      api: http.api,
-      bundle: "accounts",
-      name: "Accounts",
-      description: "GET and PATCH /v1/me",
-      routes: accountsRoutes,
-      ...(http.authorizer === undefined ? {} : { authorizer: http.authorizer }),
-      environment: {
-        ACCOUNT_TABLE: accountTable.tableName,
-        LETTER_TABLE: letterTable.tableName,
-        LIBRARY_TABLE: library.tableName,
-        WRITENOW_SYSTEM_ACCOUNT_ID: SYSTEM_ACCOUNT_IDS[props.stage],
+    const bundles = [
+      {
+        id: "Accounts",
+        bundle: "accounts",
+        description: "GET and PATCH /v1/me",
+        routes: accountsRoutes,
       },
-    });
-    for (const table of [accountTable, letterTable, library]) {
-      table.grantData(bundle.handler.function);
+      {
+        id: "Letters",
+        bundle: "letters",
+        description: "Letters in the library",
+        routes: lettersRoutes,
+      },
+    ];
+    for (const spec of bundles) {
+      const bundle = new ApiBundle(this, spec.id, {
+        stage: props.stage,
+        api: http.api,
+        bundle: spec.bundle,
+        name: spec.id,
+        description: spec.description,
+        routes: spec.routes,
+        ...(http.authorizer === undefined ? {} : { authorizer: http.authorizer }),
+        environment: {
+          ACCOUNT_TABLE: accountTable.tableName,
+          LETTER_TABLE: letterTable.tableName,
+          LIBRARY_TABLE: library.tableName,
+          WRITENOW_SYSTEM_ACCOUNT_ID: SYSTEM_ACCOUNT_IDS[props.stage],
+        },
+      });
+      for (const table of [accountTable, letterTable, library]) {
+        table.grantData(bundle.handler.function);
+      }
     }
   }
 

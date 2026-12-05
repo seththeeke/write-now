@@ -1,0 +1,222 @@
+import { describe, expect, it, vi } from "vitest";
+import { createInMemoryLetterDao } from "../../../../src/dao/letter/inMemoryLetterDao";
+import { AccountSchema } from "../../../../src/models/account";
+import type { LetterContent } from "../../../../src/models/api/letterContent";
+import type { Caller } from "../../../../src/models/caller";
+import { LetterItemSchema } from "../../../../src/models/letter";
+import { createCatalogService } from "../../../../src/service/catalog/catalogService";
+import {
+  createLetterService,
+  shareState,
+  UNLIMITED_CREDITS,
+} from "../../../../src/service/letter/letterService";
+
+const author = AccountSchema.parse({
+  id: "author",
+  username: "a",
+  email: "a@x.co",
+  createdTimestamp: 1,
+});
+const other = AccountSchema.parse({
+  id: "other",
+  username: "o",
+  email: "o@x.co",
+  createdTimestamp: 1,
+});
+const caller = (email: string, verified = true): Caller => ({
+  sub: email,
+  email,
+  emailVerified: verified,
+  groups: [],
+  tier: "USER",
+});
+const content = (text: string): LetterContent => ({
+  version: 1,
+  blocks: [{ type: "paragraph", align: "LEFT", runs: [{ text }] }],
+});
+
+function setup() {
+  const letters = createInMemoryLetterDao();
+  let clock = 100;
+  let id = 0;
+  const credits = { consume: vi.fn(() => Promise.resolve()) };
+  const service = createLetterService({
+    letters,
+    catalog: createCatalogService(),
+    credits,
+    now: () => (clock += 1),
+    newId: () => `l${String((id += 1))}`,
+  });
+  return { service, letters, credits };
+}
+
+const draft = {
+  title: "Hi",
+  content: content("Hello there"),
+  fontFamily: "Caveat",
+  stationeryKey: "alphabet/A.png",
+};
+
+describe("LetterService", () => {
+  it("creates a draft, spending a credit, with preview and revision 0", async () => {
+    const { service, credits, letters } = setup();
+    const letter = await service.create(author, caller("a@x.co"), draft);
+    expect(credits.consume).toHaveBeenCalledWith(author);
+    expect(letter).toMatchObject({
+      id: "l1",
+      isAuthor: true,
+      revision: 0,
+      share: { shareType: "DRAFT", locked: false, authorization: "PRIVATE" },
+      imageUrls: {},
+    });
+    expect(await letters.get("l1")).toMatchObject({
+      preview: "Hello there",
+      authorizationReferenceId: "a@x.co",
+      contentVersion: 1,
+    });
+    expect(UNLIMITED_CREDITS.consume(author)).toBeInstanceOf(Promise);
+  });
+
+  it("rejects stationery and fonts outside the catalog", async () => {
+    const { service } = setup();
+    await expect(
+      service.create(author, caller("a@x.co"), { ...draft, stationeryKey: "nope.png" }),
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    await expect(
+      service.create(author, caller("a@x.co"), { ...draft, fontFamily: "Comic Sans" }),
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+  });
+
+  it("returns 404 to anyone but the author or the verified recipient of a sent letter (L-1)", async () => {
+    const { service, letters } = setup();
+    await service.create(author, caller("a@x.co"), draft);
+    await expect(service.get(other, caller("o@x.co"), "l1")).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    await expect(
+      service.update(other, "l1", { expectedRevision: 0, title: "x" }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(service.delete(other, "l1")).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(service.get(author, caller("a@x.co"), "missing")).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    await letters.update(
+      "l1",
+      {
+        receiverEmail: "o@x.co",
+        sentTimestamp: 5,
+        letterCode: "ABCD2345",
+        lockStatus: "LOCKED",
+        shareType: "SECRET_CODE",
+      },
+      0,
+      6,
+    );
+    const asRecipient = await service.get(other, caller("o@x.co"), "l1");
+    expect(asRecipient).toMatchObject({ isAuthor: false, share: { locked: true } });
+    expect(asRecipient.share.letterCode).toBeUndefined();
+    expect((await service.get(author, caller("a@x.co"), "l1")).share.letterCode).toBe("ABCD2345");
+    await expect(service.get(other, caller("o@x.co", false), "l1")).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    await letters.update("l1", { moderationStatus: "REMOVED" }, 1, 7);
+    await expect(service.get(other, caller("o@x.co"), "l1")).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+  });
+
+  it("updates only the fields sent, with revisions, and moves folders (L-3, L-4)", async () => {
+    const { service, letters } = setup();
+    await service.create(author, caller("a@x.co"), { ...draft, folderId: "f1" });
+    expect(await service.update(author, "l1", { expectedRevision: 0, title: "New" })).toMatchObject(
+      { revision: 1 },
+    );
+    expect(await letters.get("l1")).toMatchObject({
+      title: "New",
+      fontFamily: "Caveat",
+      folderId: "f1",
+      preview: "Hello there",
+    });
+    await service.update(author, "l1", {
+      expectedRevision: 1,
+      content: content("Changed"),
+      folderId: null,
+    });
+    const stored = await letters.get("l1");
+    expect(stored).toMatchObject({ preview: "Changed", revision: 2 });
+    expect(stored?.folderId).toBeUndefined();
+    await service.update(author, "l1", { expectedRevision: 2, folderId: "f2" });
+    expect((await letters.get("l1"))?.folderId).toBe("f2");
+    await expect(
+      service.update(author, "l1", { expectedRevision: 0, title: "Stale" }),
+    ).rejects.toMatchObject({ code: "REVISION_CONFLICT", details: { revision: 3 } });
+  });
+
+  it("serves a legacy letter from its body and drops the body on its first content save", async () => {
+    const { service, letters } = setup();
+    await letters.create(
+      LetterItemSchema.parse({
+        id: "legacy",
+        accountId: "author",
+        title: "Old",
+        body: "One\n\nTwo",
+        stationaryId: "https://b/stationary/alphabet/B.png",
+        createdTimestamp: 1,
+        lastModifiedTimestamp: 2,
+      }),
+    );
+    const letter = await service.get(author, caller("a@x.co"), "legacy");
+    expect(letter).toMatchObject({
+      fontFamily: "La Belle Aurore",
+      stationeryKey: "alphabet/B.png",
+      revision: 0,
+    });
+    expect(letter.content.blocks).toHaveLength(2);
+    await service.update(author, "legacy", { expectedRevision: 0, content: letter.content });
+    const stored = await letters.get("legacy");
+    expect(stored?.body).toBeUndefined();
+    expect(stored?.content).toEqual(letter.content);
+  });
+
+  it("lists newest first, filtered by folder or unfiled, and deletes", async () => {
+    const { service } = setup();
+    await service.create(author, caller("a@x.co"), { ...draft, title: "First", folderId: "f1" });
+    await service.create(author, caller("a@x.co"), {
+      title: "Second",
+      content: draft.content,
+      fontFamily: "Caveat",
+    });
+    const all = await service.list(author, {});
+    expect(all.letters.map((letter) => letter.title)).toEqual(["Second", "First"]);
+    expect(all.letters[1]).toMatchObject({
+      folderId: "f1",
+      preview: "Hello there",
+      stationeryKey: "alphabet/A.png",
+    });
+    expect((await service.list(author, { folderId: "f1" })).letters.map((l) => l.title)).toEqual([
+      "First",
+    ]);
+    expect((await service.list(author, { folderId: "none" })).letters.map((l) => l.title)).toEqual([
+      "Second",
+    ]);
+    expect((await service.list(author, { cursor: "bad" })).letters).toHaveLength(2);
+    await service.delete(author, "l1");
+    expect((await service.list(author, {})).letters.map((l) => l.title)).toEqual(["Second"]);
+  });
+
+  it("describes legacy share states", () => {
+    const base = LetterItemSchema.parse({
+      id: "x",
+      accountId: "a",
+      createdTimestamp: 1,
+      lastModifiedTimestamp: 1,
+      sentTimestamp: 3,
+    });
+    expect(shareState(base, true)).toEqual({
+      shareType: "URL",
+      authorization: "PRIVATE",
+      sentTimestamp: 3,
+      locked: false,
+    });
+  });
+});

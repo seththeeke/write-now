@@ -128,21 +128,24 @@ describe("AppStack", () => {
     expect(names("Prod")).not.toContain("WriteNow-AccountThrottles-Prod");
   });
 
-  it("deploys the accounts bundle behind the authorizer in Test, and in Prod only after the cutover", () => {
+  it("deploys the accounts and letters bundles behind the authorizer in Test, and in Prod only after the cutover", () => {
     const t = template(appStack("Test").stack);
-    t.hasResourceProperties("AWS::Lambda::Function", {
-      FunctionName: "WriteNow-Accounts-Test",
-      Environment: {
-        Variables: Match.objectLike({
-          WRITENOW_SYSTEM_ACCOUNT_ID: "00000000-0000-4000-8000-000000000000",
-        }),
-      },
-    });
-    t.resourcePropertiesCountIs("AWS::ApiGatewayV2::Route", { AuthorizationType: "JWT" }, 2);
-    const prod = template(appStack("Prod").stack);
-    expect(JSON.stringify(prod.findResources("AWS::Lambda::Function"))).not.toContain(
-      "WriteNow-Accounts-Prod",
+    for (const name of ["Accounts", "Letters"]) {
+      t.hasResourceProperties("AWS::Lambda::Function", {
+        FunctionName: `WriteNow-${name}-Test`,
+        Environment: {
+          Variables: Match.objectLike({
+            WRITENOW_SYSTEM_ACCOUNT_ID: "00000000-0000-4000-8000-000000000000",
+          }),
+        },
+      });
+    }
+    t.resourcePropertiesCountIs("AWS::ApiGatewayV2::Route", { AuthorizationType: "JWT" }, 7);
+    const prod = JSON.stringify(
+      template(appStack("Prod").stack).findResources("AWS::Lambda::Function"),
     );
+    expect(prod).not.toContain("WriteNow-Accounts-Prod");
+    expect(prod).not.toContain("WriteNow-Letters-Prod");
   });
 
   it("lets the web app reach Cognito and tells it the pool and web client", () => {
