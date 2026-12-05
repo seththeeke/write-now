@@ -118,7 +118,7 @@ Binding decisions, one numbered statement each, grouped by topic. Specs follow t
 
 1. The iOS app has full parity with the web app's signed-in features at version 1.0, plus camera import.
 2. The iOS app uses the Apple Developer team of the Rook app and bundle id `social.writenow.app`.
-3. The marketing site is new; the brand keeps the WriteNow name, logo and colors `#0E67B4` and `#F7F3E8`.
+3. The marketing site is new; the brand keeps the WriteNow name and the warm look of the legacy site: the "Write Now" script wordmark in Moon Dance, a coral accent and blush and cream surfaces, refined for contrast (`docs/specs/10-web-experience.md` section 2.1). The blue `#0E67B4` of the old logo file retires (owner, 2026-12-05).
 4. WriteNow is free to start; the marketing site states what Free includes and what Premium adds.
 5. There is no Etsy shop link; the shop is being retired.
 

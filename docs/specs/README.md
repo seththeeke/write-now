@@ -17,6 +17,7 @@ The WriteNow rewrite: every spec below replaces part of the legacy system descri
 | `docs/specs/07-ios-app.md` | The native iPhone app with full parity, universal links and App Store readiness | Draft |
 | `docs/specs/08-push-notifications.md` | Push notifications on iOS and in browsers: the product model for owner review, devices, delivery | Draft, product model in review |
 | `docs/specs/09-admin-features.md` | The Admin role and console: pipeline runs, runtime configuration, andon cord, reports, users, Premium, statistics, audit log | Draft |
+| `docs/specs/10-web-experience.md` | The warm design system, the animated marketing site, and the signed-in workspace with a sidebar, file-browser library and in-workspace editor | Approved |
 
 ## Execution Order
 
@@ -32,6 +33,7 @@ Each leg is one commit, in this order (`docs/standards/specs-and-legs.md`). Legs
 | 6. Sharing and notifications | `BE-6`, `BE-7`, `BE-8`, `WEB-7` |
 | 7. Safety, folders, schedules, statistics, account, admin console | `BE-9`, `BE-10`, `BE-11`, `BE-13`, `BE-14`, `BE-15`, `WEB-8`, `ADM-4`, `ADM-6`, `PRM-2`, `PRM-3`, `ADM-7` |
 | 8. Photo import | `BE-12`, `WEB-9` |
+| 8b. Web experience | `WX-1`, `WX-2`, `WX-3`, `WX-4`, `WX-5`, `WX-6` |
 | 9. Writing help and the andon cord | `AI-1`, `AI-2`, `AI-3`, `AI-4`, `AI-5`, `AI-6`, `AI-7` (owner), `ADM-5` |
 | 10. Push notifications, delivery after the owner approves the product model | `PUSH-1`, `PUSH-2`, `PUSH-3`, `PUSH-5` |
 | 11. Prod cutover | `INF-5`, `INF-6`, `INF-7` (owner), `INF-8`, `INF-9` |

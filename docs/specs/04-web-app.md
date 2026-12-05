@@ -22,11 +22,11 @@ Related: `docs/brief.md` sections 1 and 3.1, Clarifications "Letters and Sharing
 3. The FAQ answers: what WriteNow costs, what Free includes and what Premium adds, whether personal information is safe in a letter and who can see it, how sealed letters work, how photo import works and which files it takes, how to delete an account.
 4. `/contact` posts to `POST /v1/contact` and shows a confirmation; it does not open an email client (issue #109).
 5. The footer links the pages and the App Store badge once the iOS app is live.
-6. The visual design uses the brand colors `#0E67B4` (primary) and `#F7F3E8` (paper), League Gothic for display headings, a serif body face, and paper textures from `docs/legacy/web-images/` where they fit. Layouts work from 320 pixels wide (issue #109 mobile experience).
+6. The visual design, typography and the home page's animated story follow `docs/specs/10-web-experience.md` sections 2.1 and 2.2. Layouts work from 320 pixels wide (issue #109 mobile experience).
 
 ### 2.2 Design System
 
-1. Tailwind tokens: `primary` `#0E67B4`, `paper` `#F7F3E8`, `ink` `#1B2430`, `success` `#2E7D5B`, `warning` `#8F5E14`, `danger` `#B23A48`, each meeting WCAG 2.2 AA against `paper` and white (issue #96).
+1. Tailwind tokens are those of `docs/specs/10-web-experience.md` section 2.1, each meeting WCAG 2.2 AA where it carries text (issue #96).
 2. Components: button, icon button, text field, select, checkbox, switch, dialog, sheet, toast, tabs, menu, tooltip, skeleton, spinner, empty state, error state. Each is under 200 lines and keyboard operable, with visible focus and 44 pixel targets.
 3. Icons are inline SVG with text alternatives.
 
@@ -41,8 +41,8 @@ Related: `docs/brief.md` sections 1 and 3.1, Clarifications "Letters and Sharing
 
 ### 2.4 Navigation
 
-1. Signed in, the header holds: Library, Inbox (with unread count), Stationery, the "Write a letter" button, and the user menu (Account, Blocked senders, Admin for admins, Sign out). Sign out lives only in the user menu (issue #109).
-2. On small screens the header collapses to a bottom tab bar with the same items.
+1. Signed-in pages sit in the workspace of `docs/specs/10-web-experience.md` section 2.4: a sidebar with Library, Inbox (with unread count), Scheduled, Stationery, the folders, "New letter" and the account menu (Account, Blocked senders, Admin for admins, Sign out). Sign out lives only in the account menu (issue #109).
+2. Small screens use the drawer and bottom tab bar of that section.
 
 ### 2.5 Editor
 
