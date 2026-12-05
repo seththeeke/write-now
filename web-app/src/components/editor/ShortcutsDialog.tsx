@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { SHORTCUTS } from "./commands";
 
@@ -38,6 +39,10 @@ export function ShortcutsDialog({
           ))}
         </tbody>
       </table>
+      {/* Inside the scrolling body, so a long list stays reachable from the keyboard. */}
+      <div className="mt-4 flex justify-end">
+        <Button onClick={onClose}>Done</Button>
+      </div>
     </Dialog>
   );
 }
