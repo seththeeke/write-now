@@ -53,6 +53,13 @@ export const LetterItemSchema = z.object({
 });
 export type LetterItem = z.infer<typeof LetterItemSchema>;
 
+/** A letter as `ReceiverEmailIndex` projects it: the inbox fields, without the timestamps of editing. */
+export const InboxLetterSchema = LetterItemSchema.partial({
+  createdTimestamp: true,
+  lastModifiedTimestamp: true,
+}).required({ sentTimestamp: true });
+export type InboxLetter = z.infer<typeof InboxLetterSchema>;
+
 /** Attributes an update may set; `undefined` removes the attribute. */
 export type LetterChanges = {
   [K in keyof Omit<LetterItem, "id" | "accountId" | "revision">]?: LetterItem[K] | undefined;

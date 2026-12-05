@@ -3,8 +3,9 @@ import type { UploadDao } from "../../dao/upload/uploadDao";
 import type { Account } from "../../models/account";
 import type { CreateUploadRequest } from "../../models/api/createUploadRequest";
 import type { UploadTicket } from "../../models/api/uploadTicket";
-import { PaymentRequiredError, RateLimitedError, ValidationError } from "../../models/errors";
+import { PaymentRequiredError, ValidationError } from "../../models/errors";
 import type { BlobStore } from "../blobs/blobStore";
+import { DAY, type RateLimiter } from "../rate/rateLimiter";
 
 /** Image types clients send, after converting HEIC (docs/specs/03-backend.md section 2.11). */
 export const IMAGE_TYPES = ["image/jpeg", "image/png"];
@@ -16,6 +17,7 @@ export const READ_URL_SECONDS = 15 * 60;
 export interface UploadServiceDeps {
   uploads: UploadDao;
   blobs: BlobStore;
+  limiter: RateLimiter;
   now: () => number;
   newId?: () => string;
 }
@@ -52,13 +54,14 @@ export function createUploadService(deps: UploadServiceDeps): UploadService {
       if (request.size > MAX_IMAGE_BYTES) {
         throw new ValidationError("Images are at most 10 MB.", { fields: ["size"] });
       }
+      await deps.limiter.take(
+        "UPLOAD",
+        account.id,
+        UPLOADS_PER_DAY,
+        DAY,
+        "You have reached today's upload limit.",
+      );
       const now = deps.now();
-      const day = new Date(now).toISOString().slice(0, 10);
-      if (!(await deps.uploads.reserve(account.id, day, UPLOADS_PER_DAY))) {
-        throw new RateLimitedError("You have reached today's upload limit.", {
-          limit: UPLOADS_PER_DAY,
-        });
-      }
       const uploadId = newId();
       const key = `uploads/${account.id}/${request.purpose}/${uploadId}`;
       await deps.uploads.create({

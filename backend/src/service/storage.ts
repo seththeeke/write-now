@@ -3,6 +3,8 @@ import { createDynamoAccountDao } from "../dao/account/dynamoAccountDao";
 import type { LetterDao } from "../dao/letter/letterDao";
 import { createDynamoLetterDao } from "../dao/letter/dynamoLetterDao";
 import { documentClient } from "../dao/shared/dynamo";
+import { createDynamoRateDao } from "../dao/rate/dynamoRateDao";
+import type { RateDao } from "../dao/rate/rateDao";
 import { createDynamoUploadDao } from "../dao/upload/dynamoUploadDao";
 import type { UploadDao } from "../dao/upload/uploadDao";
 import { createDynamoStationeryDao } from "../dao/stationery/dynamoStationeryDao";
@@ -18,6 +20,7 @@ export interface DynamoStorage {
   accounts: AccountDao;
   letters: LetterDao;
   uploads: UploadDao;
+  rates: RateDao;
 }
 
 /**
@@ -34,6 +37,7 @@ export function createDynamoStorage(tables: TableNames): DynamoStorage {
     }),
     letters: createDynamoLetterDao({ client: documentClient, letterTable: tables.letter }),
     uploads: createDynamoUploadDao({ client: documentClient, libraryTable: tables.library }),
+    rates: createDynamoRateDao({ client: documentClient, libraryTable: tables.library }),
   };
 }
 

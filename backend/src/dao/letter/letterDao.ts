@@ -1,9 +1,16 @@
-import type { LetterChanges, LetterItem } from "../../models/letter";
+import type { InboxLetter, LetterChanges, LetterItem } from "../../models/letter";
 
 export interface Page<T> {
   items: T[];
   /** Opaque; absent on the last page. */
   cursor?: string;
+}
+
+/** A condition on one attribute: it equals the value, or with `orAbsent`, it is also allowed to be missing. */
+export interface Expectation {
+  attribute: string;
+  equals: unknown;
+  orAbsent?: boolean;
 }
 
 export interface Revision {
@@ -37,4 +44,18 @@ export interface LetterDao {
     now: number,
   ): Promise<Revision>;
   delete(id: string): Promise<void>;
+  /**
+   * Letters sent to an email from `ReceiverEmailIndex`, newest first. Items carry
+   * only the projected inbox fields.
+   */
+  listByReceiver(
+    email: string,
+    options?: { limit?: number; cursor?: string },
+  ): Promise<Page<InboxLetter>>;
+  /**
+   * Sets share and reading state without a new revision: sharing, unlocking and
+   * counting opens change nothing the editor saves. Returns false when the letter
+   * is missing or the expectation does not hold.
+   */
+  patch(id: string, changes: LetterChanges, expect?: Expectation): Promise<boolean>;
 }

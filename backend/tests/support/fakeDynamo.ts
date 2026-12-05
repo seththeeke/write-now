@@ -1,4 +1,4 @@
-import { LIST_FIELDS } from "../../src/dao/letter/inMemoryLetterDao";
+import { INBOX_FIELDS, LIST_FIELDS } from "../../src/dao/letter/inMemoryLetterDao";
 import type { DocumentClient } from "../../src/dao/shared/dynamo";
 
 /*
@@ -126,7 +126,12 @@ export function createFakeDynamo(
         const partitionValue = input.ExpressionAttributeValues?.[":v"];
         const sort = index.sort;
         const matches = [...rows.values()]
-          .filter((item) => item[index.partition] === partitionValue)
+          /* Indexes are sparse: an item without the index's sort key is not in it. */
+          .filter(
+            (item) =>
+              item[index.partition] === partitionValue &&
+              (index.sort === undefined || item[index.sort] !== undefined),
+          )
           .sort((a, b) => {
             if (sort === undefined) return 0;
             const order = Number(a[sort]) - Number(b[sort]);
@@ -213,7 +218,11 @@ export const FAKE_TABLES: Record<string, FakeTable> = {
         sort: "lastModifiedTimestamp",
         projection: LIST_FIELDS,
       },
-      ReceiverEmailIndex: { partition: "receiverEmail", sort: "sentTimestamp" },
+      ReceiverEmailIndex: {
+        partition: "receiverEmail",
+        sort: "sentTimestamp",
+        projection: INBOX_FIELDS,
+      },
     },
   },
   library: { keys: ["PK", "SK"], indexes: { GSI1: { partition: "GSI1PK", sort: "GSI1SK" } } },

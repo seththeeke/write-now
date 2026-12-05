@@ -5,4 +5,5 @@
 export const publicRoutes = [
   { method: "GET", path: "/v1/stationery", minimumTier: "PUBLIC" },
   { method: "GET", path: "/v1/fonts", minimumTier: "PUBLIC" },
+  { method: "GET", path: "/v1/public/letters/{id}", minimumTier: "PUBLIC" },
 ] as const;

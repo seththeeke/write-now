@@ -1,3 +1,5 @@
+import { createInMemoryRateDao } from "../../../../src/dao/rate/inMemoryRateDao";
+import { createRateLimiter } from "../../../../src/service/rate/rateLimiter";
 import { describe, expect, it } from "vitest";
 import { createInMemoryUploadDao } from "../../../../src/dao/upload/inMemoryUploadDao";
 import { AccountSchema } from "../../../../src/models/account";
@@ -21,13 +23,15 @@ function setup() {
   const blobs = createLocalBlobStore({ backing: memoryBacking(), baseUrl: () => "http://local" });
   const dao = createInMemoryUploadDao();
   let id = 0;
+  const rates = createInMemoryRateDao();
   const service = createUploadService({
     uploads: dao,
     blobs,
+    limiter: createRateLimiter(rates, () => Date.UTC(2026, 11, 5, 12)),
     now: () => Date.UTC(2026, 11, 5, 12),
     newId: () => `u${String((id += 1))}`,
   });
-  return { service, dao, blobs };
+  return { service, dao, blobs, rates };
 }
 
 const image = { purpose: "LETTER_IMAGE", contentType: "image/jpeg", size: 1000 } as const;
@@ -69,8 +73,9 @@ describe("UploadService", () => {
   });
 
   it(`allows ${String(UPLOADS_PER_DAY)} uploads a day`, async () => {
-    const { service, dao } = setup();
-    for (let i = 0; i < UPLOADS_PER_DAY - 1; i += 1) await dao.reserve("a1", "2026-12-05", 1000);
+    const { service, rates } = setup();
+    for (let i = 0; i < UPLOADS_PER_DAY - 1; i += 1)
+      await rates.consume("UPLOAD", "a1", "2026-12-05T00:00:00.000Z", 1000, 0);
     await service.createTicket(account(), image);
     await expect(service.createTicket(account(), image)).rejects.toMatchObject({
       code: "RATE_LIMITED",

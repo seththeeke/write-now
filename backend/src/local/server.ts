@@ -128,6 +128,15 @@ export async function handleRequest(
     return uploadBlob(deps, request.headers, request.rawBody ?? Buffer.from(request.body));
   }
   if (request.method === "GET" && path.startsWith(`${BLOBS_PATH}/`)) return readBlob(deps, url);
+  if (request.method === "GET" && path.startsWith("/media/qr/")) {
+    /* QR images, served under the path CloudFront serves them in the stages. */
+    const object = await deps.providers.blobs.readPublic(
+      `public/qr/${decodeURIComponent(path.slice(10))}`,
+    );
+    return object === undefined
+      ? jsonReply(404, { error: { code: "NOT_FOUND", message: "No such image.", details: {} } })
+      : { status: 200, headers: { "content-type": object.contentType }, body: object.body };
+  }
   if (request.method === "POST" && path === "/local/seed") {
     const parsed = SeedSetSchema.safeParse(
       (JSON.parse(request.body || "{}") as { set?: unknown }).set,

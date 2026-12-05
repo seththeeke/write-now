@@ -13,11 +13,19 @@ describe("public bundle", () => {
   it("lists the catalog routes as PUBLIC", () => {
     expect(
       publicRoutes.map((route) => `${route.method} ${route.path} ${route.minimumTier}`),
-    ).toEqual(["GET /v1/stationery PUBLIC", "GET /v1/fonts PUBLIC"]);
+    ).toEqual([
+      "GET /v1/stationery PUBLIC",
+      "GET /v1/fonts PUBLIC",
+      "GET /v1/public/letters/{id} PUBLIC",
+    ]);
   });
 
   it("serves both catalogs, cacheable for an hour", async () => {
-    const route = createPublicRouter({ catalog: createCatalogService(), log: memoryLogger().log });
+    const route = createPublicRouter({
+      catalog: createCatalogService(),
+      publicLetters: undefined,
+      log: memoryLogger().log,
+    });
     const stationery = await route(apiEvent("GET /v1/stationery"));
     expect(stationery.headers).toMatchObject({ "cache-control": "public, max-age=3600" });
     expect(
@@ -28,8 +36,37 @@ describe("public bundle", () => {
     expect((JSON.parse(String(fonts.body)) as { fonts: unknown[] }).fonts).toHaveLength(219);
   });
 
-  it("builds the deployed router once", async () => {
-    expect(deployedPublicRouter()).toBe(deployedPublicRouter());
+  it("serves public letters where the stage has them, and 404 where it does not", async () => {
+    const event = { ...apiEvent("GET /v1/public/letters/{id}"), pathParameters: { id: "l1" } };
+    const without = createPublicRouter({
+      catalog: createCatalogService(),
+      publicLetters: undefined,
+      log: memoryLogger().log,
+    });
+    expect((await without(event)).statusCode).toBe(404);
+    const letter = {
+      id: "l1",
+      title: "Hi",
+      authorName: "Ada",
+      content: {
+        version: 1 as const,
+        blocks: [{ type: "paragraph" as const, align: "LEFT" as const, runs: [] }],
+      },
+      fontFamily: "Caveat",
+      imageUrls: {},
+    };
+    const withLetters = createPublicRouter({
+      catalog: createCatalogService(),
+      publicLetters: { get: () => Promise.resolve(letter) },
+      log: memoryLogger().log,
+    });
+    const reply = await withLetters(event);
+    expect(JSON.parse(String(reply.body))).toEqual(letter);
+    expect(reply.headers).toMatchObject({ "cache-control": "no-store" });
+  });
+
+  it("builds the deployed router once, with public letters when the stage has tables", async () => {
+    expect(deployedPublicRouter({})).toBe(deployedPublicRouter({}));
     expect((await handler(apiEvent("GET /v1/fonts"))).statusCode).toBe(200);
     expect(json(200, {}).headers).toMatchObject({ "cache-control": "no-store" });
   });

@@ -2,31 +2,24 @@ import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import { logger, type Logger } from "../../../logger";
 import { createAccountService, type AccountService } from "../../../service/account/accountService";
 import { createCatalogService } from "../../../service/catalog/catalogService";
-import {
-  createLetterService,
-  UNLIMITED_CREDITS,
-  type LetterService,
-} from "../../../service/letter/letterService";
 import { createS3BlobStore } from "../../../service/blobs/s3BlobStore";
 import { createDynamoStorage, requiredEnv, tableNamesFrom } from "../../../service/storage";
-import { createUploadService, type UploadService } from "../../../service/upload/uploadService";
+import { createLetterServices, type LetterServices } from "../../../service/letterServices";
 import type { ApiResult } from "../shared/responses";
 import type { ResolveOptions } from "../shared/resolveCaller";
 import { createRouter, type Router } from "../shared/router";
 import { createLetterControllers } from "./letterControllers";
 import { lettersRoutes } from "./lettersRoutes";
 
-export interface LettersBundleDeps {
+export interface LettersBundleDeps extends Omit<LetterServices, "publicLetters"> {
   accounts: AccountService;
-  letters: LetterService;
-  uploads: UploadService;
   auth: ResolveOptions;
   log: Logger;
 }
 
 /** The bundle's router, used by the deployed handler and by the local server. */
 export function createLettersRouter(deps: LettersBundleDeps): Router {
-  const [list, create, get, update, remove, upload] = lettersRoutes;
+  const [list, create, get, update, remove, upload, share, inbox, unlock] = lettersRoutes;
   const controllers = createLetterControllers(deps);
   return createRouter(
     [
@@ -36,6 +29,9 @@ export function createLettersRouter(deps: LettersBundleDeps): Router {
       { route: update, controller: controllers.update },
       { route: remove, controller: controllers.remove },
       { route: upload, controller: controllers.upload },
+      { route: share, controller: controllers.share },
+      { route: inbox, controller: controllers.inbox },
+      { route: unlock, controller: controllers.unlock },
     ],
     deps.log,
   );
@@ -48,12 +44,15 @@ export function deployedLettersRouter(env: NodeJS.ProcessEnv): Router {
   if (router !== undefined) return router;
   const log = logger.child({ bundle: "letters" });
   const storage = createDynamoStorage(tableNamesFrom(env));
-  const uploads = createUploadService({
-    uploads: storage.uploads,
+  const services = createLetterServices({
+    storage,
     blobs: createS3BlobStore({ bucket: requiredEnv(env, "UPLOADS_BUCKET") }),
+    catalog: createCatalogService(),
+    siteUrl: requiredEnv(env, "SITE_URL"),
     now: Date.now,
   });
   router = createLettersRouter({
+    ...services,
     accounts: createAccountService({
       accounts: storage.accounts,
       letters: storage.letters,
@@ -61,14 +60,6 @@ export function deployedLettersRouter(env: NodeJS.ProcessEnv): Router {
       systemAccountId: env["WRITENOW_SYSTEM_ACCOUNT_ID"],
       log,
     }),
-    letters: createLetterService({
-      letters: storage.letters,
-      catalog: createCatalogService(),
-      credits: UNLIMITED_CREDITS,
-      uploads,
-      now: Date.now,
-    }),
-    uploads,
     auth: { allowDevHeader: false },
     log,
   });

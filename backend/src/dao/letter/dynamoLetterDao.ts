@@ -6,7 +6,7 @@ import {
   UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
 import { ConflictError, NotFoundError } from "../../models/errors";
-import { LetterItemSchema, type LetterItem } from "../../models/letter";
+import { InboxLetterSchema, LetterItemSchema, type LetterItem } from "../../models/letter";
 import {
   combine,
   conditionExpression,
@@ -16,7 +16,8 @@ import {
   updateExpression,
   type DocumentClient,
 } from "../shared/dynamo";
-import type { LetterDao } from "./letterDao";
+import type { Condition } from "../shared/dynamo";
+import type { Expectation, LetterDao } from "./letterDao";
 
 export interface DynamoLetterDaoOptions {
   client: () => DocumentClient;
@@ -95,6 +96,49 @@ export function createDynamoLetterDao(options: DynamoLetterDaoOptions): LetterDa
     },
     async delete(id) {
       await client().send(new DeleteCommand({ TableName: letterTable, Key: { id } }));
+    },
+    async listByReceiver(email, { limit = 50, cursor } = {}) {
+      const start = decodeCursor(cursor);
+      const result = await client().send(
+        new QueryCommand({
+          TableName: letterTable,
+          IndexName: "ReceiverEmailIndex",
+          KeyConditionExpression: "#k = :v",
+          ExpressionAttributeNames: { "#k": "receiverEmail" },
+          ExpressionAttributeValues: { ":v": email },
+          ScanIndexForward: false,
+          Limit: limit,
+          ...(start === undefined ? {} : { ExclusiveStartKey: start }),
+        }),
+      );
+      const next = encodeCursor(result.LastEvaluatedKey);
+      return {
+        items: (result.Items ?? []).map((item) => InboxLetterSchema.parse(item)),
+        ...(next === undefined ? {} : { cursor: next }),
+      };
+    },
+    async patch(id, changes, expect?: Expectation) {
+      const conditions: Condition[] = [{ exists: "id" }];
+      if (expect !== undefined) {
+        conditions.push(
+          expect.orAbsent === true
+            ? { absentOrEquals: expect.attribute, value: expect.equals }
+            : { equals: expect.attribute, value: expect.equals },
+        );
+      }
+      try {
+        await client().send(
+          new UpdateCommand({
+            TableName: letterTable,
+            Key: { id },
+            ...combine(updateExpression(changes), conditionExpression(conditions)),
+          }),
+        );
+        return true;
+      } catch (error: unknown) {
+        if (isConditionFailure(error)) return false;
+        throw error;
+      }
     },
   };
 }

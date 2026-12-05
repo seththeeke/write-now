@@ -27,5 +27,7 @@ export interface BlobStore {
   /** The object's size and type, or undefined when it does not exist. */
   head(key: string): Promise<BlobInfo | undefined>;
   delete(key: string): Promise<void>;
+  /** Writes an object the server made itself, such as a QR image. */
+  put(key: string, body: Buffer, contentType: string): Promise<void>;
   status(): Promise<{ available: boolean; detail: string }>;
 }

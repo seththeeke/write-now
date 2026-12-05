@@ -4,7 +4,6 @@ import type { UploadDao } from "./uploadDao";
 /** `UploadDao` in memory, for the local server and unit tests. */
 export function createInMemoryUploadDao(): UploadDao & { reset(): void } {
   const uploads = new Map<string, UploadItem>();
-  const days = new Map<string, number>();
   const key = (accountId: string, id: string): string => `${accountId}/${id}`;
   return {
     get: (accountId, uploadId) => {
@@ -27,15 +26,8 @@ export function createInMemoryUploadDao(): UploadDao & { reset(): void } {
       uploads.delete(key(accountId, uploadId));
       return Promise.resolve();
     },
-    reserve: (accountId, day, limit) => {
-      const count = days.get(key(accountId, day)) ?? 0;
-      if (count >= limit) return Promise.resolve(false);
-      days.set(key(accountId, day), count + 1);
-      return Promise.resolve(true);
-    },
     reset: () => {
       uploads.clear();
-      days.clear();
     },
   };
 }

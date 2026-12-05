@@ -9,4 +9,7 @@ export const lettersRoutes = [
   { method: "PATCH", path: "/v1/letters/{id}", minimumTier: "USER" },
   { method: "DELETE", path: "/v1/letters/{id}", minimumTier: "USER" },
   { method: "POST", path: "/v1/uploads", minimumTier: "USER" },
+  { method: "POST", path: "/v1/letters/{id}/share", minimumTier: "USER" },
+  { method: "GET", path: "/v1/inbox", minimumTier: "USER" },
+  { method: "POST", path: "/v1/inbox/unlock", minimumTier: "USER" },
 ] as const;

@@ -6,7 +6,6 @@ import { createPublicRouter } from "../controller/web-api/public/handler";
 import type { Router } from "../controller/web-api/shared/router";
 import { createAccountService } from "../service/account/accountService";
 import { createCatalogService } from "../service/catalog/catalogService";
-import { createLetterService, UNLIMITED_CREDITS } from "../service/letter/letterService";
 import { createHealthService } from "../service/health/healthService";
 import {
   createLocalBlobStore,
@@ -14,7 +13,7 @@ import {
   memoryBacking,
   type LocalBlobStore,
 } from "../service/blobs/localBlobStore";
-import { createUploadService } from "../service/upload/uploadService";
+import { createLetterServices } from "../service/letterServices";
 import type { CapabilityName, Settings } from "./settings";
 import { LOCAL_SYSTEM_ACCOUNT_ID } from "./seeds";
 import { createStorage, type Storage } from "./storage";
@@ -25,6 +24,9 @@ import { LOCAL_BLOBS_DIR } from "./staticFiles";
  * every provider and bundle router once per process from the settings, so state
  * lasts until the server stops. Nothing else constructs a provider locally.
  */
+
+/** The web app's address on a developer machine, which share links and QR codes point at. */
+export const LOCAL_SITE_URL = "http://localhost:5173";
 
 export interface CapabilityStatus {
   name: CapabilityName;
@@ -52,8 +54,14 @@ export function createProviders(settings: Settings, log: Logger): Providers {
       settings.capabilities.blobs === "disk" ? diskBacking(LOCAL_BLOBS_DIR) : memoryBacking(),
     baseUrl: () => baseUrl,
   });
-  const uploads = createUploadService({ uploads: storage.uploads, blobs, now: Date.now });
   const catalog = createCatalogService();
+  const services = createLetterServices({
+    storage,
+    blobs,
+    catalog,
+    siteUrl: LOCAL_SITE_URL,
+    now: Date.now,
+  });
   const accounts = createAccountService({
     accounts: storage.accounts,
     letters: storage.letters,
@@ -66,17 +74,14 @@ export function createProviders(settings: Settings, log: Logger): Providers {
       health: createHealthService({ stage: "LOCAL" }),
       log: log.child({ bundle: "health" }),
     }),
-    public: createPublicRouter({ catalog, log: log.child({ bundle: "public" }) }),
+    public: createPublicRouter({
+      catalog,
+      publicLetters: services.publicLetters,
+      log: log.child({ bundle: "public" }),
+    }),
     letters: createLettersRouter({
+      ...services,
       accounts,
-      letters: createLetterService({
-        letters: storage.letters,
-        catalog,
-        credits: UNLIMITED_CREDITS,
-        uploads,
-        now: Date.now,
-      }),
-      uploads,
       auth: { allowDevHeader: true },
       log: log.child({ bundle: "letters" }),
     }),

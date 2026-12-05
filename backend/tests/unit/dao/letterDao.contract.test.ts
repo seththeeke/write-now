@@ -32,6 +32,79 @@ const implementations: [string, () => LetterDao][] = [
 ];
 
 describe.each(implementations)("LetterDao contract: %s", (_name, build) => {
+  it("lists letters sent to an email, newest first, by page, with the inbox fields", async () => {
+    const dao = build();
+    for (const [id, sent] of [
+      ["s1", 10],
+      ["s2", 30],
+      ["s3", 20],
+    ] as const) {
+      await dao.create(
+        letter(id, "author", 1, {
+          receiverEmail: "r@x.co",
+          sentTimestamp: sent,
+          content: {
+            version: 1,
+            blocks: [{ type: "paragraph", align: "LEFT", runs: [{ text: "Secret" }] }],
+          },
+        }),
+      );
+    }
+    await dao.create(letter("draft", "author", 1, { receiverEmail: "r@x.co" }));
+    const first = await dao.listByReceiver("r@x.co", { limit: 2 });
+    expect(first.items.map((item) => item.id)).toEqual(["s2", "s3"]);
+    expect(first.items[0]?.content).toBeUndefined();
+    expect(first.items[0]?.accountId).toBe("author");
+    const second = await dao.listByReceiver("r@x.co", {
+      limit: 2,
+      ...(first.cursor === undefined ? {} : { cursor: first.cursor }),
+    });
+    expect(second.items.map((item) => item.id)).toEqual(["s1"]);
+    expect(second.cursor).toBeUndefined();
+    expect((await dao.listByReceiver("other@x.co")).items).toEqual([]);
+  });
+
+  it("patches share state without a revision, under an optional expectation", async () => {
+    const dao = build();
+    await dao.create(letter("p1", "a1", 5, { lockStatus: "LOCKED", letterCode: "ABC" }));
+    expect(await dao.patch("p1", { shareType: "URL", letterCode: undefined })).toBe(true);
+    expect(await dao.get("p1")).toMatchObject({
+      shareType: "URL",
+      revision: 0,
+      lastModifiedTimestamp: 5,
+    });
+    expect((await dao.get("p1"))?.letterCode).toBeUndefined();
+    expect(
+      await dao.patch(
+        "p1",
+        { lockStatus: "UNLOCKED" },
+        { attribute: "lockStatus", equals: "LOCKED" },
+      ),
+    ).toBe(true);
+    expect(
+      await dao.patch(
+        "p1",
+        { lockStatus: "UNLOCKED" },
+        { attribute: "lockStatus", equals: "LOCKED" },
+      ),
+    ).toBe(false);
+    expect(
+      await dao.patch(
+        "p1",
+        { openCount: 1 },
+        { attribute: "openCount", equals: 0, orAbsent: true },
+      ),
+    ).toBe(true);
+    expect(
+      await dao.patch(
+        "p1",
+        { openCount: 1 },
+        { attribute: "openCount", equals: 0, orAbsent: true },
+      ),
+    ).toBe(false);
+    expect(await dao.patch("missing", { shareType: "URL" })).toBe(false);
+  });
+
   it("creates, gets, refuses a duplicate id, and deletes", async () => {
     const dao = build();
     await dao.create(letter("l1", "a1", 10, { body: "Hi" }));

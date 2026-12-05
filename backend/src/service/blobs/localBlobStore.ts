@@ -85,6 +85,8 @@ export interface LocalBlobStore extends BlobStore {
   accept(fields: Record<string, string>, body: Buffer, contentType: string): Promise<UploadOutcome>;
   /** Reads an object for a URL from `presignRead`. */
   read(key: string, expires: number): Promise<{ body: Buffer; contentType: string } | undefined>;
+  /** Reads an object under `public/`, which CloudFront serves without a signature in the stages. */
+  readPublic(key: string): Promise<{ body: Buffer; contentType: string } | undefined>;
   reset(): Promise<void>;
   describe: string;
 }
@@ -126,16 +128,20 @@ export function createLocalBlobStore(options: LocalBlobStoreOptions): LocalBlobS
         : { size: object.body.length, contentType: object.contentType };
     },
     delete: (key) => backing.remove(key),
+    put: (key, body, contentType) => backing.write(key, body, contentType),
+    readPublic: (key) =>
+      key.startsWith("public/") ? backing.read(key) : Promise.resolve(undefined),
     status: () => Promise.resolve({ available: true, detail: backing.describe }),
     async accept(fields, body, contentType) {
-      const ticket = tickets.get(fields["token"] ?? "");
+      const token = fields["token"] ?? "";
+      const ticket = tickets.get(token);
       if (ticket === undefined || ticket.expiresAt < now() || ticket.key !== fields["key"])
         return { ok: false, status: 403, message: "The upload grant is not valid." };
       if (fields["Content-Type"] !== ticket.contentType || contentType !== ticket.contentType)
         return { ok: false, status: 400, message: "The content type does not match the grant." };
       if (body.length === 0 || body.length > ticket.maxBytes)
         return { ok: false, status: 400, message: "The file size is outside the grant." };
-      tickets.delete(fields["token"] ?? "");
+      tickets.delete(token);
       await backing.write(ticket.key, body, ticket.contentType);
       return { ok: true, key: ticket.key };
     },

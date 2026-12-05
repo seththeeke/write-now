@@ -14,6 +14,12 @@ import type { CatalogService } from "../catalog/catalogService";
 import type { UploadService } from "../upload/uploadService";
 import { contentOf, plainText, PREVIEW_LENGTH, previewOf, stationeryKeyOf } from "./legacyContent";
 
+/** What a recipient receives in place of a sealed letter's content. */
+const SEALED_CONTENT: LetterContent = {
+  version: 1,
+  blocks: [{ type: "paragraph", align: "LEFT", runs: [] }],
+};
+
 /** The font a letter uses when it names none, as the legacy app did. */
 export const DEFAULT_FONT = "La Belle Aurore";
 
@@ -181,7 +187,16 @@ export function createLetterService(deps: LetterServiceDeps): LetterService {
       const letter = await deps.letters.get(id);
       if (letter === undefined) throw new NotFoundError();
       if (letter.accountId === account.id) return respond(letter, true);
-      if (isRecipient(letter, caller)) return respond({ ...letter, letterCode: undefined }, false);
+      if (isRecipient(letter, caller)) {
+        /* A sealed letter shows its recipient only its title until the code opens it. */
+        const sealed = letter.lockStatus === "LOCKED";
+        return respond(
+          sealed
+            ? { ...letter, letterCode: undefined, content: SEALED_CONTENT, body: undefined }
+            : { ...letter, letterCode: undefined },
+          false,
+        );
+      }
       throw new NotFoundError();
     },
 

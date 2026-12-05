@@ -6,20 +6,14 @@ import {
   handler,
 } from "../../../../../src/controller/web-api/letters/handler";
 import { lettersRoutes } from "../../../../../src/controller/web-api/letters/lettersRoutes";
-import { createInMemoryAccountDao } from "../../../../../src/dao/account/inMemoryAccountDao";
-import { createInMemoryLetterDao } from "../../../../../src/dao/letter/inMemoryLetterDao";
-import { createInMemoryUploadDao } from "../../../../../src/dao/upload/inMemoryUploadDao";
 import { createAccountService } from "../../../../../src/service/account/accountService";
 import {
   createLocalBlobStore,
   memoryBacking,
 } from "../../../../../src/service/blobs/localBlobStore";
 import { createCatalogService } from "../../../../../src/service/catalog/catalogService";
-import {
-  createLetterService,
-  UNLIMITED_CREDITS,
-} from "../../../../../src/service/letter/letterService";
-import { createUploadService } from "../../../../../src/service/upload/uploadService";
+import { createLetterServices } from "../../../../../src/service/letterServices";
+import { createStorage } from "../../../../../src/local/storage";
 import { memoryLogger } from "../../../../support/events";
 
 const DEV = { "x-dev-caller": "USER:s1:ada@example.com" };
@@ -47,27 +41,22 @@ function event(
 
 function router() {
   const log = memoryLogger().log;
-  const letterDao = createInMemoryLetterDao();
+  const storage = createStorage("memory");
   const accounts = createAccountService({
-    accounts: createInMemoryAccountDao(),
-    letters: letterDao,
+    accounts: storage.accounts,
+    letters: storage.letters,
     now: () => 1,
     systemAccountId: undefined,
     log,
   });
-  const uploads = createUploadService({
-    uploads: createInMemoryUploadDao(),
+  const services = createLetterServices({
+    storage,
     blobs: createLocalBlobStore({ backing: memoryBacking(), baseUrl: () => "http://b" }),
-    now: () => 1,
-  });
-  const letters = createLetterService({
-    letters: letterDao,
     catalog: createCatalogService(),
-    credits: UNLIMITED_CREDITS,
-    uploads,
+    siteUrl: "https://site.test",
     now: () => 2,
   });
-  return createLettersRouter({ accounts, letters, uploads, auth: { allowDevHeader: true }, log });
+  return createLettersRouter({ ...services, accounts, auth: { allowDevHeader: true }, log });
 }
 
 const draft = {
@@ -91,6 +80,9 @@ describe("letters bundle", () => {
       "PATCH /v1/letters/{id}",
       "DELETE /v1/letters/{id}",
       "POST /v1/uploads",
+      "POST /v1/letters/{id}/share",
+      "GET /v1/inbox",
+      "POST /v1/inbox/unlock",
     ]);
   });
 
@@ -126,6 +118,49 @@ describe("letters bundle", () => {
     expect(body(ticket)).toMatchObject({ url: "http://b/local/blobs" });
   });
 
+  it("shares a sealed letter, lists it in the recipient's inbox, and unlocks it with its code", async () => {
+    const route = router();
+    const id = String(body(await route(event("POST /v1/letters", { body: draft })))["id"]);
+    const bad = await route(
+      event("POST /v1/letters/{id}/share", {
+        id,
+        body: { mode: "SECRET_CODE", visibility: "PRIVATE" },
+      }),
+    );
+    expect(body(bad)).toMatchObject({ error: { code: "VALIDATION_ERROR" } });
+    const shared = await route(
+      event("POST /v1/letters/{id}/share", {
+        id,
+        body: { mode: "SECRET_CODE", visibility: "PRIVATE", receiverEmail: "Bob@Example.com" },
+      }),
+    );
+    expect(shared.statusCode).toBe(200);
+    const code = String(body(shared)["letterCode"]);
+    expect(body(shared)).toMatchObject({
+      url: `https://site.test/letters/${id}`,
+      share: { locked: true },
+    });
+    const bob = { "x-dev-caller": "USER:s2:bob@example.com" };
+    const inbox = await route(event("GET /v1/inbox", { headers: bob }));
+    expect(body(inbox)).toMatchObject({ letters: [{ id, locked: true, title: "Hi" }] });
+    expect(
+      body(await route(event("GET /v1/inbox", { headers: bob, query: { cursor: "" } }))),
+    ).toMatchObject({
+      error: { code: "VALIDATION_ERROR" },
+    });
+    const wrong = await route(
+      event("POST /v1/inbox/unlock", { headers: bob, body: { letterId: id, code: "NOPE" } }),
+    );
+    expect(wrong.statusCode).toBe(404);
+    const opened = await route(
+      event("POST /v1/inbox/unlock", {
+        headers: bob,
+        body: { letterId: id, code: code.toLowerCase() },
+      }),
+    );
+    expect(body(opened)).toMatchObject({ id, isAuthor: false, share: { locked: false } });
+  });
+
   it("builds the deployed router from the environment, once", async () => {
     expect(() => deployedLettersRouter({})).toThrow("ACCOUNT_TABLE is not set.");
     const first = deployedLettersRouter({
@@ -133,6 +168,7 @@ describe("letters bundle", () => {
       LETTER_TABLE: "l",
       LIBRARY_TABLE: "lib",
       UPLOADS_BUCKET: "u",
+      SITE_URL: "https://site.test",
       AWS_REGION: "us-east-1",
     });
     expect(deployedLettersRouter({})).toBe(first);

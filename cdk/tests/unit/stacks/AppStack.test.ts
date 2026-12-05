@@ -140,7 +140,18 @@ describe("AppStack", () => {
         },
       });
     }
-    t.resourcePropertiesCountIs("AWS::ApiGatewayV2::Route", { AuthorizationType: "JWT" }, 8);
+    t.resourcePropertiesCountIs("AWS::ApiGatewayV2::Route", { AuthorizationType: "JWT" }, 11);
+    for (const name of ["Letters", "Public"]) {
+      t.hasResourceProperties("AWS::Lambda::Function", {
+        FunctionName: `WriteNow-${name}-Test`,
+        Environment: {
+          Variables: Match.objectLike({
+            SITE_URL: Match.anyValue(),
+            LETTER_TABLE: Match.anyValue(),
+          }),
+        },
+      });
+    }
     t.hasResourceProperties("AWS::Lambda::Function", {
       FunctionName: "WriteNow-Letters-Test",
       Environment: { Variables: Match.objectLike({ UPLOADS_BUCKET: Match.anyValue() }) },
@@ -156,6 +167,10 @@ describe("AppStack", () => {
     );
     expect(prod).not.toContain("WriteNow-Accounts-Prod");
     expect(prod).not.toContain("WriteNow-Letters-Prod");
+    const publicProd = Object.values(
+      template(appStack("Prod").stack).findResources("AWS::Lambda::Function"),
+    ).find((resource) => JSON.stringify(resource).includes("WriteNow-Public-Prod"));
+    expect(JSON.stringify(publicProd)).not.toContain("LETTER_TABLE");
   });
 
   it("lets the web app reach Cognito and tells it the pool and web client", () => {

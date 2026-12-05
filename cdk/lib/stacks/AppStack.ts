@@ -10,6 +10,7 @@ import { ApiBundle } from "../constructs/ApiBundle";
 import {
   PRERENDERED_PATHS,
   QR_PATH,
+  QR_PREFIX,
   STATIONERY_PATH,
   STATIONERY_PREFIX,
   UPLOADS_PREFIX,
@@ -71,12 +72,12 @@ export class AppStack extends Stack {
       description: "GET /v1/health",
       routes: healthRoutes,
     });
-    new ApiBundle(this, "Public", {
+    const publicBundle = new ApiBundle(this, "Public", {
       stage: props.stage,
       api: http.api,
       bundle: "public",
       name: "Public",
-      description: "Public catalogs",
+      description: "Public catalogs and letters",
       routes: publicRoutes,
     });
     const stationeryTable = props.stateful.legacy.Stationery;
@@ -87,7 +88,8 @@ export class AppStack extends Stack {
         version: catalogVersion(),
       });
     }
-    this.addAccountBundles(props, http);
+    const letters = this.addAccountBundles(props, http);
+    const sitePages = [...this.addPublicLetters(props, publicBundle), ...letters];
     this.apiUrl =
       names === null
         ? http.url
@@ -144,6 +146,8 @@ export class AppStack extends Stack {
       });
     }
     this.webUrl = names === null ? web.defaultUrl : `https://${names.site}`;
+    /* Share links and QR codes point at the site. */
+    for (const bundle of sitePages) bundle.handler.function.addEnvironment("SITE_URL", this.webUrl);
 
     this.addAlarms(props);
 
@@ -166,9 +170,10 @@ export class AppStack extends Stack {
    * the legacy-shaped tables, which Prod holds only after the cutover imports them,
    * so Prod creates them then (docs/specs/02-infrastructure.md section 7.1).
    */
-  private addAccountBundles(props: AppStackProps, http: HttpApi): void {
+  private addAccountBundles(props: AppStackProps, http: HttpApi): ApiBundle[] {
     const { Account: accountTable, Document: letterTable } = props.stateful.legacy;
-    if (accountTable === undefined || letterTable === undefined) return;
+    if (accountTable === undefined || letterTable === undefined) return [];
+    const needSite: ApiBundle[] = [];
     const library = props.stateful.library;
     const bundles = [
       {
@@ -213,8 +218,31 @@ export class AppStack extends Stack {
           "s3:GetObject",
           "s3:DeleteObject",
         ]);
+        /* QR images go under public/qr/, which CloudFront serves at /media/qr/. */
+        props.stateful.attachments.grantPrefix(bundle.handler.role, QR_PREFIX, ["s3:PutObject"]);
+        needSite.push(bundle);
       }
     }
+    return needSite;
+  }
+
+  /**
+   * Public letters (docs/specs/03-backend.md section 2.12 rule 3) read the letter
+   * tables, so the public bundle gets them where they exist: Test now, Prod after
+   * the cutover. Until then the route answers 404.
+   */
+  private addPublicLetters(props: AppStackProps, bundle: ApiBundle): ApiBundle[] {
+    const { Account: accountTable, Document: letterTable } = props.stateful.legacy;
+    if (accountTable === undefined || letterTable === undefined) return [];
+    const library = props.stateful.library;
+    const fn = bundle.handler.function;
+    fn.addEnvironment("ACCOUNT_TABLE", accountTable.tableName);
+    fn.addEnvironment("LETTER_TABLE", letterTable.tableName);
+    fn.addEnvironment("LIBRARY_TABLE", library.tableName);
+    fn.addEnvironment("UPLOADS_BUCKET", props.stateful.attachments.bucketName);
+    for (const table of [accountTable, letterTable, library]) table.grantData(fn);
+    props.stateful.attachments.grantPrefix(bundle.handler.role, UPLOADS_PREFIX, ["s3:GetObject"]);
+    return [bundle];
   }
 
   /**

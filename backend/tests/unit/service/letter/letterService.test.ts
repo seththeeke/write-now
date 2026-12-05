@@ -1,3 +1,5 @@
+import { createInMemoryRateDao } from "../../../../src/dao/rate/inMemoryRateDao";
+import { createRateLimiter } from "../../../../src/service/rate/rateLimiter";
 import { describe, expect, it, vi } from "vitest";
 import { createInMemoryLetterDao } from "../../../../src/dao/letter/inMemoryLetterDao";
 import { createInMemoryUploadDao } from "../../../../src/dao/upload/inMemoryUploadDao";
@@ -49,6 +51,7 @@ function setup() {
   const uploads = createUploadService({
     uploads: uploadDao,
     blobs,
+    limiter: createRateLimiter(createInMemoryRateDao(), () => 1_000),
     now: () => 1_000,
     newId: () => `u${String((uploadId += 1))}`,
   });

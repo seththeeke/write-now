@@ -6,6 +6,13 @@ import { LetterRevisionResponseSchema } from "../../../models/api/letterRevision
 import { UpdateLetterRequestSchema } from "../../../models/api/updateLetterRequest";
 import { CreateUploadRequestSchema } from "../../../models/api/createUploadRequest";
 import { UploadTicketSchema } from "../../../models/api/uploadTicket";
+import { InboxResponseSchema } from "../../../models/api/inbox";
+import { LetterResponseSchema as UnlockedLetterSchema } from "../../../models/api/letter";
+import { ShareLetterRequestSchema } from "../../../models/api/shareLetterRequest";
+import { ShareResultSchema } from "../../../models/api/shareResult";
+import { UnlockRequestSchema } from "../../../models/api/unlockRequest";
+import type { InboxService } from "../../../service/inbox/inboxService";
+import type { ShareService } from "../../../service/share/shareService";
 import { ValidationError } from "../../../models/errors";
 import type { AccountService } from "../../../service/account/accountService";
 import type { LetterService } from "../../../service/letter/letterService";
@@ -19,6 +26,8 @@ export interface LetterControllerDeps {
   accounts: AccountService;
   letters: LetterService;
   uploads: UploadService;
+  shares: ShareService;
+  inbox: InboxService;
   auth: ResolveOptions;
 }
 
@@ -35,7 +44,10 @@ async function signedIn(deps: LetterControllerDeps, event: Parameters<Controller
 
 export function createLetterControllers(
   deps: LetterControllerDeps,
-): Record<"list" | "create" | "get" | "update" | "remove" | "upload", Controller> {
+): Record<
+  "list" | "create" | "get" | "update" | "remove" | "upload" | "share" | "inbox" | "unlock",
+  Controller
+> {
   return {
     list: async (event) => {
       const { account } = await signedIn(deps, event);
@@ -81,6 +93,30 @@ export function createLetterControllers(
       const request = parseBody(event, CreateUploadRequestSchema);
       const { account } = await signedIn(deps, event);
       return json(201, UploadTicketSchema.parse(await deps.uploads.createTicket(account, request)));
+    },
+    share: async (event) => {
+      const id = pathParameter(event, "id");
+      const request = parseBody(event, ShareLetterRequestSchema);
+      const { account } = await signedIn(deps, event);
+      return json(200, ShareResultSchema.parse(await deps.shares.share(account, id, request)));
+    },
+    inbox: async (event) => {
+      const { caller } = await signedIn(deps, event);
+      const query = ListQuerySchema.pick({ cursor: true }).safeParse(
+        event.queryStringParameters ?? {},
+      );
+      if (!query.success)
+        throw new ValidationError("The query is not valid.", { fields: ["cursor"] });
+      const page = await deps.inbox.list(caller, query.data.cursor);
+      return json(200, InboxResponseSchema.parse(page));
+    },
+    unlock: async (event) => {
+      const request = parseBody(event, UnlockRequestSchema);
+      const { caller, account } = await signedIn(deps, event);
+      return json(
+        200,
+        UnlockedLetterSchema.parse(await deps.inbox.unlock(account, caller, request)),
+      );
     },
   };
 }
