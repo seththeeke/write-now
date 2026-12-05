@@ -140,7 +140,11 @@ describe("AppStack", () => {
         },
       });
     }
-    t.resourcePropertiesCountIs("AWS::ApiGatewayV2::Route", { AuthorizationType: "JWT" }, 11);
+    t.resourcePropertiesCountIs("AWS::ApiGatewayV2::Route", { AuthorizationType: "JWT" }, 15);
+    t.hasResourceProperties("AWS::Lambda::Function", {
+      FunctionName: "WriteNow-Safety-Test",
+      Environment: { Variables: Match.objectLike({ EVENTS_TOPIC_ARN: Match.anyValue() }) },
+    });
     for (const name of ["Letters", "Public"]) {
       t.hasResourceProperties("AWS::Lambda::Function", {
         FunctionName: `WriteNow-${name}-Test`,

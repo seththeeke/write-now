@@ -8,6 +8,8 @@ import type { NotifyDao } from "../dao/notify/notifyDao";
 import { createDynamoRateDao } from "../dao/rate/dynamoRateDao";
 import { createDynamoReceiptDao } from "../dao/receipt/dynamoReceiptDao";
 import type { ReceiptDao } from "../dao/receipt/receiptDao";
+import { createDynamoSafetyDao } from "../dao/safety/dynamoSafetyDao";
+import type { SafetyDao } from "../dao/safety/safetyDao";
 import type { RateDao } from "../dao/rate/rateDao";
 import { createDynamoUploadDao } from "../dao/upload/dynamoUploadDao";
 import type { UploadDao } from "../dao/upload/uploadDao";
@@ -27,6 +29,7 @@ export interface DynamoStorage {
   rates: RateDao;
   notify: NotifyDao;
   receipts: ReceiptDao;
+  safety: SafetyDao;
 }
 
 /**
@@ -46,6 +49,7 @@ export function createDynamoStorage(tables: TableNames): DynamoStorage {
     rates: createDynamoRateDao({ client: documentClient, libraryTable: tables.library }),
     notify: createDynamoNotifyDao({ client: documentClient, libraryTable: tables.library }),
     receipts: createDynamoReceiptDao({ client: documentClient, libraryTable: tables.library }),
+    safety: createDynamoSafetyDao({ client: documentClient, libraryTable: tables.library }),
   };
 }
 
@@ -65,10 +69,6 @@ export function tableNamesFrom(env: NodeJS.ProcessEnv): TableNames {
     library: read("LIBRARY_TABLE"),
   };
 }
-
-/** Sent-notification markers in the Library table, for the notifications controller. */
-export const createNotifyStorage = (libraryTable: string): NotifyDao =>
-  createDynamoNotifyDao({ client: documentClient, libraryTable });
 
 /** The stationery table's DAO, for the catalog writer. */
 export const createStationeryStorage = (stationeryTable: string): StationeryDao =>

@@ -124,13 +124,18 @@ export function createFakeDynamo(
             : def.indexes?.[input.IndexName];
         if (index === undefined) throw new Error(`Unknown index ${String(input.IndexName)}`);
         const partitionValue = input.ExpressionAttributeValues?.[":v"];
+        /* The one sort key condition the DAOs use: `#k = :v AND begins_with(#s, :p)`. */
+        const prefix = /begins_with\(#s, :p\)/.test(input.KeyConditionExpression ?? "")
+          ? String(input.ExpressionAttributeValues?.[":p"])
+          : undefined;
         const sort = index.sort;
         const matches = [...rows.values()]
           /* Indexes are sparse: an item without the index's sort key is not in it. */
           .filter(
             (item) =>
               item[index.partition] === partitionValue &&
-              (index.sort === undefined || item[index.sort] !== undefined),
+              (index.sort === undefined || item[index.sort] !== undefined) &&
+              (prefix === undefined || String(item[index.sort ?? ""]).startsWith(prefix)),
           )
           .sort((a, b) => {
             if (sort === undefined) return 0;

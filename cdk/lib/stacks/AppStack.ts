@@ -2,6 +2,7 @@ import { CfnOutput, Stack, type StackProps } from "aws-cdk-lib";
 import type { Construct } from "constructs";
 import { accountsRoutes } from "../../../backend/src/controller/web-api/accounts/accountsRoutes";
 import { lettersRoutes } from "../../../backend/src/controller/web-api/letters/lettersRoutes";
+import { safetyRoutes } from "../../../backend/src/controller/web-api/safety/safetyRoutes";
 import { healthRoutes } from "../../../backend/src/controller/web-api/health/healthRoutes";
 import { publicRoutes } from "../../../backend/src/controller/web-api/public/publicRoutes";
 import {
@@ -97,13 +98,16 @@ export class AppStack extends Stack {
         version: catalogVersion(),
       });
     }
-    const letters = this.addAccountBundles(props, http);
-    const notifications = this.addNotifications(props, letters);
+    const bundles = this.addAccountBundles(props, http);
+    /* Letters publish shares and opens, safety publishes reports. */
+    const notifications = this.addNotifications(props, [bundles.letters, bundles.safety]);
     const sitePages = [
       ...this.addPublicLetters(props, publicBundle),
-      ...letters,
+      ...[bundles.letters],
       ...notifications,
-    ].map((bundle) => (bundle instanceof ApiBundle ? bundle.handler : bundle));
+    ].flatMap((bundle) =>
+      bundle === undefined ? [] : [bundle instanceof ApiBundle ? bundle.handler : bundle],
+    );
     this.apiUrl =
       names === null
         ? http.url
@@ -184,10 +188,13 @@ export class AppStack extends Stack {
    * the legacy-shaped tables, which Prod holds only after the cutover imports them,
    * so Prod creates them then (docs/specs/02-infrastructure.md section 7.1).
    */
-  private addAccountBundles(props: AppStackProps, http: HttpApi): ApiBundle[] {
+  private addAccountBundles(
+    props: AppStackProps,
+    http: HttpApi,
+  ): { letters?: ApiBundle; safety?: ApiBundle } {
     const { Account: accountTable, Document: letterTable } = props.stateful.legacy;
-    if (accountTable === undefined || letterTable === undefined) return [];
-    const needSite: ApiBundle[] = [];
+    if (accountTable === undefined || letterTable === undefined) return {};
+    const created: { letters?: ApiBundle; safety?: ApiBundle } = {};
     const library = props.stateful.library;
     const bundles = [
       {
@@ -201,6 +208,12 @@ export class AppStack extends Stack {
         bundle: "letters",
         description: "Letters in the library",
         routes: lettersRoutes,
+      },
+      {
+        id: "Safety",
+        bundle: "safety",
+        description: "Blocks and reports",
+        routes: safetyRoutes,
       },
     ];
     for (const spec of bundles) {
@@ -234,17 +247,21 @@ export class AppStack extends Stack {
         ]);
         /* QR images go under public/qr/, which CloudFront serves at /media/qr/. */
         props.stateful.attachments.grantPrefix(bundle.handler.role, QR_PREFIX, ["s3:PutObject"]);
-        needSite.push(bundle);
+        created.letters = bundle;
       }
+      if (spec.bundle === "safety") created.safety = bundle;
     }
-    return needSite;
+    return created;
   }
 
   /**
    * Events and notification emails where the legacy tables exist, which the
    * consumer reads; the letters bundle publishes to the topic.
    */
-  private addNotifications(props: AppStackProps, publishers: ApiBundle[]): Function[] {
+  private addNotifications(
+    props: AppStackProps,
+    publishers: (ApiBundle | undefined)[],
+  ): Function[] {
     const { Account: account, Document: letter } = props.stateful.legacy;
     if (account === undefined || letter === undefined) return [];
     const notifications = new Notifications(this, "Notifications", {
@@ -252,7 +269,9 @@ export class AppStack extends Stack {
       tables: { account, letter, library: props.stateful.library },
       emailDomain: EMAIL_DOMAIN,
     });
-    for (const bundle of publishers) notifications.connectPublisher(bundle.handler);
+    for (const bundle of publishers) {
+      if (bundle !== undefined) notifications.connectPublisher(bundle.handler);
+    }
     return [notifications.consumer];
   }
 

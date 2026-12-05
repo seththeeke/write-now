@@ -14,6 +14,8 @@ import {
   type LocalBlobStore,
 } from "../service/blobs/localBlobStore";
 import { createLetterServices } from "../service/letterServices";
+import { createSafetyRouter } from "../controller/web-api/safety/handler";
+import { createSafetyService } from "../service/safety/safetyService";
 import { createRecordingEmailSender, type Email } from "../service/email/emailSender";
 import { createSesEmailSender } from "../service/email/sesEmailSender";
 import { createNotificationService } from "../service/notifications/notificationService";
@@ -69,6 +71,7 @@ export function createProviders(settings: Settings, log: Logger): Providers {
   const notifications = createNotificationService({
     accounts: storage.accounts,
     notify: storage.notify,
+    safety: storage.safety,
     email,
     siteUrl: LOCAL_SITE_URL,
     now: Date.now,
@@ -109,6 +112,18 @@ export function createProviders(settings: Settings, log: Logger): Providers {
       accounts,
       auth: { allowDevHeader: true },
       log: log.child({ bundle: "letters" }),
+    }),
+    safety: createSafetyRouter({
+      accounts,
+      safety: createSafetyService({
+        safety: storage.safety,
+        letters: storage.letters,
+        accounts: storage.accounts,
+        events: events.publisher,
+        now: Date.now,
+      }),
+      auth: { allowDevHeader: true },
+      log: log.child({ bundle: "safety" }),
     }),
     accounts: createAccountsRouter({
       accounts,

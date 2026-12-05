@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { publicLettersFrom } from "../../../../src/controller/web-api/public/handler";
 import { createStorage } from "../../../../src/local/storage";
 import { ShareLetterRequestSchema } from "../../../../src/models/api/shareLetterRequest";
+import { AccountSchema } from "../../../../src/models/account";
 import { LetterItemSchema } from "../../../../src/models/letter";
 import { createLocalBlobStore, memoryBacking } from "../../../../src/service/blobs/localBlobStore";
 import { createS3BlobStore } from "../../../../src/service/blobs/s3BlobStore";
@@ -87,13 +88,16 @@ describe("inbox paging and names", () => {
       events: createRecordingPublisher(),
       now: () => 1,
     });
-    const page = await services.inbox.list({
-      sub: "s",
-      email: "bob@x.co",
-      emailVerified: true,
-      groups: [],
-      tier: "USER",
-    });
+    const page = await services.inbox.list(
+      AccountSchema.parse({ id: "bob", username: "bob", email: "bob@x.co", createdTimestamp: 1 }),
+      {
+        sub: "s",
+        email: "bob@x.co",
+        emailVerified: true,
+        groups: [],
+        tier: "USER",
+      },
+    );
     expect(page.letters).toHaveLength(50);
     expect(page.cursor).toBeDefined();
     expect((await authorNames(storage.accounts, []))("nobody")).toBe("A WriteNow writer");

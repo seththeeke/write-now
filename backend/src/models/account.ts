@@ -24,6 +24,9 @@ export const AccountSchema = z.object({
   linkedAt: z.number().optional(),
   migratedAt: z.number().optional(),
   termsAcceptedVersion: z.string().optional(),
+  /** Set when a report's resolution suspends the account (docs/specs/09-admin-features.md section 3). */
+  suspendedAt: z.number().optional(),
+  suspendedBy: z.string().optional(),
 });
 export type Account = z.infer<typeof AccountSchema>;
 
@@ -40,5 +43,7 @@ export type AccountChanges = Partial<
     | "migratedAt"
     | "termsAcceptedVersion"
     | "membershipType"
+    | "suspendedAt"
+    | "suspendedBy"
   >
 >;

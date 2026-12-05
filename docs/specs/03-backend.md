@@ -356,3 +356,11 @@ Bundles that touch a legacy table are created in Prod only when `PROD_CUTOVER_CO
 2. `GET /v1/letters/{id}` returns `readAt` (the first read) to the author of a sent letter and to the recipient, and `openCount` (anonymous public reads) to the author. Deleting a letter deletes its receipts.
 3. `LetterOpened` emails the author when `emailOnOpened` is on, through the queue of leg `BE-7`; a second read sends nothing.
 4. Gates: `backend` build clean, lint 0 warnings, 234 unit tests with every file at 90% or more, 23 functional tests; `cdk` unchanged. Integration in Test: after the recipient opens a shared letter, its author sees `readAt`.
+
+### `BE-9`, 2026-12-05
+
+1. The `safety` bundle serves `GET`, `POST /v1/blocks`, `DELETE /v1/blocks/{accountId}` and `POST /v1/reports`. A reader blocks an author by account or by a letter they received or can read publicly; the list names each author as letters do. Blocks live at `ACCOUNT#<id>` / `BLOCK#<blockedId>`. A blocked author sees no difference: their shares succeed, but the inbox leaves their letters out and the recipient gets no notice.
+2. A report on a received or public letter writes `REPORT#<id>` / `REPORT` (indexed on `GSI1` by `REPORTS#<status>`) and, in the same transaction, `ACCOUNT#<reporter>` / `REPORTED#<letterId>`, which takes the letter out of the reporter's inbox at once; `ReportFiled` emails support through the queue.
+3. `ReportService` lists open reports and resolves each once as `DISMISSED`, `LETTER_REMOVED` (the letter's `moderationStatus` becomes `REMOVED`, hiding it from its recipient and the public route) or `ACCOUNT_SUSPENDED` (also sets the author's `suspendedAt` and `suspendedBy` and disables their user through the identity provider). Its routes arrive with leg `ADM-6`; the identity provider has an in-memory implementation here, and leg `BE-14` adds Cognito.
+4. The bundle deploys where the legacy tables exist and publishes to the events topic. The DynamoDB fake now reads `begins_with` sort key conditions, as the block and report queries use.
+5. Gates: `backend` build clean, lint 0 warnings, every file at 90% or more, 26 functional tests; `cdk` build clean, lint 0 warnings, every file at 90% or more, functional synth with zero cdk-nag findings. Integration in Test: a reader blocks and unblocks an author and reports a letter, between two `itest-` users.

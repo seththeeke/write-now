@@ -6,12 +6,7 @@ import {
   createNotificationService,
   type NotificationService,
 } from "../../../service/notifications/notificationService";
-import {
-  createNotifyStorage,
-  createDynamoStorage,
-  requiredEnv,
-  tableNamesFrom,
-} from "../../../service/storage";
+import { createDynamoStorage, requiredEnv, tableNamesFrom } from "../../../service/storage";
 
 /**
  * The `notifications` controller (docs/specs/03-backend.md section 2.6): each
@@ -46,11 +41,12 @@ export function deployedNotificationsHandler(
 ): (event: SQSEvent) => Promise<SQSBatchResponse> {
   if (handle !== undefined) return handle;
   const log = logger.child({ controller: "notifications" });
-  const tables = tableNamesFrom(env);
+  const storage = createDynamoStorage(tableNamesFrom(env));
   handle = createNotificationsHandler(
     createNotificationService({
-      accounts: createDynamoStorage(tables).accounts,
-      notify: createNotifyStorage(tables.library),
+      accounts: storage.accounts,
+      notify: storage.notify,
+      safety: storage.safety,
       email: createSesEmailSender(),
       siteUrl: requiredEnv(env, "SITE_URL"),
       now: Date.now,

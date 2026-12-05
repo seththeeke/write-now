@@ -10,6 +10,7 @@ import {
 import { createInMemoryAccountDao } from "../../../../src/dao/account/inMemoryAccountDao";
 import { createDynamoNotifyDao } from "../../../../src/dao/notify/dynamoNotifyDao";
 import { createInMemoryNotifyDao } from "../../../../src/dao/notify/inMemoryNotifyDao";
+import { createInMemorySafetyDao } from "../../../../src/dao/safety/inMemorySafetyDao";
 import type { NotifyDao } from "../../../../src/dao/notify/notifyDao";
 import { eventsFor } from "../../../../src/local/events";
 import { AccountSchema } from "../../../../src/models/account";
@@ -56,15 +57,17 @@ async function setup(prefs: Record<string, boolean> = {}) {
   );
   const email = createRecordingEmailSender();
   const notify = createInMemoryNotifyDao();
+  const safety = createInMemorySafetyDao();
   const service = createNotificationService({
     accounts,
     notify,
+    safety,
     email,
     siteUrl: "https://site",
     now: () => 1_000,
     log: memoryLogger().log,
   });
-  return { accounts, email, notify, service };
+  return { accounts, email, notify, service, safety };
 }
 
 describe("notification service", () => {
@@ -99,6 +102,16 @@ describe("notification service", () => {
     await service.handle({ ...shared, eventId: "e2", notifyReceiver: false });
     await service.handle({ ...shared, eventId: "e3", receiverEmail: undefined });
     expect(email.sent).toEqual([]);
+  });
+
+  it("tells a recipient nothing when they blocked the author", async () => {
+    const { service, email, accounts, safety } = await setup();
+    await accounts.createWithClaim(
+      AccountSchema.parse({ id: "bob", username: "bob", email: "bob@x.co", createdTimestamp: 1 }),
+    );
+    await safety.block("bob", "author", 1);
+    await service.handle(shared);
+    expect(email.sent.map((sent) => sent.to)).toEqual(["ada@x.co"]);
   });
 
   it("renders link and QR confirmations", async () => {

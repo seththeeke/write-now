@@ -1,5 +1,6 @@
 import type { AccountDao } from "../../dao/account/accountDao";
 import type { NotifyDao } from "../../dao/notify/notifyDao";
+import type { SafetyDao } from "../../dao/safety/safetyDao";
 import type { Logger } from "../../logger";
 import type { DomainEvent, LetterSharedEvent } from "../../models/events";
 import { emailPreferences } from "../account/accountService";
@@ -20,6 +21,7 @@ const MARKER_SECONDS = 30 * 24 * 3600;
 export interface NotificationServiceDeps {
   accounts: AccountDao;
   notify: NotifyDao;
+  safety: SafetyDao;
   email: EmailSender;
   siteUrl: string;
   now: () => number;
@@ -34,8 +36,7 @@ export interface NotificationService {
  * The emails each event sends (docs/specs/03-backend.md section 2.6). Each send
  * first claims `NOTIFY#<eventId>` / `email#<target>`, so a retried message never
  * sends twice (issue #113, defect L-2); a failed send gives its claim back, so the
- * retry sends it. A blocked author's letter sends its recipient nothing once the
- * safety bundle exists (leg BE-9).
+ * retry sends it.
  */
 export function createNotificationService(deps: NotificationServiceDeps): NotificationService {
   const send = async (eventId: string, to: string, email: Rendered): Promise<void> => {
@@ -61,6 +62,9 @@ export function createNotificationService(deps: NotificationServiceDeps): Notifi
     if (!event.notifyReceiver || event.receiverEmail === undefined) return;
     const reader = await deps.accounts.findByEmail(event.receiverEmail);
     if (reader !== undefined && !emailPreferences(reader).emailOnReceived) return;
+    /* A recipient who blocked the author hears nothing; the author sees no difference. */
+    if (reader !== undefined && (await deps.safety.isBlocked(reader.id, event.authorAccountId)))
+      return;
     await send(
       event.eventId,
       event.receiverEmail,

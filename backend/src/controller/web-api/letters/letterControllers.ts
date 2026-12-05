@@ -101,13 +101,13 @@ export function createLetterControllers(
       return json(200, ShareResultSchema.parse(await deps.shares.share(account, id, request)));
     },
     inbox: async (event) => {
-      const { caller } = await signedIn(deps, event);
+      const { caller, account } = await signedIn(deps, event);
       const query = ListQuerySchema.pick({ cursor: true }).safeParse(
         event.queryStringParameters ?? {},
       );
       if (!query.success)
         throw new ValidationError("The query is not valid.", { fields: ["cursor"] });
-      const page = await deps.inbox.list(caller, query.data.cursor);
+      const page = await deps.inbox.list(account, caller, query.data.cursor);
       return json(200, InboxResponseSchema.parse(page));
     },
     unlock: async (event) => {

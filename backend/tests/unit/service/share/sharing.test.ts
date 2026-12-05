@@ -200,7 +200,7 @@ describe("inbox and unlock", () => {
         sentTimestamp: 2,
       }),
     );
-    const inbox = await services.inbox.list(caller("Bob@x.co"));
+    const inbox = await services.inbox.list(reader, caller("Bob@x.co"));
     expect(inbox.letters).toEqual([
       {
         id,
@@ -223,8 +223,35 @@ describe("inbox and unlock", () => {
         locked: false,
       },
     ]);
-    expect((await services.inbox.list(caller("bob@x.co", false))).letters).toEqual([]);
-    expect((await services.inbox.list(caller("bob@x.co"), "not-a-cursor")).letters).toHaveLength(2);
+    expect((await services.inbox.list(reader, caller("bob@x.co", false))).letters).toEqual([]);
+    expect(
+      (await services.inbox.list(reader, caller("bob@x.co"), "not-a-cursor")).letters,
+    ).toHaveLength(2);
+  });
+
+  it("leaves out letters from blocked authors and letters the reader reported", async () => {
+    const { services, storage, id } = await setup();
+    await services.shares.share(author, id, {
+      mode: "LINK",
+      visibility: "PRIVATE",
+      receiverEmail: "bob@x.co",
+      notifyReceiver: false,
+    });
+    expect((await services.inbox.list(reader, caller("bob@x.co"))).letters).toHaveLength(1);
+    await storage.safety.block("reader", "author", 1);
+    expect((await services.inbox.list(reader, caller("bob@x.co"))).letters).toEqual([]);
+    await storage.safety.unblock("reader", "author");
+    await storage.safety.fileReport({
+      reportId: "r1",
+      letterId: id,
+      reporterAccountId: "reader",
+      authorAccountId: "author",
+      reason: "SPAM",
+      details: "",
+      status: "OPEN",
+      createdAt: 1,
+    });
+    expect((await services.inbox.list(reader, caller("bob@x.co"))).letters).toEqual([]);
   });
 
   it("shows a sealed letter's title only, unlocks it with the code, and limits tries", async () => {
