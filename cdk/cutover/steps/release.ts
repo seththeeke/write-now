@@ -85,9 +85,17 @@ export async function cutoverFlag(context: CutoverContext): Promise<StepResult> 
 
 /** Step 11: re-runs the Prod deploy and waits until the site and the API answer on the domain. */
 export async function domain(context: CutoverContext): Promise<StepResult> {
-  const answers = async (): Promise<boolean> =>
-    (await context.fetch(`${SITE}/`)).status === 200 &&
-    (await context.fetch(`${API}/v1/health`)).status === 200;
+  /* A name with no record yet fails to resolve, which counts as not answering. */
+  const answers = async (): Promise<boolean> => {
+    try {
+      return (
+        (await context.fetch(`${SITE}/`)).status === 200 &&
+        (await context.fetch(`${API}/v1/health`)).status === 200
+      );
+    } catch {
+      return false;
+    }
+  };
   if (!(await answers())) {
     await confirmOrStop(context, "domain", [
       `Start pipeline ${PIPELINE} to attach ${SITE} and ${API}`,

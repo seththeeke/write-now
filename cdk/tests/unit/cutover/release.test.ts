@@ -99,6 +99,10 @@ describe("release steps", () => {
     await domain(context);
     expect(context.run).toHaveBeenCalledTimes(1);
     expect(mocks.codepipeline.commandCalls(StartPipelineExecutionCommand)).toHaveLength(1);
+    const unresolved = fakeContext();
+    unresolved.fetch.mockRejectedValueOnce(new Error("fetch failed"));
+    await domain(unresolved);
+    expect(unresolved.run).toHaveBeenCalledTimes(1);
   });
 
   it("migrate-users finds the legacy pool across pages and prints account ids only", async () => {
