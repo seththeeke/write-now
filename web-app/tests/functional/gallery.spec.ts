@@ -37,10 +37,15 @@ test("the layout keeps 44 pixel targets and no horizontal scroll at this width",
   page,
 }) => {
   await page.goto("/gallery");
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-  );
-  expect(overflow).toBe(false);
+  /* Measure once the fonts have loaded and layout has settled, not mid-load. */
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      ),
+    )
+    .toBe(false);
   for (const name of ["Sign in", "Start writing"]) {
     const box = await page.getByRole("link", { name, exact: true }).first().boundingBox();
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
