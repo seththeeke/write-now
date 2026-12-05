@@ -23,6 +23,7 @@ describe("loadSettings", () => {
       events: "inprocess",
       scheduler: "recording",
       idp: "memory",
+      ocr: "fake",
     });
     expect(PRESETS.local.blobs).toBe("disk");
     expect(PRESETS["local-aws-auth"].auth).toBe("cognito-test");

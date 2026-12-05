@@ -140,7 +140,10 @@ describe("AppStack", () => {
         },
       });
     }
-    t.resourcePropertiesCountIs("AWS::ApiGatewayV2::Route", { AuthorizationType: "JWT" }, 23);
+    t.resourcePropertiesCountIs("AWS::ApiGatewayV2::Route", { AuthorizationType: "JWT" }, 24);
+    expect(JSON.stringify(t.findResources("AWS::IAM::Policy"))).toContain(
+      "textract:DetectDocumentText",
+    );
     t.hasResourceProperties("AWS::Lambda::Function", {
       FunctionName: "WriteNow-MigrateUsers-Test",
       Environment: {

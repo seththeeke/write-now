@@ -5,6 +5,7 @@ import { FolderSchema } from "../../src/models/api/folder";
 import { FolderListResponseSchema } from "../../src/models/api/folderList";
 import { FontCatalogResponseSchema } from "../../src/models/api/fontCatalog";
 import { HealthResponseSchema } from "../../src/models/api/health";
+import { ImportResultSchema } from "../../src/models/api/importResult";
 import { InboxResponseSchema } from "../../src/models/api/inbox";
 import { LetterResponseSchema } from "../../src/models/api/letter";
 import type { LetterContent } from "../../src/models/api/letterContent";
@@ -162,6 +163,14 @@ export const API_FIXTURES: Readonly<Record<string, ApiFixture>> = {
         },
       ],
       cursor: "eyJQSyI6ImEifQ",
+    },
+  },
+  "import-result": {
+    model: "importResult",
+    schema: ImportResultSchema,
+    body: {
+      letter: { ...letter, share: draftShare, readAt: undefined, openCount: undefined },
+      confidence: 87.5,
     },
   },
   "letter-revision": {

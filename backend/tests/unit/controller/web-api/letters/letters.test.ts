@@ -1,7 +1,7 @@
 import { createRecordingScheduler } from "../../../../../src/service/scheduler/scheduler";
 import { createRecordingPublisher } from "../../../../../src/service/events/eventPublisher";
 import type { APIGatewayProxyEventV2 } from "aws-lambda";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   createLettersRouter,
   deployedLettersRouter,
@@ -60,7 +60,26 @@ function router() {
     scheduler: createRecordingScheduler(),
     now: () => 2,
   });
-  return createLettersRouter({ ...services, accounts, auth: { allowDevHeader: true }, log });
+  const imports = {
+    importPhoto: vi.fn(async (account: never, caller: never) => ({
+      letter: await services.letters.create(account, caller, {
+        title: "Imported",
+        fontFamily: "Caveat",
+        content: {
+          version: 1,
+          blocks: [{ type: "paragraph", align: "LEFT", runs: [{ text: "x" }] }],
+        },
+      }),
+      confidence: 80,
+    })),
+  };
+  return createLettersRouter({
+    ...services,
+    accounts,
+    imports,
+    auth: { allowDevHeader: true },
+    log,
+  });
 }
 
 const draft = {
@@ -91,7 +110,20 @@ describe("letters bundle", () => {
       "POST /v1/folders",
       "PATCH /v1/folders/{id}",
       "DELETE /v1/folders/{id}",
+      "POST /v1/letters/import",
     ]);
+  });
+
+  it("imports a photo through the import service and validates the request", async () => {
+    const route = router();
+    const imported = await route(
+      event("POST /v1/letters/import", { body: { uploadId: "u", title: "Imported" } }),
+    );
+    expect(imported.statusCode).toBe(201);
+    expect(body(imported)).toMatchObject({ confidence: 80, letter: { title: "Imported" } });
+    expect(
+      (await route(event("POST /v1/letters/import", { body: { title: "x" } }))).statusCode,
+    ).toBe(400);
   });
 
   it("creates, lists by folder, reads, saves and deletes a letter", async () => {

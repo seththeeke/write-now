@@ -12,10 +12,14 @@ import type { ResolveOptions } from "../shared/resolveCaller";
 import { createRouter, type Router } from "../shared/router";
 import { createFolderControllers } from "./folderControllers";
 import { createLetterControllers } from "./letterControllers";
+import { createImportController } from "./importController";
+import { createImportService, type ImportService } from "../../../service/importing/importService";
+import { createTextractOcr } from "../../../service/ocr/textractOcr";
 import { lettersRoutes } from "./lettersRoutes";
 
 export interface LettersBundleDeps extends Omit<LetterServices, "publicLetters"> {
   accounts: AccountService;
+  imports: ImportService;
   auth: ResolveOptions;
   log: Logger;
 }
@@ -24,7 +28,7 @@ export interface LettersBundleDeps extends Omit<LetterServices, "publicLetters">
 export function createLettersRouter(deps: LettersBundleDeps): Router {
   const [list, create, get, update, remove, upload, share, inbox, unlock, ...folderRoutes] =
     lettersRoutes;
-  const [listFolders, createFolder, renameFolder, deleteFolder] = folderRoutes;
+  const [listFolders, createFolder, renameFolder, deleteFolder, importLetter] = folderRoutes;
   const controllers = createLetterControllers(deps);
   const folders = createFolderControllers(deps);
   return createRouter(
@@ -42,6 +46,7 @@ export function createLettersRouter(deps: LettersBundleDeps): Router {
       { route: createFolder, controller: folders.createFolder },
       { route: renameFolder, controller: folders.renameFolder },
       { route: deleteFolder, controller: folders.deleteFolder },
+      { route: importLetter, controller: createImportController(deps) },
     ],
     deps.log,
   );
@@ -54,9 +59,10 @@ export function deployedLettersRouter(env: NodeJS.ProcessEnv): Router {
   if (router !== undefined) return router;
   const log = logger.child({ bundle: "letters" });
   const storage = createDynamoStorage(tableNamesFrom(env));
+  const blobs = createS3BlobStore({ bucket: requiredEnv(env, "UPLOADS_BUCKET") });
   const services = createLetterServices({
     storage,
-    blobs: createS3BlobStore({ bucket: requiredEnv(env, "UPLOADS_BUCKET") }),
+    blobs,
     catalog: createCatalogService(),
     siteUrl: requiredEnv(env, "SITE_URL"),
     events: createSnsEventPublisher(requiredEnv(env, "EVENTS_TOPIC_ARN")),
@@ -71,6 +77,12 @@ export function deployedLettersRouter(env: NodeJS.ProcessEnv): Router {
       now: Date.now,
       systemAccountId: env["WRITENOW_SYSTEM_ACCOUNT_ID"],
       log,
+    }),
+    imports: createImportService({
+      uploads: storage.uploads,
+      blobs,
+      ocr: createTextractOcr(),
+      letters: services.letters,
     }),
     auth: { allowDevHeader: false },
     log,

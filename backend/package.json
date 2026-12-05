@@ -17,7 +17,8 @@
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "dev:server": "tsx watch src/local/start.ts",
     "catalog:index": "node scripts/catalog-index.mjs && prettier --write src/service/catalog/catalogFiles.ts",
-    "export:fixtures": "tsx scripts/export-fixtures.ts"
+    "export:fixtures": "tsx scripts/export-fixtures.ts",
+    "setup:ocr": "mkdir -p .local/bin && swiftc -O scripts/ocr-vision.swift -o .local/bin/ocr-vision"
   },
   "dependencies": {
     "@aws-sdk/client-cognito-identity-provider": "3.1183.0",
@@ -26,6 +27,7 @@
     "@aws-sdk/client-scheduler": "3.1183.0",
     "@aws-sdk/client-sesv2": "3.1183.0",
     "@aws-sdk/client-sns": "3.1183.0",
+    "@aws-sdk/client-textract": "3.1183.0",
     "@aws-sdk/lib-dynamodb": "3.1183.0",
     "@aws-sdk/s3-presigned-post": "3.1183.0",
     "@aws-sdk/s3-request-presigner": "3.1183.0",

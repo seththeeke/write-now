@@ -127,6 +127,7 @@ export function createLocalBlobStore(options: LocalBlobStoreOptions): LocalBlobS
         ? undefined
         : { size: object.body.length, contentType: object.contentType };
     },
+    bytes: async (key) => (await backing.read(key))?.body,
     delete: (key) => backing.remove(key),
     put: (key, body, contentType) => backing.write(key, body, contentType),
     readPublic: (key) =>

@@ -21,6 +21,7 @@ import type { Function } from "../constructs/Function";
 import { Notifications } from "../constructs/Notifications";
 import { grantSendEmail, ScheduledJob } from "../constructs/ScheduledJob";
 import { ScheduledShares } from "../constructs/ScheduledShares";
+import { grantDetectText } from "../constructs/Textract";
 import { UserMigration } from "../constructs/UserMigration";
 import type { Table } from "../constructs/Table";
 import {
@@ -282,6 +283,7 @@ export class AppStack extends Stack {
       "s3:GetObject",
       "s3:DeleteObject",
     ]);
+    grantDetectText(letters.handler);
     /* QR images go under public/qr/, which CloudFront serves at /media/qr/. */
     for (const fn of [letters.handler, scheduled.controller])
       attachments.grantPrefix(fn.role, QR_PREFIX, ["s3:PutObject"]);

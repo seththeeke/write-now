@@ -26,6 +26,8 @@ export interface BlobStore {
   presignRead(key: string, expiresSeconds: number): Promise<string>;
   /** The object's size and type, or undefined when it does not exist. */
   head(key: string): Promise<BlobInfo | undefined>;
+  /** The object's bytes, or undefined when it does not exist, as OCR reads a photo. */
+  bytes(key: string): Promise<Buffer | undefined>;
   delete(key: string): Promise<void>;
   /** Writes an object the server made itself, such as a QR image. */
   put(key: string, body: Buffer, contentType: string): Promise<void>;

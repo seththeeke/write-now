@@ -58,6 +58,24 @@ describe("S3BlobStore", () => {
     expect(send).toHaveBeenCalledTimes(5);
   });
 
+  it("reads an object's bytes, treating a missing object or body as undefined", async () => {
+    const send = vi.fn((command: unknown) => {
+      const key = (command as { input: { Key: string } }).input.Key;
+      if (key === "missing")
+        return Promise.reject(Object.assign(new Error("missing"), { name: "NoSuchKey" }));
+      if (key === "broken") return Promise.reject(new Error("boom"));
+      if (key === "empty") return Promise.resolve({});
+      return Promise.resolve({
+        Body: { transformToByteArray: () => Promise.resolve(new Uint8Array([1, 2])) },
+      });
+    });
+    const store = createS3BlobStore({ bucket: "b", client: client(send) });
+    expect(await store.bytes("k")).toEqual(Buffer.from([1, 2]));
+    expect(await store.bytes("empty")).toBeUndefined();
+    expect(await store.bytes("missing")).toBeUndefined();
+    await expect(store.bytes("broken")).rejects.toThrow("boom");
+  });
+
   it("builds its own client when none is given", () => {
     expect(createS3BlobStore({ bucket: "b" })).toBeDefined();
   });

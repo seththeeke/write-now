@@ -111,6 +111,17 @@ export function verificationStatements(
               }),
             ],
           }),
+          /* The import test makes its own itest user Premium (docs/specs/03-backend.md section 2.11 rule 4). */
+          new PolicyStatement({
+            actions: ["dynamodb:UpdateItem"],
+            resources: [
+              pipelineStack.formatArn({
+                service: "dynamodb",
+                resource: "table",
+                resourceName: resourceName("Account", targets.stage),
+              }),
+            ],
+          }),
           /* The notifications test reads the sent marker its share left (docs/specs/03-backend.md section 2.6). */
           new PolicyStatement({
             actions: ["dynamodb:GetItem"],

@@ -20,6 +20,7 @@ import { createScheduleService } from "../service/schedule/scheduleService";
 import { createRecordingScheduler } from "../service/scheduler/scheduler";
 import { createStatsProviders } from "./statsProviders";
 import { createAccountProviders } from "./accountProviders";
+import { createImportProviders } from "./importProviders";
 import type { LegacyUser } from "../service/identity/identityProvider";
 import type { MigrationReport } from "../service/account/userMigration";
 import { createSafetyService } from "../service/safety/safetyService";
@@ -115,6 +116,12 @@ export function createProviders(settings: Settings, log: Logger): Providers {
     scheduler,
     now: Date.now,
   });
+  const importing = createImportProviders({
+    choice: settings.capabilities.ocr,
+    storage,
+    blobs,
+    letters: services.letters,
+  });
   const owned = createAccountProviders({
     storage,
     letterService: services.letters,
@@ -144,6 +151,7 @@ export function createProviders(settings: Settings, log: Logger): Providers {
     }),
     letters: createLettersRouter({
       ...services,
+      imports: importing.imports,
       accounts,
       auth: { allowDevHeader: true },
       log: log.child({ bundle: "letters" }),
@@ -177,6 +185,7 @@ export function createProviders(settings: Settings, log: Logger): Providers {
     if (name === "storage") return storage.describe;
     if (name === "blobs") return blobs.describe;
     if (name === "events") return events.describe;
+    if (name === "ocr") return importing.detail;
     if (name === "idp")
       return "An in-memory user directory; POST /local/run/migrate-users runs the migration.";
     if (name === "scheduler")

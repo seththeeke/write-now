@@ -49,6 +49,16 @@ export function createS3BlobStore(options: S3BlobStoreOptions): BlobStore {
     async delete(key) {
       await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
     },
+    async bytes(key) {
+      try {
+        const result = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+        const bytes = await result.Body?.transformToByteArray();
+        return bytes === undefined ? undefined : Buffer.from(bytes);
+      } catch (error: unknown) {
+        if (error instanceof Error && error.name === "NoSuchKey") return undefined;
+        throw error;
+      }
+    },
     async put(key, body, contentType) {
       await client.send(
         new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, ContentType: contentType }),

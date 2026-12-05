@@ -11,6 +11,7 @@ const NOT_RESPONSES = new Set([
   "createUploadRequest",
   "deleteMeRequest",
   "folderRequest",
+  "importLetterRequest",
   "inkPalette",
   "letterContent",
   "migrationReport",

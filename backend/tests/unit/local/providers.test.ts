@@ -61,6 +61,12 @@ describe("createProviders", () => {
         available: true,
         detail: "An in-memory user directory; POST /local/run/migrate-users runs the migration.",
       },
+      {
+        name: "ocr",
+        implementation: "fake",
+        available: true,
+        detail: "Fixed text for every photo.",
+      },
     ]);
   });
 

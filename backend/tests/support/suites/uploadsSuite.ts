@@ -2,19 +2,19 @@ import { expect, it } from "vitest";
 import type { SignedIn } from "./meSuite";
 
 /* The smallest valid PNG: one transparent pixel. */
-const PIXEL = Buffer.from(
+export const PIXEL = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
   "base64",
 );
 
-interface Ticket {
+export interface Ticket {
   uploadId: string;
   url: string;
   fields: Record<string, string>;
 }
 
 /** Sends the file the way a browser does: the grant's fields, then the file, as form data. */
-async function upload(ticket: Ticket, body: Buffer, type = "image/png"): Promise<number> {
+export async function upload(ticket: Ticket, body: Buffer, type = "image/png"): Promise<number> {
   const form = new FormData();
   for (const [name, value] of Object.entries(ticket.fields)) form.append(name, value);
   form.append("file", new Blob([body], { type }), "image.png");

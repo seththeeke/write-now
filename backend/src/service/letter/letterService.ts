@@ -59,7 +59,13 @@ export interface LetterService {
     account: Account,
     options: { cursor?: string; folderId?: string },
   ): Promise<LetterListResponse>;
-  create(account: Account, caller: Caller, request: CreateLetterRequest): Promise<LetterResponse>;
+  /** Creates a draft; an imported letter names the photo it came from, which it then owns. */
+  create(
+    account: Account,
+    caller: Caller,
+    request: CreateLetterRequest,
+    origin?: { importUploadId: string },
+  ): Promise<LetterResponse>;
   get(account: Account, caller: Caller, id: string): Promise<LetterResponse>;
   update(
     account: Account,
@@ -185,12 +191,13 @@ export function createLetterService(deps: LetterServiceDeps): LetterService {
       };
     },
 
-    async create(account, caller, request) {
+    async create(account, caller, request, origin) {
       checkStationery(request.stationeryKey);
       checkFont(request.fontFamily);
       if (request.folderId !== undefined) await deps.folders.check(account, request.folderId);
       const id = newId();
-      await deps.uploads.attach(account.id, imageIdsOf(request.content), id);
+      const imported = origin === undefined ? [] : [origin.importUploadId];
+      await deps.uploads.attach(account.id, [...imageIdsOf(request.content), ...imported], id);
       await deps.credits.consume(account);
       const now = deps.now();
       const letter: LetterItem = {
@@ -203,6 +210,7 @@ export function createLetterService(deps: LetterServiceDeps): LetterService {
         fontFamily: request.fontFamily,
         ...(request.stationeryKey === undefined ? {} : { stationeryKey: request.stationeryKey }),
         ...(request.folderId === undefined ? {} : { folderId: request.folderId }),
+        ...(origin === undefined ? {} : { importUploadId: origin.importUploadId }),
         content: request.content,
         contentVersion: request.content.version,
         preview: plainText(request.content).slice(0, PREVIEW_LENGTH),
@@ -259,7 +267,8 @@ export function createLetterService(deps: LetterServiceDeps): LetterService {
     async delete(account, id) {
       const letter = await owned(account, id);
       await deps.letters.delete(id);
-      await deps.uploads.release(account.id, imageIdsOf(contentOf(letter)), id);
+      const photo = letter.importUploadId === undefined ? [] : [letter.importUploadId];
+      await deps.uploads.release(account.id, [...imageIdsOf(contentOf(letter)), ...photo], id);
       await deps.receipts.deleteAll(id);
       await deps.schedules.remove(id);
     },

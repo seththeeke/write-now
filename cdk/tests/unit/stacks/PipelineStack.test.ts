@@ -147,7 +147,7 @@ describe("PipelineStack", () => {
     });
   });
 
-  it("lets verification read each stage's stateful resources by name, read-only", () => {
+  it("lets verification read each stage's stateful resources by name, writing only its Test users", () => {
     const statements = verificationStatements(new Stack(), "WriteNowApp-Test", {
       stage: "Test",
       createsUsers: true,
@@ -166,10 +166,12 @@ describe("PipelineStack", () => {
         "cognito-idp:AdminInitiateAuth",
         "cognito-idp:AdminDeleteUser",
       ],
+      "dynamodb:UpdateItem",
       "dynamodb:GetItem",
       "s3:ListBucket",
     ]);
-    expect(JSON.stringify(statements[5]?.Resource)).toContain(":table/WriteNow-Library-Test");
+    expect(JSON.stringify(statements[5]?.Resource)).toContain(":table/WriteNow-Account-Test");
+    expect(JSON.stringify(statements[6]?.Resource)).toContain(":table/WriteNow-Library-Test");
     const policies = JSON.stringify(t.toJSON());
     for (const name of [
       ":stack/WriteNowStateful-Test/*",
