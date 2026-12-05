@@ -285,4 +285,11 @@ Bundles that touch a legacy table are created in Prod only when `PROD_CUTOVER_CO
 
 ## Appendix: Implementation Progress
 
-No legs built yet.
+### `BE-1`, 2026-12-04
+
+1. `letterContent.ts` and `inkPalette.ts` landed with leg `WEB-2` (`docs/specs/04-web-app.md`); errors and the logger's email redaction landed with `BI-1`.
+2. `models/account.ts` and `models/letter.ts` read every shape in the live tables, checked read-only against Prod: one account with `createdTimestamp` as a string, one without `emailPreferences`, mixed-case emails, `notifyReceiver` as strings including function text (read as `false`), `authorization` outside `PUBLIC` and `PRIVATE` (read as `PRIVATE`), and a malformed `content` map (read as absent).
+3. `AccountDao` and `LetterDao` have DynamoDB and in-memory implementations. Updates name only the attributes they change and remove attributes set to `undefined`; letter updates check `revision`, treating a legacy item without one as revision 0. Account creation writes the email claim in the same transaction. Every expression comes from `dao/shared/dynamo.ts`, and the contract suites run both implementations, the DynamoDB one through `tests/support/fakeDynamo.ts`, which accepts only that expression grammar.
+4. `resolveCaller` reads `sub`, `email`, `email_verified` and `cognito:groups` from the JWT authorizer claims, and `x-dev-caller` only where the composition root allows it, which only the local server does.
+5. `POST /local/seed` loads `empty`, `demo` (the system account, author, recipient, Premium and admin users, and a letter in each share state) or `legacy` into in-memory storage, and refuses `dynamodb-test`, so a seed never writes to AWS. Folders, blocks and reports join the `demo` set with the legs that add their DAOs.
+6. Gates: build clean; lint 0 warnings; 116 unit tests, every file at 90% or more; 8 functional tests including seed and status.

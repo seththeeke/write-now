@@ -4,6 +4,7 @@ import type { Logger } from "../logger";
 import { allRoutes } from "../controller/web-api/allRoutes";
 import { matchRoute, toApiGatewayEvent } from "./eventAdapter";
 import type { Providers } from "./providers";
+import { seed, SeedSetSchema } from "./seeds";
 import { stationery } from "./staticFiles";
 
 /**
@@ -78,6 +79,33 @@ export async function handleRequest(
           headers: { "content-type": file.contentType, "cache-control": "no-cache" },
           body: file.body,
         };
+  }
+  if (request.method === "POST" && path === "/local/seed") {
+    const parsed = SeedSetSchema.safeParse(
+      (JSON.parse(request.body || "{}") as { set?: unknown }).set,
+    );
+    if (!parsed.success) {
+      return jsonReply(400, {
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "set must be empty, demo or legacy.",
+          details: {},
+        },
+      });
+    }
+    if (!deps.providers.storage.inMemory) {
+      return jsonReply(400, {
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "Seeds load into in-memory storage only.",
+          details: {},
+        },
+      });
+    }
+    return jsonReply(200, {
+      set: parsed.data,
+      ...(await seed(deps.providers.storage, parsed.data)),
+    });
   }
   if (request.method === "POST" && path === "/local/reset") {
     deps.providers.reset();

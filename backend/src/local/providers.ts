@@ -3,6 +3,7 @@ import { createHealthRouter } from "../controller/web-api/health/handler";
 import type { Router } from "../controller/web-api/shared/router";
 import { createHealthService } from "../service/health/healthService";
 import type { CapabilityName, Settings } from "./settings";
+import { createStorage, type Storage } from "./storage";
 
 /**
  * The local composition root (docs/standards/local-development.md section 3): builds
@@ -20,11 +21,13 @@ export interface CapabilityStatus {
 export interface Providers {
   settings: Settings;
   routers: Readonly<Record<string, Router>>;
+  storage: Storage;
   status(): CapabilityStatus[];
   reset(): void;
 }
 
 export function createProviders(settings: Settings, log: Logger): Providers {
+  const storage = createStorage(settings.capabilities.storage);
   const routers: Record<string, Router> = {
     health: createHealthRouter({
       health: createHealthService({ stage: "LOCAL" }),
@@ -34,14 +37,16 @@ export function createProviders(settings: Settings, log: Logger): Providers {
   return {
     settings,
     routers,
+    storage,
     status: () =>
       (Object.keys(settings.capabilities) as CapabilityName[]).map((name) => ({
         name,
         implementation: settings.capabilities[name],
         available: true,
-        detail: "No provider uses this capability yet.",
+        detail: name === "storage" ? storage.describe : "No provider uses this capability yet.",
       })),
-    /* Nothing holds in-memory state until the first in-memory DAO, which registers its reset here. */
-    reset: () => undefined,
+    reset: () => {
+      storage.reset();
+    },
   };
 }

@@ -14,11 +14,11 @@ function deps(overrides: Partial<Providers> = {}) {
   return { deps: { providers, log, now: () => new Date("2026-12-01T00:00:00Z") }, entries };
 }
 
-const request = (method: string, url: string) => ({
+const request = (method: string, url: string, body = "") => ({
   method,
   url,
   headers: {},
-  body: "",
+  body,
   sourceIp: "127.0.0.1",
 });
 
@@ -59,6 +59,29 @@ describe("handleRequest", () => {
     vi.mocked(stationery).mockResolvedValueOnce(undefined);
     const missing = await handleRequest(deps().deps, request("GET", "/stationery/none.png"));
     expect(missing.status).toBe(404);
+  });
+
+  it("loads a seed set into memory storage and refuses others", async () => {
+    const { deps: d } = deps();
+    const reply = await handleRequest(
+      d,
+      request("POST", "/local/seed", JSON.stringify({ set: "demo" })),
+    );
+    expect(reply.status).toBe(200);
+    expect(JSON.parse(String(reply.body))).toEqual({ set: "demo", accounts: 5, letters: 6 });
+    expect(
+      (await handleRequest(d, request("POST", "/local/seed", JSON.stringify({ set: "prod" }))))
+        .status,
+    ).toBe(400);
+    expect((await handleRequest(d, request("POST", "/local/seed"))).status).toBe(400);
+    const { deps: aws } = deps({ storage: { ...d.providers.storage, inMemory: false } });
+    const refused = await handleRequest(
+      aws,
+      request("POST", "/local/seed", JSON.stringify({ set: "demo" })),
+    );
+    expect(JSON.parse(String(refused.body))).toMatchObject({
+      error: { message: "Seeds load into in-memory storage only." },
+    });
   });
 
   it("passes through results without headers or body", async () => {

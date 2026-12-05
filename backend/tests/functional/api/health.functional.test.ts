@@ -55,3 +55,22 @@ describe("GET /stationery/* on the local server", () => {
     expect(reply.status).toBe(404);
   });
 });
+
+describe("POST /local/seed on the local server", () => {
+  it("loads the demo and legacy sets and reports storage in the status", async () => {
+    const demo = await client().request("POST", "/local/seed", { body: { set: "demo" } });
+    expect(demo).toMatchObject({ status: 200, body: { set: "demo", accounts: 5, letters: 6 } });
+    const legacy = await client().request("POST", "/local/seed", { body: { set: "legacy" } });
+    expect(legacy).toMatchObject({ status: 200, body: { set: "legacy", accounts: 3, letters: 4 } });
+    const status = await client().request("GET", "/local/status");
+    expect(status.body).toMatchObject({
+      capabilities: expect.arrayContaining([
+        expect.objectContaining({ name: "storage", implementation: "memory" }),
+      ]) as unknown,
+    });
+    expect((await client().request("POST", "/local/seed", { body: { set: "nope" } })).status).toBe(
+      400,
+    );
+    await client().request("POST", "/local/seed", { body: { set: "empty" } });
+  });
+});

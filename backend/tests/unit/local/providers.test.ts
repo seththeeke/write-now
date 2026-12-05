@@ -17,7 +17,7 @@ describe("createProviders", () => {
         name: "storage",
         implementation: "memory",
         available: true,
-        detail: "No provider uses this capability yet.",
+        detail: "In-memory DAOs; state lasts until the server stops or /local/reset.",
       },
       {
         name: "llm",
@@ -40,9 +40,18 @@ describe("createProviders", () => {
     ]);
   });
 
-  it("resets without error when nothing holds state", () => {
-    expect(() => {
-      providers.reset();
-    }).not.toThrow();
+  it("resets the in-memory storage", async () => {
+    await providers.storage.accounts.ensureClaim({ id: "a", email: "a@b.co" });
+    await providers.storage.letters.create({
+      id: "l",
+      accountId: "a",
+      title: "",
+      authorization: "PRIVATE",
+      createdTimestamp: 1,
+      lastModifiedTimestamp: 1,
+      revision: 0,
+    });
+    providers.reset();
+    expect(await providers.storage.letters.get("l")).toBeUndefined();
   });
 });
