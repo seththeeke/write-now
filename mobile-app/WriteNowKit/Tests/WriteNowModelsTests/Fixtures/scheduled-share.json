@@ -1,0 +1,9 @@
+{
+  "letterId": "l-2",
+  "title": "Later",
+  "mode": "LINK",
+  "visibility": "PRIVATE",
+  "receiverEmail": "ada@example.test",
+  "sendAt": "2026-12-24T09:00",
+  "timeZone": "America/Chicago"
+}

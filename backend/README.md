@@ -19,6 +19,7 @@ backend/
       queue/                 SQS controllers
       stream/                DynamoDB Streams controllers
       cognito/               Cognito trigger controllers
+      direct/                controllers a script invokes directly, such as migrateUsers at the cutover
     service/<area>/          business logic, grouped by what it does; providers injected
     dao/<entity>/            <entity>Dao.ts (interface), dynamo<Entity>Dao.ts, inMemory<Entity>Dao.ts, one folder per entity
     models/                  one type per file: zod schema plus inferred type; errors.ts

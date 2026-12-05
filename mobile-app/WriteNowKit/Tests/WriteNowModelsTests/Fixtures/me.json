@@ -1,0 +1,14 @@
+{
+  "id": "a-1",
+  "email": "ada@example.test",
+  "firstName": "Ada",
+  "tier": "FREE",
+  "isAdmin": false,
+  "preferences": {
+    "emailOnShareConfirmation": true,
+    "emailOnReceived": true,
+    "emailOnOpened": false
+  },
+  "currentTermsVersion": "2026-12-01",
+  "createdTimestamp": 1764900000000
+}

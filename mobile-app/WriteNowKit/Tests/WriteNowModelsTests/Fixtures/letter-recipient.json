@@ -1,0 +1,93 @@
+{
+  "id": "l-1",
+  "accountId": "a-1",
+  "isAuthor": false,
+  "title": "A letter",
+  "content": {
+    "version": 1,
+    "blocks": [
+      {
+        "type": "heading",
+        "level": 1,
+        "align": "CENTER",
+        "runs": [
+          {
+            "text": "Dear Ada",
+            "size": "TITLE"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "align": "LEFT",
+        "runs": [
+          {
+            "text": "Plain, "
+          },
+          {
+            "text": "bold",
+            "bold": true
+          },
+          {
+            "text": " and every mark",
+            "italic": true,
+            "underline": true,
+            "strike": true,
+            "color": "INK_BLUE",
+            "font": "Caveat"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "align": "RIGHT",
+        "runs": []
+      },
+      {
+        "type": "list",
+        "style": "NUMBER",
+        "items": [
+          [
+            {
+              "text": "One"
+            }
+          ],
+          [
+            {
+              "text": "Two",
+              "size": "SMALL"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "image",
+        "attachmentId": "att-1",
+        "alt": "",
+        "size": "MEDIUM"
+      },
+      {
+        "type": "closing",
+        "runs": [
+          {
+            "text": "Yours, Bea"
+          }
+        ]
+      }
+    ]
+  },
+  "fontFamily": "Caveat",
+  "revision": 3,
+  "createdTimestamp": 1764900000000,
+  "lastModifiedTimestamp": 1764900000001,
+  "share": {
+    "shareType": "SECRET_KEY",
+    "authorization": "PRIVATE",
+    "receiverEmail": "ada@example.test",
+    "sentTimestamp": 1764900000000,
+    "locked": false
+  },
+  "imageUrls": {
+    "att-1": "https://example.test/media/att-1?signature=x"
+  }
+}

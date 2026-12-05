@@ -1,0 +1,21 @@
+{
+  "shares": [
+    {
+      "letterId": "l-2",
+      "title": "Later",
+      "mode": "LINK",
+      "visibility": "PRIVATE",
+      "receiverEmail": "ada@example.test",
+      "sendAt": "2026-12-24T09:00",
+      "timeZone": "America/Chicago"
+    },
+    {
+      "letterId": "l-5",
+      "title": "Later",
+      "mode": "QR_CODE",
+      "visibility": "PUBLIC",
+      "sendAt": "2026-12-24T09:00",
+      "timeZone": "UTC"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Choose a time zone.",
+    "details": {
+      "fields": [
+        "timeZone"
+      ]
+    }
+  }
+}

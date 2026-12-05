@@ -16,7 +16,8 @@
     "test:functional": "vitest run --config vitest.functional.config.ts",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "dev:server": "tsx watch src/local/start.ts",
-    "catalog:index": "node scripts/catalog-index.mjs && prettier --write src/service/catalog/catalogFiles.ts"
+    "catalog:index": "node scripts/catalog-index.mjs && prettier --write src/service/catalog/catalogFiles.ts",
+    "export:fixtures": "tsx scripts/export-fixtures.ts"
   },
   "dependencies": {
     "@aws-sdk/client-cognito-identity-provider": "3.1183.0",

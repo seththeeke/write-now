@@ -1,0 +1,15 @@
+{
+  "url": "https://writenow.example/letters/l-1",
+  "eventId": "e-1",
+  "share": {
+    "shareType": "SECRET_KEY",
+    "authorization": "PRIVATE",
+    "receiverEmail": "ada@example.test",
+    "sentTimestamp": 1764900000000,
+    "locked": true,
+    "letterCode": "K7Q2-M9X4"
+  },
+  "letterCode": "K7Q2-M9X4",
+  "qrUrl": "https://writenow.example/media/qr/l-1.png",
+  "previousRecipient": "cy@example.test"
+}

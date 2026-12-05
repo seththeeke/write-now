@@ -1,1 +1,4 @@
-{ "status": "OK", "stage": "TEST" }
+{
+  "status": "OK",
+  "stage": "TEST"
+}

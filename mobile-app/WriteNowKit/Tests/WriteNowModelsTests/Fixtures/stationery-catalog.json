@@ -1,0 +1,29 @@
+{
+  "categories": [
+    {
+      "category": "classics",
+      "items": [
+        {
+          "id": "s-1",
+          "key": "classics/linen.png",
+          "name": "Linen",
+          "category": "classics",
+          "tier": "FREE",
+          "orientation": "PORTRAIT",
+          "sortOrder": 0,
+          "imagePath": "/stationery/classics/linen.png"
+        },
+        {
+          "id": "s-2",
+          "key": "classics/wide.png",
+          "name": "Wide",
+          "category": "classics",
+          "tier": "PREMIUM",
+          "orientation": "LANDSCAPE",
+          "sortOrder": 1,
+          "imagePath": "/stationery/classics/wide.png"
+        }
+      ]
+    }
+  ]
+}

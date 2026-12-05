@@ -1,0 +1,36 @@
+{
+  "letters": [
+    {
+      "id": "l-1",
+      "title": "A letter",
+      "preview": "Plain, bold",
+      "fontFamily": "Caveat",
+      "createdTimestamp": 1764900000000,
+      "lastModifiedTimestamp": 1764900000000,
+      "share": {
+        "shareType": "DRAFT",
+        "authorization": "PRIVATE",
+        "locked": false
+      }
+    },
+    {
+      "id": "l-0",
+      "title": "",
+      "preview": "",
+      "fontFamily": "Caveat",
+      "stationeryKey": "x.png",
+      "folderId": "f-1",
+      "createdTimestamp": 1764900000000,
+      "lastModifiedTimestamp": 1764900000000,
+      "share": {
+        "shareType": "IMPORT",
+        "authorization": "PRIVATE",
+        "receiverEmail": "ada@example.test",
+        "sentTimestamp": 1764900000000,
+        "locked": true,
+        "letterCode": "K7Q2-M9X4"
+      }
+    }
+  ],
+  "cursor": "eyJQSyI6ImEifQ"
+}

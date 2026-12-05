@@ -1,0 +1,9 @@
+{
+  "uploadId": "u-1",
+  "url": "https://bucket.example/",
+  "fields": {
+    "key": "uploads/a-1/u-1",
+    "Content-Type": "image/png"
+  },
+  "expiresAt": 1764900000000
+}

@@ -1,0 +1,24 @@
+{
+  "letters": [
+    {
+      "id": "l-3",
+      "title": "Sealed",
+      "authorAccountId": "a-2",
+      "authorName": "Bea",
+      "fontFamily": "Caveat",
+      "sentTimestamp": 1764900000000,
+      "locked": true
+    },
+    {
+      "id": "l-4",
+      "title": "Open",
+      "authorAccountId": "a-2",
+      "authorName": "bea@example.test",
+      "preview": "Hi",
+      "fontFamily": "Caveat",
+      "stationeryKey": "x.png",
+      "sentTimestamp": 1764900000000,
+      "locked": false
+    }
+  ]
+}

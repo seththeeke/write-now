@@ -1,0 +1,80 @@
+{
+  "id": "l-1",
+  "title": "A letter",
+  "authorName": "Bea",
+  "content": {
+    "version": 1,
+    "blocks": [
+      {
+        "type": "heading",
+        "level": 1,
+        "align": "CENTER",
+        "runs": [
+          {
+            "text": "Dear Ada",
+            "size": "TITLE"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "align": "LEFT",
+        "runs": [
+          {
+            "text": "Plain, "
+          },
+          {
+            "text": "bold",
+            "bold": true
+          },
+          {
+            "text": " and every mark",
+            "italic": true,
+            "underline": true,
+            "strike": true,
+            "color": "INK_BLUE",
+            "font": "Caveat"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "align": "RIGHT",
+        "runs": []
+      },
+      {
+        "type": "list",
+        "style": "NUMBER",
+        "items": [
+          [
+            {
+              "text": "One"
+            }
+          ],
+          [
+            {
+              "text": "Two",
+              "size": "SMALL"
+            }
+          ]
+        ]
+      },
+      {
+        "type": "image",
+        "attachmentId": "att-1",
+        "alt": "",
+        "size": "MEDIUM"
+      },
+      {
+        "type": "closing",
+        "runs": [
+          {
+            "text": "Yours, Bea"
+          }
+        ]
+      }
+    ]
+  },
+  "fontFamily": "Caveat",
+  "imageUrls": {}
+}
