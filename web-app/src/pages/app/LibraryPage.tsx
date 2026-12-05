@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { isDraft, shareBadge } from "../../components/library/badges";
-import { FolderPanel, type FolderChoice } from "../../components/library/FolderPanel";
 import { LetterCard } from "../../components/library/LetterCard";
 import { ListSkeleton } from "../../components/library/ListSkeleton";
 import { Button } from "../../components/ui/Button";
@@ -9,6 +8,7 @@ import { cx, FOCUS_RING, TARGET } from "../../components/ui/classes";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { Select } from "../../components/ui/Select";
+import { PageTop } from "../../components/workspace/PageTop";
 import { useFolders, useLetters, useMoveLetter, useScheduledShares } from "../../hooks/useLibrary";
 import { usePageMeta } from "../../hooks/usePageMeta";
 
@@ -22,7 +22,10 @@ const FILTERS: { id: Filter; label: string }[] = [
 const WRITE = (
   <Link
     to="/write"
-    className={cx("rounded-full bg-primary px-5 py-3 font-semibold text-white", FOCUS_RING)}
+    className={cx(
+      "rounded-full bg-primary px-5 py-2.5 font-semibold text-white shadow-soft hover:bg-primary-strong",
+      FOCUS_RING,
+    )}
   >
     Write a letter
   </Link>
@@ -31,7 +34,9 @@ const WRITE = (
 /** `/library` (docs/specs/04-web-app.md section 2.7): the user's letters, filtered, sorted and filed in folders. */
 export function LibraryPage(): ReactNode {
   usePageMeta({ title: "Your letters", description: "Your WriteNow library." });
-  const [folder, setFolder] = useState<FolderChoice>("all");
+  const [params] = useSearchParams();
+  /* `all`, `none` (unfiled) or a folder id, chosen in the sidebar's folder tree. */
+  const folder = params.get("folder") ?? "all";
   const [filter, setFilter] = useState<Filter>("all");
   const [sortBy, setSortBy] = useState<"edited" | "created">("edited");
   const letters = useLetters(folder === "all" ? undefined : folder);
@@ -51,30 +56,28 @@ export function LibraryPage(): ReactNode {
         ? b.lastModifiedTimestamp - a.lastModifiedTimestamp
         : b.createdTimestamp - a.createdTimestamp,
     );
+  const folderName =
+    folder === "none"
+      ? "Unfiled"
+      : folders.data?.folders.find((candidate) => candidate.id === folder)?.name;
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="font-display text-5xl font-semibold tracking-tight text-ink">
-          Your letters
-        </h1>
-        <div className="flex flex-wrap items-center gap-3">
-          <Link
-            to="/scheduled"
-            className={cx("rounded-full px-4 py-3 text-primary underline", FOCUS_RING)}
-          >
-            Scheduled
-          </Link>
-          <Link
-            to="/import"
-            className={cx("rounded-full px-4 py-3 text-primary underline", FOCUS_RING)}
-          >
-            Import a photo
-          </Link>
-          {WRITE}
-        </div>
-      </div>
-      <div className="mt-6 grid gap-6 md:grid-cols-[14rem_1fr]">
-        <FolderPanel folders={folders.data?.folders ?? []} selected={folder} onSelect={setFolder} />
+    <div>
+      <PageTop
+        title={folder === "all" ? "Your letters" : (folderName ?? "Folder")}
+        crumbs={folder === "all" ? [] : [{ label: "Library", to: "/library" }]}
+      >
+        <Link
+          to="/import"
+          className={cx(
+            "rounded-full px-4 py-2.5 font-medium text-primary-strong hover:bg-blush",
+            FOCUS_RING,
+          )}
+        >
+          Import a photo
+        </Link>
+        {WRITE}
+      </PageTop>
+      <div className="px-4 py-6 sm:px-6">
         <div className="flex min-w-0 flex-col gap-4">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div role="group" aria-label="Show" className="flex gap-1 rounded-full bg-white p-1">

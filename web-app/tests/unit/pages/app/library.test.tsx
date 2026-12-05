@@ -7,7 +7,8 @@ import { ScheduledPage } from "../../../../src/pages/app/ScheduledPage";
 import { createDevAuthService, memoryStore } from "../../../../src/services/dev/devAuthService";
 import { createMemoryServices } from "../../../../src/services/memory/createMemoryServices";
 import type { Services } from "../../../../src/services/types";
-import { renderWithServices } from "../../support/render";
+import { WorkspaceShell } from "../../../../src/components/workspace/WorkspaceShell";
+import { renderRoutes, renderWithServices } from "../../support/render";
 
 async function signedIn(id: "dev-author" | "dev-recipient"): Promise<Services> {
   const services = createMemoryServices(createDevAuthService(memoryStore()));
@@ -17,12 +18,31 @@ async function signedIn(id: "dev-author" | "dev-recipient"): Promise<Services> {
 
 const failing = (): Promise<never> => Promise.reject(new Error("offline"));
 
+/** The library inside the workspace, where the sidebar holds the folders. */
+function inWorkspace(services: Services, path = "/library") {
+  return renderRoutes(
+    [
+      {
+        element: (
+          <WorkspaceShell
+            session={{ displayName: "Avery", isAdmin: false, unreadCount: 0 }}
+            onSignOut={vi.fn()}
+          />
+        ),
+        children: [{ path: "/library", element: <LibraryPage /> }],
+      },
+    ],
+    path,
+    services,
+  );
+}
+
 describe("LibraryPage", () => {
   it("shows the author's letters with their share badges, filters and sorts them", async () => {
     renderWithServices(<LibraryPage />, await signedIn("dev-author"));
     expect(await screen.findByRole("heading", { name: "Notes for Grandma" })).toBeInTheDocument();
     expect(screen.getByText("Sealed with code K7MPQ2XA")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Scheduled" })).toHaveAttribute("href", "/scheduled");
+    expect(screen.getByRole("link", { name: "Import a photo" })).toHaveAttribute("href", "/import");
     expect(screen.getByText("QR code")).toBeInTheDocument();
     expect(screen.getByText("Shared by link")).toBeInTheDocument();
     expect(await screen.findByText(/^Scheduled for /)).toBeInTheDocument();
@@ -38,31 +58,39 @@ describe("LibraryPage", () => {
     expect(screen.getAllByText(/^Created /).length).toBeGreaterThan(0);
   });
 
-  it("filters by folder, moves letters and manages folders", async () => {
-    renderWithServices(<LibraryPage />, await signedIn("dev-author"));
+  it("filters by the sidebar's folders, moves letters and manages folders", async () => {
+    const { router } = inWorkspace(await signedIn("dev-author"));
     const folders = await screen.findByRole("navigation", { name: "Folders" });
-    await userEvent.click(await within(folders).findByRole("button", { name: "Family" }));
+    await userEvent.click(await within(folders).findByRole("link", { name: /^Family/ }));
+    expect(router.state.location.search).toBe("?folder=folder-family");
+    expect(await screen.findByRole("heading", { level: 1, name: "Family" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Library", current: false })).toHaveAttribute(
+      "href",
+      "/library",
+    );
     await waitFor(() => {
       expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(1);
     });
     await userEvent.click(screen.getByRole("button", { name: "Move Notes for Grandma to" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Unfiled" }));
     expect(await screen.findByRole("heading", { name: "Nothing here" })).toBeInTheDocument();
-    await userEvent.click(within(folders).getByRole("button", { name: "Unfiled" }));
+    await userEvent.click(within(folders).getByRole("link", { name: /^Unfiled/ }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Unfiled" })).toBeInTheDocument();
     await userEvent.click(await screen.findByRole("button", { name: "Move Notes for Grandma to" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Thank-you notes" }));
     await waitFor(() => {
       expect(screen.queryByRole("heading", { name: "Notes for Grandma" })).toBeNull();
     });
 
-    await userEvent.click(screen.getByRole("button", { name: "New folder" }));
+    await userEvent.click(within(folders).getByRole("button", { name: "New folder" }));
     const create = screen.getByRole("dialog", { name: "New folder" });
     await userEvent.type(within(create).getByLabelText("Folder name"), "  Letters to self ");
     await userEvent.click(within(create).getByRole("button", { name: "Save" }));
-    expect(await within(folders).findByRole("button", { name: "Letters to self" })).toHaveAttribute(
-      "aria-current",
-      "true",
-    );
+    const created = await within(folders).findByRole("link", { name: "Letters to self" });
+    /* The link appears a moment before the navigation to its folder lands. */
+    await waitFor(() => {
+      expect(created).toHaveAttribute("aria-current", "page");
+    });
 
     await userEvent.click(
       screen.getByRole("button", { name: "Folder actions for Letters to self" }),
@@ -72,7 +100,7 @@ describe("LibraryPage", () => {
     await userEvent.clear(within(rename).getByLabelText("Folder name"));
     await userEvent.type(within(rename).getByLabelText("Folder name"), "Journal");
     await userEvent.click(within(rename).getByRole("button", { name: "Save" }));
-    expect(await within(folders).findByRole("button", { name: "Journal" })).toBeInTheDocument();
+    expect(await within(folders).findByRole("link", { name: "Journal" })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Folder actions for Journal" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
@@ -80,33 +108,27 @@ describe("LibraryPage", () => {
     expect(confirm).toHaveTextContent("Delete Journal?");
     await userEvent.click(within(confirm).getByRole("button", { name: "Delete folder" }));
     await waitFor(() => {
-      expect(within(folders).queryByRole("button", { name: "Journal" })).toBeNull();
+      expect(within(folders).queryByRole("link", { name: "Journal" })).toBeNull();
     });
-    expect(within(folders).getByRole("button", { name: "All letters" })).toHaveAttribute(
-      "aria-current",
-      "true",
-    );
-
-    await userEvent.selectOptions(screen.getByLabelText("Folder"), "folder-thanks");
-    expect(await screen.findByRole("heading", { name: "Thank you, Sam" })).toBeInTheDocument();
+    expect(router.state.location.search).toBe("");
   });
 
   it("closes folder dialogs without saving, and shows a folder error", async () => {
     const services = await signedIn("dev-author");
     services.library.createFolder = () => Promise.reject(new Error("Too many folders."));
-    renderWithServices(<LibraryPage />, services);
-    await userEvent.click(await screen.findByRole("button", { name: "New folder" }));
+    inWorkspace(services);
+    const folders = await screen.findByRole("navigation", { name: "Folders" });
+    await userEvent.click(within(folders).getByRole("button", { name: "New folder" }));
     const create = screen.getByRole("dialog", { name: "New folder" });
     await userEvent.click(within(create).getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "New folder" }));
+    await userEvent.click(within(folders).getByRole("button", { name: "New folder" }));
     await userEvent.type(screen.getByLabelText("Folder name"), "One more");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Too many folders.")).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
-    const folders = screen.getByRole("navigation", { name: "Folders" });
     await userEvent.click(
-      within(folders).getByRole("button", { name: "Folder actions for Family" }),
+      await within(folders).findByRole("button", { name: "Folder actions for Family" }),
     );
     await userEvent.click(screen.getByRole("menuitem", { name: "Rename" }));
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -122,13 +144,9 @@ describe("LibraryPage", () => {
     await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
     await userEvent.click(screen.getByRole("button", { name: "Delete folder" }));
     await waitFor(() => {
-      expect(within(folders).queryByRole("button", { name: "Family" })).toBeNull();
+      expect(within(folders).queryByRole("link", { name: /^Family/ })).toBeNull();
     });
-    expect(within(folders).getByRole("button", { name: "All letters" })).toHaveAttribute(
-      "aria-current",
-      "true",
-    );
-    await userEvent.click(screen.getByRole("button", { name: "New folder" }));
+    await userEvent.click(within(folders).getByRole("button", { name: "New folder" }));
     await userEvent.type(screen.getByLabelText("Folder name"), "   {Enter}");
     expect(screen.getByRole("dialog", { name: "New folder" })).toBeInTheDocument();
   });

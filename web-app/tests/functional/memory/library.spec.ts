@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { sidebar } from "../../support/workspace";
 import { expectAccessible, expectNoSidewaysScroll } from "../../support/accessibility";
 
 async function signInAs(page: Page, user: string, path: string): Promise<void> {
@@ -6,15 +7,14 @@ async function signInAs(page: Page, user: string, path: string): Promise<void> {
   await page.getByRole("button", { name: user }).click();
 }
 
-/* Small screens pick a folder from a select, wide ones from the sidebar. */
+/* Folders live in the sidebar, which small screens open as a drawer. */
 async function chooseFolder(page: Page, name: string): Promise<void> {
-  const select = page.getByLabel("Folder", { exact: true });
-  if (await select.isVisible()) await select.selectOption({ label: name });
-  else
-    await page
-      .getByRole("navigation", { name: "Folders" })
-      .getByRole("button", { name, exact: true })
-      .click();
+  await (
+    await sidebar(page)
+  )
+    .getByRole("navigation", { name: "Folders" })
+    .getByRole("link", { name: new RegExp(`^${name}`) })
+    .click();
 }
 
 test("the author's library shows share badges, filters, and files letters in folders", async ({
@@ -37,7 +37,7 @@ test("the author's library shows share badges, filters, and files letters in fol
   await expect(page.getByRole("heading", { name: "A secret for Riley" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Thank you, Sam" })).toBeHidden();
 
-  await page.getByRole("button", { name: "New folder" }).click();
+  await (await sidebar(page)).getByRole("button", { name: "New folder" }).click();
   await expectAccessible(page);
   await page.getByLabel("Folder name").fill("Keepsakes");
   await page.getByRole("button", { name: "Save" }).click();

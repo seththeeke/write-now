@@ -8,6 +8,7 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { useInbox } from "../../hooks/useLibrary";
 import { usePageMeta } from "../../hooks/usePageMeta";
+import { PageTop } from "../../components/workspace/PageTop";
 import type { InboxItem } from "../../models/library";
 
 /** A received letter: sealed ones show as an envelope with the author and the code prompt. */
@@ -42,54 +43,56 @@ export function InboxPage(): ReactNode {
   const inbox = useInbox();
   const letters = (inbox.data?.pages ?? []).flatMap((page) => page.letters);
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
-      <h1 className="font-display text-5xl font-semibold tracking-tight text-ink">Inbox</h1>
-      <div className="mt-6 flex flex-col gap-4">
-        {inbox.isPending ? (
-          <ListSkeleton label="Loading your inbox" />
-        ) : inbox.isError ? (
-          <ErrorState
-            message="We could not load your inbox."
-            onRetry={() => {
-              void inbox.refetch();
-            }}
-          />
-        ) : letters.length === 0 ? (
-          <EmptyState
-            title="Your inbox is empty"
-            message="Letters people send you appear here. Write one to someone and start the conversation."
-            action={
-              <Link
-                to="/write"
-                className={cx(
-                  "rounded-full bg-primary px-5 py-3 font-semibold text-white",
-                  FOCUS_RING,
-                )}
-              >
-                Write a letter
-              </Link>
-            }
-          />
-        ) : (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {letters.map((letter) => (
-              <li key={letter.id}>
-                <InboxEntry letter={letter} />
-              </li>
-            ))}
-          </ul>
-        )}
-        {inbox.hasNextPage ? (
-          <Button
-            variant="secondary"
-            busy={inbox.isFetchingNextPage}
-            onClick={() => {
-              void inbox.fetchNextPage();
-            }}
-          >
-            Load more letters
-          </Button>
-        ) : null}
+    <div>
+      <PageTop title="Inbox" />
+      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+        <div className="mt-6 flex flex-col gap-4">
+          {inbox.isPending ? (
+            <ListSkeleton label="Loading your inbox" />
+          ) : inbox.isError ? (
+            <ErrorState
+              message="We could not load your inbox."
+              onRetry={() => {
+                void inbox.refetch();
+              }}
+            />
+          ) : letters.length === 0 ? (
+            <EmptyState
+              title="Your inbox is empty"
+              message="Letters people send you appear here. Write one to someone and start the conversation."
+              action={
+                <Link
+                  to="/write"
+                  className={cx(
+                    "rounded-full bg-primary px-5 py-3 font-semibold text-white",
+                    FOCUS_RING,
+                  )}
+                >
+                  Write a letter
+                </Link>
+              }
+            />
+          ) : (
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {letters.map((letter) => (
+                <li key={letter.id}>
+                  <InboxEntry letter={letter} />
+                </li>
+              ))}
+            </ul>
+          )}
+          {inbox.hasNextPage ? (
+            <Button
+              variant="secondary"
+              busy={inbox.isFetchingNextPage}
+              onClick={() => {
+                void inbox.fetchNextPage();
+              }}
+            >
+              Load more letters
+            </Button>
+          ) : null}
+        </div>
       </div>
     </div>
   );

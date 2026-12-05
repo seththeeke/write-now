@@ -12,10 +12,20 @@ export interface MenuProps {
   label: string;
   trigger?: ReactNode;
   items: MenuItem[];
+  /** Where the menu opens: below the trigger, or above it at the foot of a panel. */
+  placement?: "below" | "above";
+  /** Classes for the trigger, which by default is a small round button. */
+  triggerClassName?: string;
 }
 
 /** A button that opens a menu of actions, operable with arrows, Home, End, Enter and Escape. */
-export function Menu({ label, trigger, items }: MenuProps): ReactNode {
+export function Menu({
+  label,
+  trigger,
+  items,
+  placement = "below",
+  triggerClassName = "inline-flex items-center gap-2 rounded-full px-2 hover:bg-blush",
+}: MenuProps): ReactNode {
   const id = useId();
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -59,11 +69,7 @@ export function Menu({ label, trigger, items }: MenuProps): ReactNode {
               focusAt(0);
             }, 0);
         }}
-        className={cx(
-          "inline-flex items-center gap-2 rounded-full px-2 hover:bg-blush",
-          TARGET,
-          FOCUS_RING,
-        )}
+        className={cx(triggerClassName, TARGET, FOCUS_RING)}
       >
         {trigger ?? label}
       </button>
@@ -72,7 +78,10 @@ export function Menu({ label, trigger, items }: MenuProps): ReactNode {
           id={id}
           role="menu"
           aria-label={label}
-          className="menu-pop absolute right-0 z-30 mt-2 flex min-w-52 flex-col rounded-card bg-white p-1.5 shadow-float ring-1 ring-rose/60"
+          className={cx(
+            "menu-pop absolute z-30 flex min-w-52 flex-col rounded-card bg-white p-1.5 shadow-float ring-1 ring-rose/60",
+            placement === "below" ? "right-0 mt-2" : "bottom-full left-0 mb-2",
+          )}
         >
           {items.map((item, position) => (
             <button

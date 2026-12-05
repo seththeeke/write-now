@@ -154,3 +154,11 @@ None. Memory mode and the local stack run every page of this spec.
 2. `/stationery` filters by collection from chips (All and each collection), and its cards lift on hover and animate in and out as the filter changes. Every design has the same proportions, so the grid is even rather than masonry. Search by name stays.
 3. The sign-in pages place the form on a raised card beside a blush panel of a letter in flight on wide screens, and below a small band of it on narrow ones.
 4. Gates: `web-app` build clean, lint 0 warnings, every file at 90% or more, 80 functional tests at both widths with axe on every inner page. Integration runs when the owner pushes.
+
+### `WX-4`, 2026-12-05
+
+1. Signed-in pages render in the workspace, a route branch of their own beside the marketing layout. The sidebar holds the wordmark, "New letter", Library, Inbox with its unread count, Scheduled, Stationery, the folder tree and the account menu, which opens upward and alone holds Sign out. It collapses to a rail with tooltips from its toggle or `Ctrl+B`, kept under `writenow:sidebar`, and the editor opens with the rail.
+2. The folder tree replaces the library's folder panel: Unfiled and each folder link to `/library?folder=<id>`, so a folder is a place in the address, and each shows its letter count once the whole library has loaded. "New folder" and each folder's Rename and Delete live there.
+3. Each page renders its own top bar with the sidebar toggles, a breadcrumb ending in the page heading (for example "Library / Family"), and its actions.
+4. Below 1024 pixels the sidebar is a drawer, tied to the location it opened at, so any navigation closes it. Below 640 pixels a floating tab bar holds Library, Inbox, a raised "New letter", Scheduled and Account.
+5. Gates: `web-app` build clean, lint 0 warnings, every file at 90% or more, 80 functional tests at both widths with axe, including signing out from the account menu and filing letters through the sidebar's folders on both widths. Integration runs when the owner pushes.

@@ -34,3 +34,11 @@ export const UserIcon = (): ReactNode => (
 );
 export const AlertIcon = (): ReactNode => <Icon path="M12 3l10 18H2L12 3zM12 10v4M12 17v.5" />;
 export const MenuIcon = (): ReactNode => <Icon path="M4 7h16M4 12h16M4 17h16" />;
+export const ScheduleIcon = (): ReactNode => (
+  <Icon path="M12 7v5l3 2M12 21a9 9 0 100-18 9 9 0 000 18z" />
+);
+export const FolderIcon = (): ReactNode => (
+  <Icon path="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+);
+export const PlusIcon = (): ReactNode => <Icon path="M12 5v14M5 12h14" />;
+export const SidebarIcon = (): ReactNode => <Icon path="M4 5h16v14H4zM9 5v14" />;

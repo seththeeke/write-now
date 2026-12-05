@@ -9,6 +9,7 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { useCancelScheduledShare, useScheduledShares } from "../../hooks/useLibrary";
 import { usePageMeta } from "../../hooks/usePageMeta";
+import { PageTop } from "../../components/workspace/PageTop";
 import type { ScheduledShare } from "../../models/library";
 
 const MODES: Record<ScheduledShare["mode"], string> = {
@@ -25,103 +26,105 @@ export function ScheduledPage(): ReactNode {
   const [confirming, setConfirming] = useState<ScheduledShare | null>(null);
   const list = shares.data?.shares ?? [];
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10">
-      <h1 className="font-display text-5xl font-semibold tracking-tight text-ink">Scheduled</h1>
-      <div className="mt-6">
-        {shares.isPending ? (
-          <ListSkeleton label="Loading your scheduled letters" />
-        ) : shares.isError ? (
-          <ErrorState
-            message="We could not load your scheduled letters."
-            onRetry={() => {
-              void shares.refetch();
-            }}
-          />
-        ) : list.length === 0 ? (
-          <EmptyState
-            title="Nothing scheduled"
-            message="Schedule a letter from its share options to send it on a date you choose."
-            action={
-              <Link
-                to="/library"
-                className={cx(
-                  "rounded-full bg-primary px-5 py-3 font-semibold text-white",
-                  FOCUS_RING,
-                )}
-              >
-                Go to your letters
-              </Link>
-            }
-          />
-        ) : (
-          <ul className="flex flex-col gap-3">
-            {list.map((share) => (
-              <li
-                key={share.letterId}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4"
-              >
-                <div>
-                  <h2 className="text-lg font-bold">
-                    {share.title.length > 0 ? share.title : "Untitled letter"}
-                  </h2>
-                  <p className="text-ink/80">
-                    Sends {formatSendAt(share)} {MODES[share.mode]}
-                    {share.receiverEmail === undefined ? "" : ` to ${share.receiverEmail}`}
-                  </p>
-                </div>
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    setConfirming(share);
-                  }}
+    <div>
+      <PageTop title="Scheduled" />
+      <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
+        <div className="mt-6">
+          {shares.isPending ? (
+            <ListSkeleton label="Loading your scheduled letters" />
+          ) : shares.isError ? (
+            <ErrorState
+              message="We could not load your scheduled letters."
+              onRetry={() => {
+                void shares.refetch();
+              }}
+            />
+          ) : list.length === 0 ? (
+            <EmptyState
+              title="Nothing scheduled"
+              message="Schedule a letter from its share options to send it on a date you choose."
+              action={
+                <Link
+                  to="/library"
+                  className={cx(
+                    "rounded-full bg-primary px-5 py-3 font-semibold text-white",
+                    FOCUS_RING,
+                  )}
                 >
-                  Cancel
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
+                  Go to your letters
+                </Link>
+              }
+            />
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {list.map((share) => (
+                <li
+                  key={share.letterId}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4"
+                >
+                  <div>
+                    <h2 className="text-lg font-bold">
+                      {share.title.length > 0 ? share.title : "Untitled letter"}
+                    </h2>
+                    <p className="text-ink/80">
+                      Sends {formatSendAt(share)} {MODES[share.mode]}
+                      {share.receiverEmail === undefined ? "" : ` to ${share.receiverEmail}`}
+                    </p>
+                  </div>
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setConfirming(share);
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <Dialog
+          open={confirming !== null}
+          title="Cancel scheduled share"
+          onClose={() => {
+            setConfirming(null);
+          }}
+          footer={
+            <>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setConfirming(null);
+                }}
+              >
+                Keep it
+              </Button>
+              <Button
+                variant="danger"
+                busy={cancel.isPending}
+                onClick={() => {
+                  if (confirming === null) return;
+                  cancel.mutate(confirming.letterId, {
+                    onSuccess: () => {
+                      setConfirming(null);
+                    },
+                  });
+                }}
+              >
+                Cancel share
+              </Button>
+            </>
+          }
+        >
+          <p>The letter stays in your library as a draft and is not sent.</p>
+          {cancel.error === null ? null : (
+            <p role="alert" className="mt-2 text-danger">
+              {cancel.error.message}
+            </p>
+          )}
+        </Dialog>
       </div>
-      <Dialog
-        open={confirming !== null}
-        title="Cancel scheduled share"
-        onClose={() => {
-          setConfirming(null);
-        }}
-        footer={
-          <>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setConfirming(null);
-              }}
-            >
-              Keep it
-            </Button>
-            <Button
-              variant="danger"
-              busy={cancel.isPending}
-              onClick={() => {
-                if (confirming === null) return;
-                cancel.mutate(confirming.letterId, {
-                  onSuccess: () => {
-                    setConfirming(null);
-                  },
-                });
-              }}
-            >
-              Cancel share
-            </Button>
-          </>
-        }
-      >
-        <p>The letter stays in your library as a draft and is not sent.</p>
-        {cancel.error === null ? null : (
-          <p role="alert" className="mt-2 text-danger">
-            {cancel.error.message}
-          </p>
-        )}
-      </Dialog>
     </div>
   );
 }

@@ -32,6 +32,7 @@ import { LetterPage } from "../pages/letters/LetterPage";
 import { PublicLetterPage } from "../pages/letters/PublicLetterPage";
 import { legacyRedirects } from "./legacyRedirects";
 import { RequireUser } from "./RequireUser";
+import { WorkspaceShell } from "../components/workspace/WorkspaceShell";
 
 /** The layout every page shares, with the signed-in user's navigation when there is one. */
 export function Layout(): ReactNode {
@@ -40,6 +41,25 @@ export function Layout(): ReactNode {
   const navigate = useNavigate();
   return (
     <AppShell
+      session={session.shell}
+      onSignOut={() => {
+        signOut.mutate(undefined, { onSuccess: () => void navigate("/") });
+      }}
+    />
+  );
+}
+
+/**
+ * The workspace around every signed-in page (docs/specs/10-web-experience.md
+ * section 2.4); `RequireUser` above it has already found the session.
+ */
+export function WorkspaceLayout(): ReactNode {
+  const session = useSession();
+  const { signOut } = useAuthActions();
+  const navigate = useNavigate();
+  if (session.shell === null) return null;
+  return (
+    <WorkspaceShell
       session={session.shell}
       onSignOut={() => {
         signOut.mutate(undefined, { onSuccess: () => void navigate("/") });
@@ -83,8 +103,15 @@ export const routes: RouteObject[] = [
       ...authRoutes,
       ...legacyRedirects,
       { path: "/view/:id", element: <PublicLetterPage /> },
+      { path: "/health", element: <HealthPage /> },
+      ...developmentRoutes(import.meta.env.DEV),
+    ],
+  },
+  {
+    element: <RequireUser />,
+    children: [
       {
-        element: <RequireUser />,
+        element: <WorkspaceLayout />,
         children: [
           { path: "/library", element: <LibraryPage /> },
           { path: "/inbox", element: <InboxPage /> },
@@ -96,8 +123,6 @@ export const routes: RouteObject[] = [
           { path: "/letters/:id", element: <LetterPage /> },
         ],
       },
-      { path: "/health", element: <HealthPage /> },
-      ...developmentRoutes(import.meta.env.DEV),
     ],
   },
 ];

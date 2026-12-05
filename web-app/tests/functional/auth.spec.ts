@@ -1,4 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
+import { sidebar } from "../support/workspace";
 import { expect, test, type Page } from "@playwright/test";
 
 const WCAG = ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"];
@@ -24,7 +25,7 @@ test("a signed-out visit to the library goes to sign in, and a picked user lands
   }
   await expect(library).toBeVisible();
   await expectAccessible(page);
-  await page.getByRole("button", { name: /Account menu/ }).click();
+  await (await sidebar(page)).getByRole("button", { name: /Account menu/ }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page.getByRole("link", { name: "Sign in" }).first()).toBeVisible();
 });
@@ -45,7 +46,9 @@ test("signing up provisions the account on the local server with the names given
   await page.getByLabel("Verification code").fill("123456");
   await page.getByRole("button", { name: "Verify" }).click();
   await expect(page.getByRole("heading", { name: "Your letters" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Account menu for Nia" })).toBeVisible();
+  await expect(
+    (await sidebar(page)).getByRole("button", { name: "Account menu for Nia" }),
+  ).toBeVisible();
   const me = await request.get("http://localhost:4000/v1/me", {
     headers: { "x-dev-caller": `USER:dev-${email}:${email}` },
   });

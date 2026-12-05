@@ -7,6 +7,7 @@ import { TextField } from "../../components/ui/TextField";
 import { useImportPhoto } from "../../hooks/useImport";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import { useSession } from "../../hooks/useSession";
+import { PageTop } from "../../components/workspace/PageTop";
 import { LOW_CONFIDENCE, type ImportResult } from "../../models/importing";
 
 const LINK = cx("rounded-full bg-primary px-5 py-3 font-semibold text-white", FOCUS_RING);
@@ -20,11 +21,11 @@ export function ImportPage(): ReactNode {
   const session = useSession();
   if (session.status !== "signedIn") return <Spinner label="Loading your account" />;
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-10">
-      <h1 className="font-display text-5xl font-semibold tracking-tight text-ink">
-        Import a letter
-      </h1>
-      {session.me.tier === "PREMIUM" ? <ImportForm /> : <PremiumNotice />}
+    <div>
+      <PageTop title="Import a letter" />
+      <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-6 sm:px-6">
+        {session.me.tier === "PREMIUM" ? <ImportForm /> : <PremiumNotice />}
+      </div>
     </div>
   );
 }
