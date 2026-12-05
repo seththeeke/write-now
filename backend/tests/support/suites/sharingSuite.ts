@@ -62,6 +62,10 @@ export function sharingSuite(
     });
     expect(opened.status).toBe(200);
     expect(JSON.stringify(opened.body)).toContain("Only for your eyes");
+    const asAuthor = await author.client.request("GET", `/v1/letters/${id}`, {
+      headers: author.headers,
+    });
+    expect((asAuthor.body as { readAt?: number }).readAt).toEqual(expect.any(Number));
     await author.client.request("DELETE", `/v1/letters/${id}`, { headers: author.headers });
   });
 

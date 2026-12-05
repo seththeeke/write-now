@@ -6,6 +6,8 @@ import { documentClient } from "../dao/shared/dynamo";
 import { createDynamoNotifyDao } from "../dao/notify/dynamoNotifyDao";
 import type { NotifyDao } from "../dao/notify/notifyDao";
 import { createDynamoRateDao } from "../dao/rate/dynamoRateDao";
+import { createDynamoReceiptDao } from "../dao/receipt/dynamoReceiptDao";
+import type { ReceiptDao } from "../dao/receipt/receiptDao";
 import type { RateDao } from "../dao/rate/rateDao";
 import { createDynamoUploadDao } from "../dao/upload/dynamoUploadDao";
 import type { UploadDao } from "../dao/upload/uploadDao";
@@ -24,6 +26,7 @@ export interface DynamoStorage {
   uploads: UploadDao;
   rates: RateDao;
   notify: NotifyDao;
+  receipts: ReceiptDao;
 }
 
 /**
@@ -42,6 +45,7 @@ export function createDynamoStorage(tables: TableNames): DynamoStorage {
     uploads: createDynamoUploadDao({ client: documentClient, libraryTable: tables.library }),
     rates: createDynamoRateDao({ client: documentClient, libraryTable: tables.library }),
     notify: createDynamoNotifyDao({ client: documentClient, libraryTable: tables.library }),
+    receipts: createDynamoReceiptDao({ client: documentClient, libraryTable: tables.library }),
   };
 }
 

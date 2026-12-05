@@ -30,5 +30,9 @@ export const LetterResponseSchema = z.object({
   share: ShareStateSchema,
   /** Presigned URLs of the letter's images by attachment id; filled by leg BE-5. */
   imageUrls: z.record(z.string(), z.string()),
+  /** When the recipient first read it (docs/specs/03-backend.md section 2.7 rule 3). */
+  readAt: z.number().optional(),
+  /** Anonymous reads of a public letter; only its author receives it. */
+  openCount: z.number().optional(),
 });
 export type LetterResponse = z.infer<typeof LetterResponseSchema>;

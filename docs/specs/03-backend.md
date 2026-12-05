@@ -349,3 +349,10 @@ Bundles that touch a legacy table are created in Prod only when `PROD_CUTOVER_CO
 5. Not here yet: blocked authors' letters will send their recipients nothing once blocks exist (leg `BE-9`); push notifications use the same queue in `docs/specs/08-push-notifications.md`.
 6. Test verification may read Library items (`dynamodb:GetItem` on `WriteNow-Library-Test`) to find a share's sent marker.
 7. Gates: `backend` build clean, lint 0 warnings, 229 unit tests with every file at 90% or more, 23 functional tests; `cdk` build clean, lint 0 warnings, 102 unit tests with every file at 90% or more, functional synth with zero cdk-nag findings. Integration in Test: a share to the SES success simulator leaves its sent marker within a minute.
+
+### `BE-8`, 2026-12-05
+
+1. When the recipient first reads a letter's body through `GET /v1/letters/{id}` (or opens it with its code, which returns the body), the service writes `LETTER#<id>` / `READ#<accountId>` with `readAt`, conditional on its absence, and publishes `LetterOpened` once, naming the reader by first and last name, else username. Reading a sealed letter's title records nothing.
+2. `GET /v1/letters/{id}` returns `readAt` (the first read) to the author of a sent letter and to the recipient, and `openCount` (anonymous public reads) to the author. Deleting a letter deletes its receipts.
+3. `LetterOpened` emails the author when `emailOnOpened` is on, through the queue of leg `BE-7`; a second read sends nothing.
+4. Gates: `backend` build clean, lint 0 warnings, 234 unit tests with every file at 90% or more, 23 functional tests; `cdk` unchanged. Integration in Test: after the recipient opens a shared letter, its author sees `readAt`.

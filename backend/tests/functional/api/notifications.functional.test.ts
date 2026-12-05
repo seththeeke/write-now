@@ -53,11 +53,21 @@ describe("notifications on the local server", () => {
     expect(toReader.map((email) => email.subject)).toEqual(["Nia wrote you a letter"]);
     expect(toReader[0]?.text).not.toContain(code);
 
+    await client().request("POST", "/v1/inbox/unlock", {
+      headers: reader.headers,
+      body: { letterId: id, code },
+    });
+    await client().request("GET", `/v1/letters/${id}`, { headers: reader.headers });
+    const opened = (await recorded(author.email)).filter((email) =>
+      email.subject.includes("opened"),
+    );
+    expect(opened.map((email) => email.subject)).toEqual([`${reader.email} opened "Hello"`]);
+
     await client().request("POST", `/v1/letters/${id}/share`, {
       headers: author.headers,
       body: { mode: "LINK", visibility: "PUBLIC" },
     });
-    expect(await recorded(author.email)).toHaveLength(2);
+    expect(await recorded(author.email)).toHaveLength(3);
     expect(await recorded(reader.email)).toHaveLength(1);
   });
 });

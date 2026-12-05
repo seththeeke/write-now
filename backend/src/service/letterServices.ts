@@ -1,6 +1,7 @@
 import type { AccountDao } from "../dao/account/accountDao";
 import type { LetterDao } from "../dao/letter/letterDao";
 import type { RateDao } from "../dao/rate/rateDao";
+import type { ReceiptDao } from "../dao/receipt/receiptDao";
 import type { UploadDao } from "../dao/upload/uploadDao";
 import type { BlobStore } from "./blobs/blobStore";
 import type { CatalogService } from "./catalog/catalogService";
@@ -22,7 +23,13 @@ export interface LetterServices {
 }
 
 export interface LetterServicesDeps {
-  storage: { accounts: AccountDao; letters: LetterDao; uploads: UploadDao; rates: RateDao };
+  storage: {
+    accounts: AccountDao;
+    letters: LetterDao;
+    uploads: UploadDao;
+    rates: RateDao;
+    receipts: ReceiptDao;
+  };
   blobs: BlobStore;
   catalog: CatalogService;
   siteUrl: string;
@@ -48,6 +55,8 @@ export function createLetterServices(deps: LetterServicesDeps): LetterServices {
     catalog: deps.catalog,
     credits: UNLIMITED_CREDITS,
     uploads,
+    receipts: storage.receipts,
+    events: deps.events,
     now,
   });
   return {

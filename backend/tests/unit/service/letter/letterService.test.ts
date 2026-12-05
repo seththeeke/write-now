@@ -2,7 +2,9 @@ import { createInMemoryRateDao } from "../../../../src/dao/rate/inMemoryRateDao"
 import { createRateLimiter } from "../../../../src/service/rate/rateLimiter";
 import { describe, expect, it, vi } from "vitest";
 import { createInMemoryLetterDao } from "../../../../src/dao/letter/inMemoryLetterDao";
+import { createInMemoryReceiptDao } from "../../../../src/dao/receipt/inMemoryReceiptDao";
 import { createInMemoryUploadDao } from "../../../../src/dao/upload/inMemoryUploadDao";
+import { createRecordingPublisher } from "../../../../src/service/events/eventPublisher";
 import { AccountSchema } from "../../../../src/models/account";
 import type { LetterContent } from "../../../../src/models/api/letterContent";
 import type { Caller } from "../../../../src/models/caller";
@@ -55,15 +57,19 @@ function setup() {
     now: () => 1_000,
     newId: () => `u${String((uploadId += 1))}`,
   });
+  const receipts = createInMemoryReceiptDao();
+  const events = createRecordingPublisher();
   const service = createLetterService({
     letters,
     catalog: createCatalogService(),
     credits,
     uploads,
+    receipts,
+    events,
     now: () => (clock += 1),
     newId: () => `l${String((id += 1))}`,
   });
-  return { service, letters, credits, uploads, uploadDao, blobs };
+  return { service, letters, credits, uploads, uploadDao, blobs, receipts, events };
 }
 
 const draft = {
@@ -250,6 +256,39 @@ describe("LetterService", () => {
     await service.delete(author, "l2");
     expect(await uploadDao.get("author", "u1")).toBeUndefined();
     expect(await blobs.head("uploads/author/LETTER_IMAGE/u1")).toBeUndefined();
+  });
+
+  it("records the recipient's first read once, tells the author once, and shows the author the read (section 2.7)", async () => {
+    const { service, letters, events, receipts } = setup();
+    await service.create(author, caller("a@x.co"), draft);
+    await letters.patch("l1", {
+      receiverEmail: "o@x.co",
+      sentTimestamp: 5,
+      lockStatus: "LOCKED",
+      openCount: 3,
+    });
+    await service.get(other, caller("o@x.co"), "l1");
+    expect(events.published).toEqual([]);
+    await letters.patch("l1", { lockStatus: "UNLOCKED" });
+    const first = await service.get(other, caller("o@x.co"), "l1");
+    const second = await service.get(other, caller("o@x.co"), "l1");
+    expect(first.readAt).toBeDefined();
+    expect(second.readAt).toBe(first.readAt);
+    expect(events.published).toEqual([
+      expect.objectContaining({
+        type: "LetterOpened",
+        letterId: "l1",
+        authorAccountId: "author",
+        title: "Hi",
+        readerName: "o",
+      }),
+    ]);
+    expect(await service.get(author, caller("a@x.co"), "l1")).toMatchObject({
+      readAt: first.readAt,
+      openCount: 3,
+    });
+    await service.delete(author, "l1");
+    expect(await receipts.firstRead("l1")).toBeUndefined();
   });
 
   it("describes legacy share states", () => {

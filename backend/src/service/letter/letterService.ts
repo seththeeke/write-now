@@ -12,6 +12,9 @@ import type { LetterChanges, LetterItem } from "../../models/letter";
 import type { LetterContent } from "../../models/api/letterContent";
 import type { CatalogService } from "../catalog/catalogService";
 import type { UploadService } from "../upload/uploadService";
+import type { ReceiptDao } from "../../dao/receipt/receiptDao";
+import type { EventPublisher } from "../events/eventPublisher";
+import { authorNameOf } from "../inbox/authors";
 import { contentOf, plainText, PREVIEW_LENGTH, previewOf, stationeryKeyOf } from "./legacyContent";
 
 /** What a recipient receives in place of a sealed letter's content. */
@@ -38,6 +41,8 @@ export interface LetterServiceDeps {
   catalog: CatalogService;
   credits: LetterCredits;
   uploads: UploadService;
+  receipts: ReceiptDao;
+  events: EventPublisher;
   now: () => number;
   newId?: () => string;
 }
@@ -103,6 +108,23 @@ export function createLetterService(deps: LetterServiceDeps): LetterService {
     const letter = await deps.letters.get(id);
     if (letter?.accountId !== account.id) throw new NotFoundError();
     return letter;
+  };
+  /* The recipient's first read of the body writes a receipt and tells the author once (section 2.7). */
+  const recordRead = async (reader: Account, letter: LetterItem): Promise<number> => {
+    const now = deps.now();
+    if (!(await deps.receipts.record(letter.id, reader.id, now))) {
+      return (await deps.receipts.firstRead(letter.id)) ?? now;
+    }
+    await deps.events.publish({
+      type: "LetterOpened",
+      eventId: newId(),
+      occurredAt: now,
+      letterId: letter.id,
+      authorAccountId: letter.accountId,
+      title: letter.title,
+      readerName: authorNameOf(reader),
+    });
+    return now;
   };
   const respond = async (letter: LetterItem, isAuthor: boolean): Promise<LetterResponse> => {
     const stationeryKey = stationeryKeyOf(letter);
@@ -186,18 +208,25 @@ export function createLetterService(deps: LetterServiceDeps): LetterService {
     async get(account, caller, id) {
       const letter = await deps.letters.get(id);
       if (letter === undefined) throw new NotFoundError();
-      if (letter.accountId === account.id) return respond(letter, true);
-      if (isRecipient(letter, caller)) {
-        /* A sealed letter shows its recipient only its title until the code opens it. */
-        const sealed = letter.lockStatus === "LOCKED";
+      if (letter.accountId === account.id) {
+        const readAt =
+          letter.sentTimestamp === undefined ? undefined : await deps.receipts.firstRead(id);
+        return {
+          ...(await respond(letter, true)),
+          ...(readAt === undefined ? {} : { readAt }),
+          ...(letter.openCount === undefined ? {} : { openCount: letter.openCount }),
+        };
+      }
+      if (!isRecipient(letter, caller)) throw new NotFoundError();
+      /* A sealed letter shows its recipient only its title until the code opens it. */
+      if (letter.lockStatus === "LOCKED") {
         return respond(
-          sealed
-            ? { ...letter, letterCode: undefined, content: SEALED_CONTENT, body: undefined }
-            : { ...letter, letterCode: undefined },
+          { ...letter, letterCode: undefined, content: SEALED_CONTENT, body: undefined },
           false,
         );
       }
-      throw new NotFoundError();
+      const readAt = await recordRead(account, letter);
+      return { ...(await respond({ ...letter, letterCode: undefined }, false)), readAt };
     },
 
     async update(account, id, request) {
@@ -220,6 +249,7 @@ export function createLetterService(deps: LetterServiceDeps): LetterService {
       const letter = await owned(account, id);
       await deps.letters.delete(id);
       await deps.uploads.release(account.id, imageIdsOf(contentOf(letter)), id);
+      await deps.receipts.deleteAll(id);
     },
   };
 }
