@@ -28,6 +28,18 @@ const implementations: [string, () => SafetyDao][] = [
 ];
 
 describe.each(implementations)("SafetyDao contract: %s", (_name, build) => {
+  it("deletes an account's blocks and reported marks, keeping the reports", async () => {
+    const dao = build();
+    await dao.block("reader", "x", 1);
+    await dao.block("other", "x", 1);
+    await dao.fileReport(report("rep-owned", 1));
+    await dao.deleteOwned("reader");
+    expect(await dao.blocks("reader")).toEqual([]);
+    expect(await dao.blocks("other")).toHaveLength(1);
+    expect(await dao.reportedBy("reader")).toEqual(new Set());
+    expect(await dao.report("rep-owned")).toBeDefined();
+  });
+
   it("blocks, lists, checks and unblocks per blocker", async () => {
     const dao = build();
     await dao.block("reader", "author", 5);

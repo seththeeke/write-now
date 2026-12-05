@@ -27,6 +27,12 @@ export function createInMemoryAccountDao(): AccountDao & { reset(): void } {
       claims.set(email, account.id);
       return Promise.resolve();
     },
+    delete(account) {
+      accounts.delete(account.id);
+      const email = (account.email ?? "").toLowerCase();
+      if (claims.get(email) === account.id) claims.delete(email);
+      return Promise.resolve();
+    },
     ensureClaim(account) {
       const email = (account.email ?? "").toLowerCase();
       if (!claims.has(email)) claims.set(email, account.id);

@@ -161,6 +161,23 @@ describe("handleRequest", () => {
     });
   });
 
+  it("runs the migration job and the weekly email, and resets the user directory", async () => {
+    const { deps: d } = deps();
+    const bad = await handleRequest(d, request("POST", "/local/run/migrate-users"));
+    expect(bad.status).toBe(400);
+    const run = await handleRequest(
+      d,
+      request(
+        "POST",
+        "/local/run/migrate-users",
+        JSON.stringify({ users: [{ email: "a@x.co", emailVerified: true }] }),
+      ),
+    );
+    expect(JSON.parse(String(run.body))).toEqual({ linked: [], skipped: 1 });
+    expect((await handleRequest(d, request("POST", "/local/run/weekly-stats"))).status).toBe(204);
+    expect((await handleRequest(d, request("POST", "/local/reset"))).status).toBeLessThan(300);
+  });
+
   it("runs a recorded scheduled share", async () => {
     const { deps: d } = deps();
     const reply = await handleRequest(d, request("POST", "/local/run/scheduled-share/nothing"));

@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { Logger } from "../logger";
@@ -6,6 +7,11 @@ import { matchRoute, toApiGatewayEvent } from "./eventAdapter";
 import { parseMultipart } from "./multipart";
 import type { Providers } from "./providers";
 import { seed, SeedSetSchema } from "./seeds";
+
+/** `POST /local/run/migrate-users`: the legacy pool's users the job reads. */
+const MigrateUsersBodySchema = z.object({
+  users: z.array(z.object({ email: z.email(), emailVerified: z.boolean() })),
+});
 import { stationery } from "./staticFiles";
 
 /**
@@ -178,6 +184,19 @@ export async function handleRequest(
     await deps.providers.runScheduledShare(decodeURIComponent(run[1] ?? ""));
     await deps.providers.eventsSettled();
     return { status: 204 };
+  }
+  if (request.method === "POST" && path === "/local/run/migrate-users") {
+    const parsed = MigrateUsersBodySchema.safeParse(JSON.parse(request.body || "{}"));
+    if (!parsed.success) {
+      return jsonReply(400, {
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "Send users: [{ email, emailVerified }].",
+          details: {},
+        },
+      });
+    }
+    return jsonReply(200, await deps.providers.runMigrateUsers(parsed.data.users));
   }
   if (request.method === "POST" && path === "/local/run/weekly-stats") {
     await deps.providers.runWeeklyStats();

@@ -17,6 +17,7 @@ export const CapabilitySchemas = {
   blobs: z.enum(["disk", "memory"]),
   events: z.enum(["inprocess", "sns", "recording"]),
   scheduler: z.enum(["local", "recording"]),
+  idp: z.enum(["memory"]),
 } as const;
 
 export type CapabilityName = keyof typeof CapabilitySchemas;
@@ -31,6 +32,7 @@ export const PRESETS: Readonly<Record<Preset, Capabilities>> = {
     blobs: "disk",
     events: "inprocess",
     scheduler: "local",
+    idp: "memory",
   },
   "local-aws": {
     storage: "memory",
@@ -40,6 +42,7 @@ export const PRESETS: Readonly<Record<Preset, Capabilities>> = {
     blobs: "disk",
     events: "inprocess",
     scheduler: "local",
+    idp: "memory",
   },
   "local-aws-auth": {
     storage: "memory",
@@ -49,6 +52,7 @@ export const PRESETS: Readonly<Record<Preset, Capabilities>> = {
     blobs: "disk",
     events: "inprocess",
     scheduler: "local",
+    idp: "memory",
   },
   ci: {
     storage: "memory",
@@ -58,6 +62,7 @@ export const PRESETS: Readonly<Record<Preset, Capabilities>> = {
     blobs: "memory",
     events: "inprocess",
     scheduler: "recording",
+    idp: "memory",
   },
 };
 

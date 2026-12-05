@@ -28,6 +28,16 @@ const implementations: [string, () => UploadDao][] = [
 ];
 
 describe.each(implementations)("UploadDao contract: %s", (_name, build) => {
+  it("lists an account's uploads", async () => {
+    const dao = build();
+    await dao.create(upload);
+    await dao.create({ ...upload, accountId: "someone-else" });
+    expect((await dao.listByAccount(upload.accountId)).map((item) => item.uploadId)).toEqual([
+      upload.uploadId,
+    ]);
+    expect(await dao.listByAccount("nobody")).toEqual([]);
+  });
+
   it("creates, gets, marks ready for the first letter only, and deletes", async () => {
     const dao = build();
     await dao.create(upload);

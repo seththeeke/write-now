@@ -140,7 +140,33 @@ describe("AppStack", () => {
         },
       });
     }
-    t.resourcePropertiesCountIs("AWS::ApiGatewayV2::Route", { AuthorizationType: "JWT" }, 22);
+    t.resourcePropertiesCountIs("AWS::ApiGatewayV2::Route", { AuthorizationType: "JWT" }, 23);
+    t.hasResourceProperties("AWS::Lambda::Function", {
+      FunctionName: "WriteNow-MigrateUsers-Test",
+      Environment: {
+        Variables: Match.objectLike({
+          USER_POOL_ID: Match.anyValue(),
+          EVENTS_TOPIC_ARN: Match.anyValue(),
+        }),
+      },
+    });
+    t.hasResourceProperties("AWS::Lambda::Function", {
+      FunctionName: "WriteNow-Accounts-Test",
+      Environment: {
+        Variables: Match.objectLike({
+          USER_POOL_ID: Match.anyValue(),
+          SCHEDULE_TARGET_ARN: Match.anyValue(),
+        }),
+      },
+    });
+    const userPolicies = JSON.stringify(t.findResources("AWS::IAM::Policy"));
+    for (const action of [
+      "cognito-idp:AdminDeleteUser",
+      "cognito-idp:AdminCreateUser",
+      "cognito-idp:ListUsers",
+    ]) {
+      expect(userPolicies).toContain(action);
+    }
     for (const name of ["Schedules", "ScheduledShare"]) {
       t.hasResourceProperties("AWS::Lambda::Function", {
         FunctionName: `WriteNow-${name}-Test`,

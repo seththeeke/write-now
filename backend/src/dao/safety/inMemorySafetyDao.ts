@@ -32,6 +32,11 @@ export function createInMemorySafetyDao(): SafetyDao & { reset(): void } {
       return Promise.resolve();
     },
     reportedBy: (accountId) => Promise.resolve(new Set(reported.get(accountId))),
+    deleteOwned: (accountId) => {
+      blocked.delete(accountId);
+      reported.delete(accountId);
+      return Promise.resolve();
+    },
     report: (reportId) => Promise.resolve(structuredClone(reports.get(reportId))),
     openReports: () =>
       Promise.resolve(

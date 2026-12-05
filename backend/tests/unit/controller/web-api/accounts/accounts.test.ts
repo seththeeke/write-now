@@ -34,7 +34,8 @@ function router() {
     systemAccountId: undefined,
     log,
   });
-  return createAccountsRouter({ accounts, auth: { allowDevHeader: true }, log });
+  const deletion = { delete: vi.fn(() => Promise.resolve()) };
+  return createAccountsRouter({ accounts, deletion, auth: { allowDevHeader: true }, log });
 }
 
 describe("accounts bundle", () => {
@@ -42,10 +43,11 @@ describe("accounts bundle", () => {
     vi.unstubAllEnvs();
   });
 
-  it("lists GET and PATCH /v1/me for signed-in users", () => {
+  it("lists GET, PATCH and DELETE /v1/me for signed-in users", () => {
     expect(accountsRoutes).toEqual([
       { method: "GET", path: "/v1/me", minimumTier: "USER" },
       { method: "PATCH", path: "/v1/me", minimumTier: "USER" },
+      { method: "DELETE", path: "/v1/me", minimumTier: "USER" },
     ]);
   });
 
@@ -91,11 +93,33 @@ describe("accounts bundle", () => {
       SCHEDULE_TARGET_ARN: "arn:aws:lambda:us-east-1:000000000000:function:f",
       SCHEDULER_ROLE_ARN: "arn:aws:iam::000000000000:role/r",
       SCHEDULE_DLQ_ARN: "arn:aws:sqs:us-east-1:000000000000:q",
+      UPLOADS_BUCKET: "b",
+      SITE_URL: "https://test.example",
+      USER_POOL_ID: "us-east-1_test",
       AWS_REGION: "us-east-1",
     };
     const first = deployedAccountsRouter(env);
     expect(deployedAccountsRouter({})).toBe(first);
     const reply = await handler(event("GET /v1/me", undefined, {}));
     expect(reply.statusCode).toBe(401);
+  });
+
+  it("deletes the caller's account once confirmed", async () => {
+    const log = memoryLogger().log;
+    const accounts = createAccountService({
+      accounts: createInMemoryAccountDao(),
+      letters: createInMemoryLetterDao(),
+      now: () => 1,
+      systemAccountId: undefined,
+      log,
+    });
+    const deletion = { delete: vi.fn(() => Promise.resolve()) };
+    const route = createAccountsRouter({ accounts, deletion, auth: { allowDevHeader: true }, log });
+    const unconfirmed = await route(event("DELETE /v1/me", { confirm: "yes" }));
+    expect(unconfirmed.statusCode).toBe(400);
+    expect(deletion.delete).not.toHaveBeenCalled();
+    const deleted = await route(event("DELETE /v1/me", { confirm: "DELETE" }));
+    expect(deleted.statusCode).toBe(204);
+    expect(deletion.delete).toHaveBeenCalledTimes(1);
   });
 });

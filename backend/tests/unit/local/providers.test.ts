@@ -55,6 +55,12 @@ describe("createProviders", () => {
         available: true,
         detail: "Records schedules; POST /local/run/scheduled-share/<letterId> runs one.",
       },
+      {
+        name: "idp",
+        implementation: "memory",
+        available: true,
+        detail: "An in-memory user directory; POST /local/run/migrate-users runs the migration.",
+      },
     ]);
   });
 

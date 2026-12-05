@@ -7,4 +7,6 @@ export interface UploadDao {
   /** Marks an upload `READY` for a letter; the first letter to reference it keeps it. */
   markReady(accountId: string, uploadId: string, letterId: string): Promise<void>;
   delete(accountId: string, uploadId: string): Promise<void>;
+  /** Every upload of an account, as account deletion removes them. */
+  listByAccount(accountId: string): Promise<UploadItem[]>;
 }

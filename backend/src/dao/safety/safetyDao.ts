@@ -10,6 +10,8 @@ export interface SafetyDao {
   fileReport(report: ReportItem): Promise<void>;
   /** The letters an account reported, which its inbox leaves out. */
   reportedBy(accountId: string): Promise<Set<string>>;
+  /** Deletes an account's blocks and reported marks; reports it filed stay for moderation. */
+  deleteOwned(accountId: string): Promise<void>;
   report(reportId: string): Promise<ReportItem | undefined>;
   openReports(): Promise<ReportItem[]>;
   /** Resolves an open report; false when it is not open. */

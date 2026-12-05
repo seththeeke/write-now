@@ -11,6 +11,7 @@ import {
   combine,
   conditionExpression,
   isConditionFailure,
+  queryPrefix,
   updateExpression,
   type DocumentClient,
 } from "../shared/dynamo";
@@ -101,6 +102,15 @@ export function createDynamoSafetyDao(options: DynamoSafetyDaoOptions): SafetyDa
           ],
         }),
       );
+    },
+    async deleteOwned(accountId) {
+      for (const prefix of ["BLOCK#", "REPORTED#"]) {
+        for (const item of await queryPrefix(client(), libraryTable, account(accountId), prefix)) {
+          await client().send(
+            new DeleteCommand({ TableName: libraryTable, Key: { PK: item["PK"], SK: item["SK"] } }),
+          );
+        }
+      }
     },
     async reportedBy(accountId) {
       return new Set(

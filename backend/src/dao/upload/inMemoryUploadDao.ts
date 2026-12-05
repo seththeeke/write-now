@@ -10,6 +10,12 @@ export function createInMemoryUploadDao(): UploadDao & { reset(): void } {
       const upload = uploads.get(key(accountId, uploadId));
       return Promise.resolve(upload === undefined ? undefined : structuredClone(upload));
     },
+    listByAccount: (accountId) =>
+      Promise.resolve(
+        [...uploads.values()]
+          .filter((upload) => upload.accountId === accountId)
+          .map((upload) => structuredClone(upload)),
+      ),
     create: (upload) => {
       uploads.set(key(upload.accountId, upload.uploadId), structuredClone(upload));
       return Promise.resolve();

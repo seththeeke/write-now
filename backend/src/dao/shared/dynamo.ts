@@ -1,5 +1,5 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
+import { DynamoDBDocumentClient, QueryCommand } from "@aws-sdk/lib-dynamodb";
 
 /**
  * DynamoDB plumbing shared by the DynamoDB DAOs: a lazily built document client,
@@ -147,4 +147,29 @@ export function decodeCursor(cursor: string | undefined): Record<string, unknown
   } catch {
     return undefined;
   }
+}
+
+/** Every item of a partition whose sort key starts with `prefix`, page by page. */
+export async function queryPrefix(
+  client: DocumentClient,
+  table: string,
+  partition: string,
+  prefix: string,
+): Promise<Record<string, unknown>[]> {
+  const items: Record<string, unknown>[] = [];
+  let start: Record<string, unknown> | undefined;
+  do {
+    const page = await client.send(
+      new QueryCommand({
+        TableName: table,
+        KeyConditionExpression: "#k = :v AND begins_with(#s, :p)",
+        ExpressionAttributeNames: { "#k": "PK", "#s": "SK" },
+        ExpressionAttributeValues: { ":v": partition, ":p": prefix },
+        ...(start === undefined ? {} : { ExclusiveStartKey: start }),
+      }),
+    );
+    items.push(...(page.Items ?? []));
+    start = page.LastEvaluatedKey;
+  } while (start !== undefined);
+  return items;
 }

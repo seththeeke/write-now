@@ -19,6 +19,9 @@ import { createSchedulesRouter } from "../controller/web-api/schedules/handler";
 import { createScheduleService } from "../service/schedule/scheduleService";
 import { createRecordingScheduler } from "../service/scheduler/scheduler";
 import { createStatsProviders } from "./statsProviders";
+import { createAccountProviders } from "./accountProviders";
+import type { LegacyUser } from "../service/identity/identityProvider";
+import type { MigrationReport } from "../service/account/userMigration";
 import { createSafetyService } from "../service/safety/safetyService";
 import { createRecordingEmailSender, type Email } from "../service/email/emailSender";
 import { createSesEmailSender } from "../service/email/sesEmailSender";
@@ -58,6 +61,8 @@ export interface Providers {
   runScheduledShare(letterId: string): Promise<void>;
   /** Sends the weekly statistics email now, as Monday's schedule would. */
   runWeeklyStats(): Promise<void>;
+  /** Runs the migration job over these legacy users, as the cutover would. */
+  runMigrateUsers(users: LegacyUser[]): Promise<MigrationReport>;
   /** Set once the server listens, so blob URLs point at it. */
   setBaseUrl(url: string): void;
   status(): CapabilityStatus[];
@@ -110,6 +115,13 @@ export function createProviders(settings: Settings, log: Logger): Providers {
     scheduler,
     now: Date.now,
   });
+  const owned = createAccountProviders({
+    storage,
+    letterService: services.letters,
+    blobs,
+    events: events.publisher,
+    log,
+  });
   const accounts = createAccountService({
     stats: counted.stats,
     accounts: storage.accounts,
@@ -156,6 +168,7 @@ export function createProviders(settings: Settings, log: Logger): Providers {
     }),
     accounts: createAccountsRouter({
       accounts,
+      deletion: owned.deletion,
       auth: { allowDevHeader: true },
       log: log.child({ bundle: "accounts" }),
     }),
@@ -164,6 +177,8 @@ export function createProviders(settings: Settings, log: Logger): Providers {
     if (name === "storage") return storage.describe;
     if (name === "blobs") return blobs.describe;
     if (name === "events") return events.describe;
+    if (name === "idp")
+      return "An in-memory user directory; POST /local/run/migrate-users runs the migration.";
     if (name === "scheduler")
       return "Records schedules; POST /local/run/scheduled-share/<letterId> runs one.";
     if (name === "email") {
@@ -182,6 +197,11 @@ export function createProviders(settings: Settings, log: Logger): Providers {
     eventsSettled: events.settled,
     runScheduledShare: (letterId) => schedules.run(letterId),
     runWeeklyStats: () => counted.weekly.send(),
+    runMigrateUsers: async (users) => {
+      const report = await owned.migrate(users);
+      await events.settled();
+      return report;
+    },
     setBaseUrl: (url) => {
       baseUrl = url;
     },
@@ -196,6 +216,7 @@ export function createProviders(settings: Settings, log: Logger): Providers {
       storage.reset();
       recordedEmail.reset();
       scheduler.reset();
+      owned.reset();
       void blobs.reset();
     },
   };

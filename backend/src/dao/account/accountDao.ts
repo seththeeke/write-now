@@ -23,6 +23,8 @@ export interface AccountDao {
    * update succeeds only while the account's reference still holds that value
    * (or is absent when it is undefined); otherwise it throws `ConflictError`.
    */
+  /** Deletes the account and its email claim, as account deletion does last. */
+  delete(account: Pick<Account, "id" | "email">): Promise<void>;
   update(
     id: string,
     changes: AccountChanges,

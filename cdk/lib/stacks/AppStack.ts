@@ -21,6 +21,7 @@ import type { Function } from "../constructs/Function";
 import { Notifications } from "../constructs/Notifications";
 import { grantSendEmail, ScheduledJob } from "../constructs/ScheduledJob";
 import { ScheduledShares } from "../constructs/ScheduledShares";
+import { UserMigration } from "../constructs/UserMigration";
 import type { Table } from "../constructs/Table";
 import {
   PRERENDERED_PATHS,
@@ -62,6 +63,8 @@ interface StageTables {
 }
 
 interface AccountBundles {
+  accounts?: ApiBundle;
+  migration?: Function;
   letters?: ApiBundle;
   safety?: ApiBundle;
   schedules?: ApiBundle;
@@ -124,9 +127,11 @@ export class AppStack extends Stack {
       bundles.letters?.handler,
       bundles.safety?.handler,
       bundles.scheduledShare,
+      bundles.migration,
     ]);
     const sitePages = [
       ...this.addPublicLetters(props, publicBundle),
+      bundles.accounts?.handler,
       bundles.letters?.handler,
       bundles.schedules?.handler,
       bundles.scheduledShare,
@@ -259,7 +264,7 @@ export class AppStack extends Stack {
       this.useTables(created.handler, tables);
       return created;
     };
-    bundle("Accounts", "accounts", "GET and PATCH /v1/me", accountsRoutes);
+    const accounts = bundle("Accounts", "accounts", "GET, PATCH and DELETE /v1/me", accountsRoutes);
     const letters = bundle("Letters", "letters", "Letters in the library", lettersRoutes);
     const safety = bundle("Safety", "safety", "Blocks and reports", safetyRoutes);
     const schedules = bundle("Schedules", "schedules", "Scheduled shares", schedulesRoutes);
@@ -268,7 +273,7 @@ export class AppStack extends Stack {
       environment: { WRITENOW_SYSTEM_ACCOUNT_ID: SYSTEM_ACCOUNT_IDS[props.stage] },
     });
     this.useTables(scheduled.controller, tables);
-    for (const fn of [letters.handler, schedules.handler, scheduled.controller]) {
+    for (const fn of [accounts.handler, letters.handler, schedules.handler, scheduled.controller]) {
       fn.function.addEnvironment("UPLOADS_BUCKET", attachments.bucketName);
     }
     /* Presigned posts and gets carry the function's own permissions on uploads. */
@@ -283,7 +288,26 @@ export class AppStack extends Stack {
     scheduled.connect(schedules.handler, true);
     /* Deleting a letter cancels its schedule. */
     scheduled.connect(letters.handler, false);
-    return { letters, safety, schedules, scheduledShare: scheduled.controller };
+    /* Deleting an account deletes its letters with their images and schedules, and its user. */
+    scheduled.connect(accounts.handler, false);
+    attachments.grantPrefix(accounts.handler.role, UPLOADS_PREFIX, ["s3:DeleteObject"]);
+    const pool = props.stateful.userPool.pool;
+    accounts.handler.function.addEnvironment("USER_POOL_ID", pool.userPoolId);
+    pool.grant(accounts.handler.role, "cognito-idp:AdminDeleteUser");
+    const migration = new UserMigration(this, "UserMigration", {
+      stage: props.stage,
+      pool,
+      environment: {},
+    });
+    this.useTables(migration.job, tables);
+    return {
+      accounts,
+      letters,
+      safety,
+      schedules,
+      scheduledShare: scheduled.controller,
+      migration: migration.job,
+    };
   }
 
   /**

@@ -74,10 +74,15 @@ export async function createItestUser(settings: {
   return {
     email,
     idToken,
+    /* A test that deletes its account has deleted the user already. */
     delete: async () => {
-      await cognito.send(
-        new AdminDeleteUserCommand({ UserPoolId: settings.poolId, Username: email }),
-      );
+      try {
+        await cognito.send(
+          new AdminDeleteUserCommand({ UserPoolId: settings.poolId, Username: email }),
+        );
+      } catch (error: unknown) {
+        if (!(error instanceof Error && error.name === "UserNotFoundException")) throw error;
+      }
     },
   };
 }

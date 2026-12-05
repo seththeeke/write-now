@@ -19,6 +19,7 @@
     "catalog:index": "node scripts/catalog-index.mjs && prettier --write src/service/catalog/catalogFiles.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-cognito-identity-provider": "3.1183.0",
     "@aws-sdk/client-dynamodb": "3.1183.0",
     "@aws-sdk/client-s3": "3.1183.0",
     "@aws-sdk/client-scheduler": "3.1183.0",
@@ -31,7 +32,6 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@aws-sdk/client-cognito-identity-provider": "3.1183.0",
     "@eslint/js": "10.0.1",
     "@types/aws-lambda": "8.10.164",
     "@types/node": "22.20.7",

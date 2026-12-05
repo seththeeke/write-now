@@ -114,9 +114,12 @@ export function createFakeDynamo(
         rows.set(keyOf(def, item), structuredClone(item));
         return {};
       }
-      case "DeleteCommand":
-        rows.delete(keyOf(def, input.Key ?? {}));
+      case "DeleteCommand": {
+        const key = keyOf(def, input.Key ?? {});
+        check(input, rows.get(key));
+        rows.delete(key);
         return {};
+      }
       case "UpdateCommand": {
         const key = keyOf(def, input.Key ?? {});
         const current = rows.get(key);

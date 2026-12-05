@@ -32,6 +32,19 @@ const implementations: [string, () => AccountDao][] = [
 ];
 
 describe.each(implementations)("AccountDao contract: %s", (_name, build) => {
+  it("deletes an account with its email claim, leaving another account's claim", async () => {
+    const dao = build();
+    await dao.createWithClaim(account("d1", "gone@example.test"));
+    await dao.delete({ id: "d1", email: "Gone@example.test" });
+    expect(await dao.get("d1")).toBeUndefined();
+    await dao.createWithClaim(account("d2", "gone@example.test"));
+    await dao.delete({ id: "d3", email: "gone@example.test" });
+    await dao.delete({ id: "d4" });
+    await expect(dao.createWithClaim(account("d5", "gone@example.test"))).rejects.toMatchObject({
+      code: "EMAIL_TAKEN",
+    });
+  });
+
   it("creates with an email claim, finds by id, sub and email, and refuses a second claim", async () => {
     const dao = build();
     await dao.createWithClaim(account("a1", "ada@example.com", "sub-1"));

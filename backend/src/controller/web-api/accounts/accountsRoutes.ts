@@ -5,4 +5,5 @@
 export const accountsRoutes = [
   { method: "GET", path: "/v1/me", minimumTier: "USER" },
   { method: "PATCH", path: "/v1/me", minimumTier: "USER" },
+  { method: "DELETE", path: "/v1/me", minimumTier: "USER" },
 ] as const;

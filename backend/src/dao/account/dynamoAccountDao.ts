@@ -1,4 +1,5 @@
 import {
+  DeleteCommand,
   GetCommand,
   PutCommand,
   QueryCommand,
@@ -52,6 +53,22 @@ export function createDynamoAccountDao(options: DynamoAccountDaoOptions): Accoun
     },
     findByAuthReference: (sub) => queryOne("AuthReferenceIndex", "authenticationReferenceId", sub),
     findByEmail: (email) => queryOne("EmailIndex", "email", email.toLowerCase()),
+    async delete(account) {
+      await client().send(new DeleteCommand({ TableName: accountTable, Key: { id: account.id } }));
+      if (account.email === undefined) return;
+      try {
+        /* The claim goes only while it still names this account. */
+        await client().send(
+          new DeleteCommand({
+            TableName: libraryTable,
+            Key: emailClaimKey(account.email),
+            ...conditionExpression([{ equals: "accountId", value: account.id }]),
+          }),
+        );
+      } catch (error: unknown) {
+        if (!isConditionFailure(error)) throw error;
+      }
+    },
     async createWithClaim(account) {
       const email = account.email ?? "";
       try {

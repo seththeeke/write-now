@@ -3,6 +3,7 @@ import { UploadItemSchema, type UploadItem } from "../../models/upload";
 import {
   combine,
   conditionExpression,
+  queryPrefix,
   updateExpression,
   type DocumentClient,
 } from "../shared/dynamo";
@@ -27,6 +28,10 @@ export function createDynamoUploadDao(options: DynamoUploadDaoOptions): UploadDa
         new GetCommand({ TableName: libraryTable, Key: uploadKey(accountId, uploadId) }),
       );
       return result.Item === undefined ? undefined : UploadItemSchema.parse(result.Item);
+    },
+    async listByAccount(accountId) {
+      const items = await queryPrefix(client(), libraryTable, `ACCOUNT#${accountId}`, "UPLOAD#");
+      return items.map((item) => UploadItemSchema.parse(item));
     },
     async create(upload: UploadItem) {
       await client().send(
