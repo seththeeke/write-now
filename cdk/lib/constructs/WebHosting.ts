@@ -90,8 +90,14 @@ export function spaRewriteCode(pages: readonly string[]): string {
 }`;
 }
 
-/** The HTML documents of a build: the app shell and every prerendered page, served no-cache. */
-export const DOCUMENT_PATTERNS = ["index.html", "app.html", "*/index.html"];
+/**
+ * Upload filters splitting a build into its HTML documents (the app shell and
+ * every prerendered page, served no-cache) and everything else (cached for a
+ * year). Documents are selected by excluding every file name with a dot except
+ * the two document names, because excluding a directory would skip its files.
+ */
+export const DOCUMENT_EXCLUDES = ["*.*", "!index.html", "!app.html"];
+export const ASSET_EXCLUDES = ["index.html", "**/index.html", "app.html", "config.json"];
 
 export function contentSecurityPolicy(connectSources: string[]): string {
   return [
@@ -250,7 +256,7 @@ export class WebHosting extends Construct {
       destinationBucket: this.bucket,
       sources: [
         Source.asset(props.webDistDir, {
-          exclude: ["index.html", "**/index.html", "app.html", "config.json"],
+          exclude: ASSET_EXCLUDES,
         }),
       ],
       cacheControl: [
@@ -264,7 +270,7 @@ export class WebHosting extends Construct {
       destinationBucket: this.bucket,
       sources: [
         Source.asset(props.webDistDir, {
-          exclude: ["*", "!*/", ...DOCUMENT_PATTERNS.map((pattern) => `!${pattern}`)],
+          exclude: DOCUMENT_EXCLUDES,
         }),
       ],
       cacheControl: noCache,

@@ -1,10 +1,16 @@
+import { mkdtempSync, readdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { runInNewContext } from "node:vm";
+import { FileSystem } from "aws-cdk-lib";
 import { Certificate } from "aws-cdk-lib/aws-certificatemanager";
 import { Match } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
 import { QR_PATH, STATIONERY_PATH } from "../../../lib/content";
 import {
   contentSecurityPolicy,
+  ASSET_EXCLUDES,
+  DOCUMENT_EXCLUDES,
   spaRewriteCode,
   stripPrefixCode,
   WebHosting,
@@ -185,5 +191,21 @@ describe("SPA rewrite", () => {
     expect(run(stationery, "/stationery/alphabet/A.png")).toBe("/alphabet/A.png");
     expect(run(stationery, "/stationeryX/a.png")).toBe("/stationeryX/a.png");
     expect(run(stripPrefixCode(QR_PATH.urlPrefix), "/media/qr/abc.png")).toBe("/qr/abc.png");
+  });
+
+  it("uploads documents and assets separately, each file once", () => {
+    const list = (dir: string, prefix = ""): string[] =>
+      readdirSync(join(dir, prefix), { withFileTypes: true }).flatMap((entry) =>
+        entry.isDirectory() ? list(dir, join(prefix, entry.name)) : [join(prefix, entry.name)],
+      );
+    const copy = (exclude: string[]): string[] => {
+      const out = mkdtempSync(join(tmpdir(), "web-"));
+      FileSystem.copyDirectory(WEB_FIXTURE, out, { exclude });
+      return list(out).sort();
+    };
+    expect(copy(DOCUMENT_EXCLUDES)).toEqual(["app.html", "index.html", "pricing/index.html"]);
+    const assets = copy(ASSET_EXCLUDES);
+    expect(assets).toContain("assets/index-fixture.js");
+    expect(assets.filter((file) => file.endsWith(".html") || file === "config.json")).toEqual([]);
   });
 });
