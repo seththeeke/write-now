@@ -131,9 +131,14 @@ export class StatefulStack extends Stack {
       createsUsers: this.itestClientIdOutput !== undefined,
       stackName: this.stackName,
       tables: [this.library, ...Object.values(this.legacy)].map((table) => table.tableName),
-      buckets: [this.attachments, this.stationery].flatMap((bucket) =>
-        bucket === undefined ? [] : [bucket.bucketName],
-      ),
+      /* Every bucket the stack holds, the imported legacy ones included, once each. */
+      buckets: [
+        ...new Set(
+          [this.attachments, this.stationery, ...Object.values(this.legacyBuckets)].flatMap(
+            (bucket) => (bucket === undefined ? [] : [bucket.bucketName]),
+          ),
+        ),
+      ],
     };
   }
 }

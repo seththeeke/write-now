@@ -104,6 +104,17 @@ describe("StatefulStack", () => {
     ]);
     expect(targets.buckets).toHaveLength(2);
     expect(statefulStack("Prod").verificationTargets().buckets).toHaveLength(1);
+    const owned = new StatefulStack(testApp(), "Owned", {
+      stage: "Prod",
+      env: { region: "us-east-1" },
+      prodLegacy: "owned",
+    });
+    expect(owned.verificationTargets().buckets).toEqual([
+      expect.stringMatching(/^write-now-attachments-prod-/),
+      "stationary-bucket",
+      "write-now-qr-code-bucket",
+      "write-now-import-letter-bucket",
+    ]);
   });
 
   it("outputs the pool id, and in Test the itest client for integration users", () => {
