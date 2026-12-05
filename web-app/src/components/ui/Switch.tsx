@@ -33,12 +33,12 @@ export function Switch({ label, checked, onChange, disabled = false }: SwitchPro
           aria-hidden="true"
           className={cx(
             "flex h-7 w-12 items-center rounded-full p-1 transition-colors motion-reduce:transition-none",
-            checked ? "bg-primary" : "bg-ink/40",
+            checked ? "bg-primary" : "bg-muted/50",
           )}
         >
           <span
             className={cx(
-              "size-5 rounded-full bg-white transition-transform motion-reduce:transition-none",
+              "size-5 rounded-full bg-white shadow-soft transition-transform motion-reduce:transition-none",
               checked ? "translate-x-5" : "translate-x-0",
             )}
           />

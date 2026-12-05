@@ -1,14 +1,15 @@
 import type { ReactNode } from "react";
 import { Link, NavLink, useNavigate } from "react-router";
+import { Wordmark } from "../art/Wordmark";
 import { cx, FOCUS_RING, TARGET } from "../ui/classes";
 import { UserIcon } from "../ui/icons";
 import { Menu, type MenuItem } from "../ui/Menu";
 import type { ShellSession } from "./session";
 
-const LINK = cx("rounded-lg px-3 py-2 font-semibold hover:bg-ink/5", TARGET, FOCUS_RING);
+const LINK = cx("rounded-full px-3 py-2 font-medium hover:bg-blush", TARGET, FOCUS_RING);
 const ACTIVE = "aria-[current=page]:text-primary";
 const PRIMARY = cx(
-  "inline-flex items-center rounded-lg bg-primary px-4 font-semibold text-white hover:bg-primary/90",
+  "inline-flex items-center rounded-full bg-primary px-5 font-semibold text-white shadow-soft hover:bg-primary-strong",
   TARGET,
   FOCUS_RING,
 );
@@ -38,11 +39,8 @@ export function Header({ session, onSignOut }: HeaderProps): ReactNode {
   return (
     <header data-app-chrome className="border-b border-ink/10 bg-paper">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2">
-        <Link
-          to={session === null ? "/" : "/library"}
-          className={cx(LINK, "font-display text-2xl text-primary")}
-        >
-          WriteNow
+        <Link to={session === null ? "/" : "/library"} className={cx(LINK, "text-4xl")}>
+          <Wordmark />
         </Link>
         {session === null ? (
           <nav aria-label="Main" className="flex items-center gap-1">

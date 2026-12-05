@@ -7,7 +7,7 @@ export function Skeleton({ className }: { className?: string }): ReactNode {
     <div
       aria-hidden="true"
       data-testid="skeleton"
-      className={cx("animate-pulse rounded-md bg-ink/10 motion-reduce:animate-none", className)}
+      className={cx("skeleton-shimmer rounded-control bg-blush", className)}
     />
   );
 }

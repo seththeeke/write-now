@@ -41,7 +41,7 @@ export function Tooltip({ text, children }: TooltipProps): ReactNode {
         id={id}
         role="tooltip"
         hidden={!visible}
-        className="absolute top-full left-1/2 z-30 mt-1 -translate-x-1/2 rounded bg-ink px-2 py-1 text-sm whitespace-nowrap text-white"
+        className="absolute top-full left-1/2 z-30 mt-2 -translate-x-1/2 rounded-full bg-ink px-3 py-1 text-xs font-medium whitespace-nowrap text-white shadow-soft"
       >
         {text}
       </span>

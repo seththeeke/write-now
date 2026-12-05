@@ -14,7 +14,7 @@ export function Checkbox({ label, className, ...rest }: CheckboxProps): ReactNod
         {...rest}
         id={id}
         type="checkbox"
-        className={cx("size-5 accent-primary", FOCUS_RING)}
+        className={cx("size-5 rounded accent-primary", FOCUS_RING)}
       />
       <label htmlFor={id}>{label}</label>
     </div>

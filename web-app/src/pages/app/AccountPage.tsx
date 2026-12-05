@@ -17,7 +17,7 @@ export function AccountPage(): ReactNode {
   if (session.status !== "signedIn") return <Spinner label="Loading your account" />;
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-10">
-      <h1 className="font-display text-5xl text-primary uppercase">Account</h1>
+      <h1 className="font-display text-5xl font-semibold tracking-tight text-ink">Account</h1>
       <ProfileSection key={session.me.id} me={session.me} />
       <PreferencesSection me={session.me} />
       <BlockedSendersSection />

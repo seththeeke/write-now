@@ -55,7 +55,7 @@ export function ToastProvider({
           <div
             key={item.id}
             className={cx(
-              "flex items-center gap-3 rounded-lg border-l-4 bg-white py-2 pr-2 pl-4 shadow-lg",
+              "toast-in flex items-center gap-3 rounded-card border-l-4 bg-white py-2 pr-2 pl-4 shadow-float",
               TONES[item.tone],
             )}
           >

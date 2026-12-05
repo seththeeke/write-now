@@ -54,7 +54,9 @@ export function LibraryPage(): ReactNode {
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="font-display text-5xl text-primary uppercase">Your letters</h1>
+        <h1 className="font-display text-5xl font-semibold tracking-tight text-ink">
+          Your letters
+        </h1>
         <div className="flex flex-wrap items-center gap-3">
           <Link
             to="/scheduled"

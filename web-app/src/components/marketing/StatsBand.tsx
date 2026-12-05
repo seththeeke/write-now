@@ -11,13 +11,13 @@ export function StatsBand(): ReactNode {
     <dl className="mx-auto grid max-w-6xl gap-6 px-4 py-10 text-center sm:grid-cols-2">
       <div>
         <dt className="text-lg">Letters written</dt>
-        <dd className="font-display text-6xl text-primary">
+        <dd className="font-display text-6xl font-semibold text-primary">
           {number.format(stats.data.lettersWritten)}
         </dd>
       </div>
       <div>
         <dt className="text-lg">Letters shared</dt>
-        <dd className="font-display text-6xl text-primary">
+        <dd className="font-display text-6xl font-semibold text-primary">
           {number.format(stats.data.lettersShared)}
         </dd>
       </div>

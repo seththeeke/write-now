@@ -25,7 +25,7 @@ export function HowItWorksSteps(): ReactNode {
     <ol className="grid gap-6 md:grid-cols-4">
       {STEPS.map((step, index) => (
         <li key={step.title} className="rounded-2xl bg-white p-6 shadow-sm">
-          <p className="font-display text-5xl text-primary" aria-hidden="true">
+          <p className="font-display text-5xl font-semibold text-coral" aria-hidden="true">
             {index + 1}
           </p>
           <h3 className="mt-2 text-xl font-bold">{step.title}</h3>

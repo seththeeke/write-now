@@ -21,7 +21,9 @@ export function ImportPage(): ReactNode {
   if (session.status !== "signedIn") return <Spinner label="Loading your account" />;
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-10">
-      <h1 className="font-display text-5xl text-primary uppercase">Import a letter</h1>
+      <h1 className="font-display text-5xl font-semibold tracking-tight text-ink">
+        Import a letter
+      </h1>
       {session.me.tier === "PREMIUM" ? <ImportForm /> : <PremiumNotice />}
     </div>
   );

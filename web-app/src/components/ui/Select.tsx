@@ -22,7 +22,11 @@ export function Select({ label, options, className, ...rest }: SelectProps): Rea
       <select
         {...rest}
         id={id}
-        className={cx("rounded-lg border border-ink/30 bg-white px-3 py-2", TARGET, FOCUS_RING)}
+        className={cx(
+          "rounded-control border border-rose bg-white px-4 py-2 shadow-soft hover:border-primary/40",
+          TARGET,
+          FOCUS_RING,
+        )}
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>

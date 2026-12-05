@@ -44,7 +44,7 @@ export function Tabs({ label, tabs, selected, onSelect }: TabsProps): ReactNode 
   const current = tabs[index];
   return (
     <div>
-      <div role="tablist" aria-label={label} className="flex gap-1 border-b border-ink/20">
+      <div role="tablist" aria-label={label} className="flex gap-1 rounded-full bg-blush p-1">
         {tabs.map((tab, position) => (
           <button
             key={tab.id}
@@ -62,8 +62,10 @@ export function Tabs({ label, tabs, selected, onSelect }: TabsProps): ReactNode 
             }}
             onKeyDown={move}
             className={cx(
-              "border-b-2 px-4 font-semibold",
-              position === index ? "border-primary text-primary" : "border-transparent text-ink/80",
+              "rounded-full px-4 font-semibold transition-colors motion-reduce:transition-none",
+              position === index
+                ? "bg-white text-primary-strong shadow-soft"
+                : "text-muted hover:text-ink",
               TARGET,
               FOCUS_RING,
             )}

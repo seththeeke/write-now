@@ -16,8 +16,8 @@ export interface DialogProps {
 }
 
 const PANELS = {
-  center: "m-auto w-full max-w-lg rounded-2xl",
-  side: "mt-auto w-full rounded-t-2xl sm:mt-0 sm:ml-auto sm:h-full sm:max-w-md sm:rounded-none",
+  center: "dialog-pop m-auto w-full max-w-lg rounded-panel",
+  side: "sheet-in mt-auto w-full rounded-t-panel sm:mt-0 sm:ml-auto sm:h-full sm:max-w-md sm:rounded-l-panel sm:rounded-r-none",
 };
 
 /** A modal surface with a title, focus kept inside, Escape and backdrop to close. */
@@ -34,7 +34,7 @@ export function Dialog({
   useFocusTrap(panel, open, onClose);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-40 flex bg-ink/50 p-0 sm:p-4">
+    <div className="backdrop-in fixed inset-0 z-40 flex bg-ink/40 p-0 backdrop-blur-sm sm:p-4">
       <button
         type="button"
         aria-label="Close"
@@ -49,12 +49,12 @@ export function Dialog({
         aria-labelledby={titleId}
         tabIndex={-1}
         className={cx(
-          "relative flex max-h-full flex-col bg-white p-6 shadow-xl",
+          "relative flex max-h-full flex-col bg-white p-7 shadow-float",
           PANELS[placement],
         )}
       >
         <div className="flex items-start justify-between gap-4">
-          <h2 id={titleId} className="text-xl font-bold">
+          <h2 id={titleId} className="text-2xl font-semibold">
             {title}
           </h2>
           <IconButton label="Close" icon={<CloseIcon />} onClick={onClose} />

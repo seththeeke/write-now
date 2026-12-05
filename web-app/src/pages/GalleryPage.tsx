@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { BrandBoard } from "../components/art/BrandBoard";
 import { LetterSurface } from "../components/letter/LetterSurface";
 import { Button } from "../components/ui/Button";
 import { Checkbox } from "../components/ui/Checkbox";
@@ -21,8 +22,8 @@ import { EXAMPLE_LETTERS } from "../content/exampleLetters";
 
 function Section({ title, children }: { title: string; children: ReactNode }): ReactNode {
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-white p-6">
-      <h2 className="text-xl font-bold">{title}</h2>
+    <section className="flex flex-col gap-3 rounded-panel bg-white p-6 shadow-soft">
+      <h2 className="text-2xl font-semibold">{title}</h2>
       {children}
     </section>
   );
@@ -41,7 +42,8 @@ export function GalleryPage(): ReactNode {
   const [chosen, setChosen] = useState("none");
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8">
-      <h1 className="text-3xl font-bold">Component gallery</h1>
+      <h1 className="text-4xl font-semibold">Component gallery</h1>
+      <BrandBoard />
       <Section title="Buttons">
         <div className="flex flex-wrap gap-3">
           <Button>Primary</Button>

@@ -17,13 +17,13 @@ export function ErrorState({
   return (
     <section
       role="alert"
-      className="flex flex-col items-center gap-3 rounded-2xl border border-danger/40 bg-white p-8 text-center"
+      className="flex flex-col items-center gap-3 rounded-panel bg-white p-10 text-center shadow-soft ring-1 ring-danger/30"
     >
       <span className="text-danger">
         <AlertIcon />
       </span>
-      <h2 className="text-xl font-bold">{title}</h2>
-      <p className="max-w-md text-ink/80">{message}</p>
+      <h2 className="text-2xl font-semibold">{title}</h2>
+      <p className="max-w-md text-muted">{message}</p>
       {onRetry === undefined ? null : (
         <Button variant="secondary" onClick={onRetry}>
           Try again

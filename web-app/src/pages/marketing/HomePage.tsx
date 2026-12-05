@@ -18,7 +18,7 @@ export function HomePage(): ReactNode {
     <div>
       <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 md:grid-cols-2 md:py-20">
         <div className="flex flex-col gap-5">
-          <h1 className="font-display text-6xl text-primary uppercase md:text-7xl">
+          <h1 className="font-display text-6xl font-semibold tracking-tight text-ink md:text-7xl">
             Write a letter worth keeping
           </h1>
           <p className="text-xl">

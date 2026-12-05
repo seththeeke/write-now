@@ -25,8 +25,8 @@ Related: `docs/brief.md` Clarifications "Clients" 3; `docs/specs/04-web-app.md` 
 | `blush` | `#FCE4E1` | Surfaces: sidebar, cards on hover, bands |
 | `rose` | `#F6C9C3` | Highlights, selection, illustration fills |
 | `coral` | `#E5483F` | The wordmark, illustrations and display type of 24 pixels or more only |
-| `primary` | `#C93A33` | Buttons, links, focus rings: 5.1:1 on white, 4.8:1 on `paper` |
-| `primary-strong` | `#B8322B` | Pressed and hover states, text on `blush` (4.9:1) |
+| `primary` | `#B8322B` | Buttons, links, focus rings: 6.0:1 on white, 5.7:1 on `paper`, 4.9:1 on `blush` |
+| `primary-strong` | `#9E2A24` | Pressed and hover states, text on `rose` (5.0:1) |
 | `ink` | `#3B2228` | Body text, 13.8:1 on `paper` |
 | `muted` | `#6E5257` | Secondary text, 6.6:1 on `paper` |
 | `success` | `#2F7A55` | Success states |
@@ -131,3 +131,11 @@ None. Memory mode and the local stack run every page of this spec.
 | `WX-6` | Editor in the workspace: rail, breadcrumb title, floating toolbar, slide-in panel; letter views, share dialog and account restyled | `web-app` | Unit; functional: editor flows and views with axe; integration: open and edit a letter in Test |
 
 ## Appendix: Implementation Progress
+
+### `WX-1`, 2026-12-05
+
+1. The palette, Fraunces and Inter as variable fonts fetched by `fonts:sync` with their licenses, the Moon Dance wordmark, the radius, shadow and motion tokens, and the `motion` package. League Gothic is removed. The three brand fonts are preloaded.
+2. `primary` is `#B8322B` and `primary-strong` `#9E2A24`: the first value, `#C93A33`, reached only 4.2:1 on the pink tints of pressed and selected controls, which axe reported.
+3. Every component is restyled: pill buttons, rounded fields with soft shadows, menus, dialogs, sheets and toasts that scale or slide in, and shimmering skeletons, all still under reduced motion. Empty states carry the envelope illustration. Page headings move from uppercase League Gothic to Fraunces.
+4. The functional tier runs with reduced motion, so axe measures settled colors; tests of motion itself opt back in.
+5. Gates: `web-app` build clean, lint 0 warnings, every file at 90% or more, 78 functional tests at both widths with axe, including the gallery with the brand board.

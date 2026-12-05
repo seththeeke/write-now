@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-/* docs/specs/04-web-app.md section 2.2 rule 1: every color token meets WCAG 2.2 AA against paper and white. */
+/* docs/specs/10-web-experience.md section 2.1 rule 1: every token carrying text meets WCAG 2.2 AA where it is used. */
 const css = readFileSync("src/index.css", "utf8");
 
 function token(name: string): string {
@@ -22,7 +22,7 @@ const contrast = (a: string, b: string): number => {
 };
 
 describe("color tokens", () => {
-  it.each(["primary", "ink", "success", "warning", "danger"])(
+  it.each(["primary", "primary-strong", "ink", "muted", "success", "warning", "danger"])(
     "%s reaches 4.5:1 on paper and on white",
     (name) => {
       expect(contrast(token(name), token("paper"))).toBeGreaterThanOrEqual(4.5);
@@ -30,8 +30,17 @@ describe("color tokens", () => {
     },
   );
 
-  it("keeps the brand colors", () => {
-    expect(token("primary").toLowerCase()).toBe("#0e67b4");
-    expect(token("paper").toLowerCase()).toBe("#f7f3e8");
+  it.each(["primary-strong", "ink", "muted"])("%s reaches 4.5:1 on blush", (name) => {
+    expect(contrast(token(name), token("blush"))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("keeps coral to large type, at 3:1 on paper", () => {
+    expect(contrast(token("coral"), token("paper"))).toBeGreaterThanOrEqual(3);
+  });
+
+  it("keeps the warm brand colors", () => {
+    expect(token("paper").toLowerCase()).toBe("#fff8f3");
+    expect(token("coral").toLowerCase()).toBe("#e5483f");
+    expect(token("primary").toLowerCase()).toBe("#b8322b");
   });
 });

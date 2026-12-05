@@ -19,7 +19,10 @@ export function MarketingSection({
   return (
     <section aria-labelledby={`${id}-title`} className={tone === "white" ? "bg-white" : "bg-paper"}>
       <div className="mx-auto max-w-6xl px-4 py-16">
-        <h2 id={`${id}-title`} className="font-display text-4xl text-primary uppercase md:text-5xl">
+        <h2
+          id={`${id}-title`}
+          className="font-display text-4xl font-semibold tracking-tight text-ink md:text-5xl"
+        >
           {title}
         </h2>
         {intro === undefined ? null : <p className="mt-3 max-w-2xl text-lg">{intro}</p>}
@@ -60,7 +63,9 @@ export function ActionLink({
 export function PageHeading({ title, intro }: { title: string; intro: string }): ReactNode {
   return (
     <div className="mx-auto max-w-6xl px-4 pt-12 pb-4">
-      <h1 className="font-display text-5xl text-primary uppercase md:text-6xl">{title}</h1>
+      <h1 className="font-display text-5xl font-semibold tracking-tight text-ink md:text-6xl">
+        {title}
+      </h1>
       <p className="mt-3 max-w-2xl text-lg">{intro}</p>
     </div>
   );

@@ -59,7 +59,11 @@ export function Menu({ label, trigger, items }: MenuProps): ReactNode {
               focusAt(0);
             }, 0);
         }}
-        className={cx("inline-flex items-center gap-2 rounded-lg px-2", TARGET, FOCUS_RING)}
+        className={cx(
+          "inline-flex items-center gap-2 rounded-full px-2 hover:bg-blush",
+          TARGET,
+          FOCUS_RING,
+        )}
       >
         {trigger ?? label}
       </button>
@@ -68,7 +72,7 @@ export function Menu({ label, trigger, items }: MenuProps): ReactNode {
           id={id}
           role="menu"
           aria-label={label}
-          className="absolute right-0 z-30 mt-1 flex min-w-48 flex-col rounded-lg bg-white py-1 shadow-lg"
+          className="menu-pop absolute right-0 z-30 mt-2 flex min-w-52 flex-col rounded-card bg-white p-1.5 shadow-float ring-1 ring-rose/60"
         >
           {items.map((item, position) => (
             <button
@@ -87,7 +91,7 @@ export function Menu({ label, trigger, items }: MenuProps): ReactNode {
                 item.onSelect();
               }}
               className={cx(
-                "px-4 text-left hover:bg-ink/5",
+                "rounded-control px-3 text-left hover:bg-blush",
                 item.tone === "danger" ? "text-danger" : "text-ink",
                 TARGET,
                 FOCUS_RING,

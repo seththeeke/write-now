@@ -12,7 +12,7 @@ export function AuthCard({
 }): ReactNode {
   return (
     <div className="mx-auto flex max-w-md flex-col gap-5 px-4 py-12">
-      <h1 className="font-display text-5xl text-primary uppercase">{title}</h1>
+      <h1 className="font-display text-5xl font-semibold tracking-tight text-ink">{title}</h1>
       {intro === undefined ? null : <p className="text-lg">{intro}</p>}
       <div className="flex flex-col gap-4 rounded-2xl bg-white p-6">{children}</div>
     </div>

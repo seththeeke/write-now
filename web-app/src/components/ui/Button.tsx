@@ -1,14 +1,16 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
-import { cx, FOCUS_RING, TARGET } from "./classes";
+import { cx, EASE, FOCUS_RING, TARGET } from "./classes";
 import { Spinner } from "./Spinner";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: "bg-primary text-white hover:bg-primary/90",
-  secondary: "border border-primary bg-white text-primary hover:bg-primary/5",
-  ghost: "text-ink hover:bg-ink/5",
-  danger: "bg-danger text-white hover:bg-danger/90",
+  primary:
+    "bg-primary text-white shadow-soft hover:bg-primary-strong hover:shadow-lift active:translate-y-px",
+  secondary:
+    "bg-white text-primary-strong shadow-soft ring-1 ring-rose hover:bg-blush hover:ring-primary/40",
+  ghost: "text-ink hover:bg-blush",
+  danger: "bg-danger text-white shadow-soft hover:bg-danger/90",
 };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -34,8 +36,9 @@ export function Button({
       disabled={disabled === true || busy}
       aria-busy={busy || undefined}
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 font-semibold",
-        "disabled:cursor-not-allowed disabled:opacity-60",
+        "inline-flex items-center justify-center gap-2 rounded-full px-5 py-2 font-semibold",
+        "disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none",
+        EASE,
         TARGET,
         FOCUS_RING,
         VARIANTS[variant],

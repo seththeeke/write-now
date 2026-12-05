@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
-import { cx, FOCUS_RING, TARGET } from "./classes";
+import { cx, EASE, FOCUS_RING, TARGET } from "./classes";
 
 export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
   /** The accessible name; icons alone carry no text. */
@@ -25,8 +25,9 @@ export function IconButton({
       title={label}
       aria-pressed={pressed}
       className={cx(
-        "inline-flex items-center justify-center rounded-lg text-ink hover:bg-ink/5",
-        "aria-pressed:bg-primary/10 aria-pressed:text-primary disabled:opacity-60",
+        "inline-flex items-center justify-center rounded-full text-ink hover:bg-blush",
+        "aria-pressed:bg-rose aria-pressed:text-primary-strong disabled:opacity-60",
+        EASE,
         TARGET,
         FOCUS_RING,
         className,

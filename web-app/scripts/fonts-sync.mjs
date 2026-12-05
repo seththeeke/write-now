@@ -4,7 +4,7 @@
  * backend/data/fonts/, downloads from Google Fonts the regular style (or the
  * italic, when a family has no upright one) as woff2 for the web app and ttf for
  * the iOS app, both limited to the Latin characters letters use, and the family's
- * license, plus the brand display face into public/fonts/brand/. Existing files
+ * license, plus the brand faces, as variable fonts, into public/fonts/brand/. Existing files
  * are kept unless --force is given.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -31,8 +31,11 @@ export const LETTER_CHARACTERS = [
   "\u2026",
   "\u20ac",
 ].join("");
-/** Faces of the site design, not offered for letters (docs/specs/04-web-app.md section 2.1 rule 6). */
-export const BRAND_FAMILIES = [{ family: "League Gothic", slug: "league-gothic" }];
+/** Faces of the site design, not offered for letters (docs/specs/10-web-experience.md section 2.1 rule 2). */
+export const BRAND_FAMILIES = [
+  { family: "Fraunces", slug: "fraunces", axes: "opsz,wght@9..144,300..800" },
+  { family: "Inter", slug: "inter", axes: "wght@300..800" },
+];
 const LICENSE_DIRS = [
   ["ofl", "OFL.txt"],
   ["apache", "LICENSE.txt"],
@@ -55,10 +58,13 @@ async function fetchOk(url, headers = {}) {
   return response;
 }
 
-/** The CSS API URL for a family's regular style, or its italic one, limited to `LETTER_CHARACTERS`. */
-export function cssUrl(family, italic) {
+/**
+ * The CSS API URL for a family's regular style, its italic one, or its variable
+ * `axes` range, limited to `LETTER_CHARACTERS`.
+ */
+export function cssUrl(family, italic, axes) {
   const name = encodeURIComponent(family).replace(/%20/g, "+");
-  const style = italic ? ":ital@1" : "";
+  const style = axes !== undefined ? `:${axes}` : italic ? ":ital@1" : "";
   return `https://fonts.googleapis.com/css2?family=${name}${style}&text=${encodeURIComponent(LETTER_CHARACTERS)}`;
 }
 
@@ -106,7 +112,14 @@ async function main() {
     try {
       const file = join(OUT, "brand", `${brand.slug}.woff2`);
       if (force || !existsSync(file))
-        await download(pickFontUrl(await cssFor(brand.family, WOFF2_AGENT)), file);
+        await download(
+          pickFontUrl(
+            await (
+              await fetchOk(cssUrl(brand.family, false, brand.axes), { "user-agent": WOFF2_AGENT })
+            ).text(),
+          ),
+          file,
+        );
       const text = join(OUT, "brand", `${brand.slug}.txt`);
       if (force || !existsSync(text)) writeFileSync(text, await license(brand.family));
     } catch (error) {

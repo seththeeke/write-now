@@ -43,7 +43,7 @@ export function InboxPage(): ReactNode {
   const letters = (inbox.data?.pages ?? []).flatMap((page) => page.letters);
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
-      <h1 className="font-display text-5xl text-primary uppercase">Inbox</h1>
+      <h1 className="font-display text-5xl font-semibold tracking-tight text-ink">Inbox</h1>
       <div className="mt-6 flex flex-col gap-4">
         {inbox.isPending ? (
           <ListSkeleton label="Loading your inbox" />

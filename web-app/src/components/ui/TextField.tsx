@@ -1,5 +1,5 @@
 import { useId, useState, type InputHTMLAttributes, type ReactNode } from "react";
-import { cx, FOCUS_RING, TARGET } from "./classes";
+import { cx, EASE, FOCUS_RING, TARGET } from "./classes";
 
 export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "id"> {
   label: string;
@@ -41,8 +41,9 @@ export function TextField({
           aria-invalid={error === undefined ? undefined : true}
           aria-describedby={described.length > 0 ? described : undefined}
           className={cx(
-            "w-full rounded-lg border border-ink/30 bg-white px-3 py-2 text-ink",
-            "aria-invalid:border-danger",
+            "w-full rounded-control border border-rose bg-white px-4 py-2 text-ink shadow-soft",
+            "placeholder:text-muted hover:border-primary/40 aria-invalid:border-danger",
+            EASE,
             TARGET,
             FOCUS_RING,
           )}
@@ -54,14 +55,18 @@ export function TextField({
               setRevealed(!revealed);
             }}
             aria-pressed={revealed}
-            className={cx("rounded-lg px-3 text-sm font-semibold text-primary", TARGET, FOCUS_RING)}
+            className={cx(
+              "rounded-full px-3 text-sm font-semibold text-primary",
+              TARGET,
+              FOCUS_RING,
+            )}
           >
             {revealed ? "Hide" : "Show"}
           </button>
         ) : null}
       </div>
       {hint === undefined ? null : (
-        <p id={`${id}-hint`} className="text-sm text-ink/80">
+        <p id={`${id}-hint`} className="text-sm text-muted">
           {hint}
         </p>
       )}

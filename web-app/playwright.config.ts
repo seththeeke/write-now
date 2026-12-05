@@ -13,7 +13,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: process.env["CI"] !== undefined,
   reporter: [["list"]],
-  use: { baseURL: "http://localhost:5173", trace: "retain-on-failure" },
+  /* Reduced motion, so axe measures settled colors; tests of motion itself opt back in. */
+  use: { baseURL: "http://localhost:5173", trace: "retain-on-failure", reducedMotion: "reduce" },
   projects: [
     { name: "desktop", testIgnore: MEMORY, use: { ...devices["Desktop Chrome"] } },
     { name: "mobile", testIgnore: MEMORY, use: { ...devices["Pixel 7"] } },

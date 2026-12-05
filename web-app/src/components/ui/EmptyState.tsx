@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { EnvelopeArt } from "../art/EnvelopeArt";
 
 export interface EmptyStateProps {
   title: string;
@@ -10,9 +11,10 @@ export interface EmptyStateProps {
 /** What a list shows when it has nothing yet, with the next thing to do. */
 export function EmptyState({ title, message, action }: EmptyStateProps): ReactNode {
   return (
-    <section className="flex flex-col items-center gap-3 rounded-2xl bg-white p-8 text-center">
-      <h2 className="text-xl font-bold">{title}</h2>
-      <p className="max-w-md text-ink/80">{message}</p>
+    <section className="flex flex-col items-center gap-3 rounded-panel bg-white p-10 text-center shadow-soft">
+      <EnvelopeArt className="w-28" />
+      <h2 className="text-2xl font-semibold">{title}</h2>
+      <p className="max-w-md text-muted">{message}</p>
       {action}
     </section>
   );
