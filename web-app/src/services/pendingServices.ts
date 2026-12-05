@@ -10,7 +10,7 @@ const never = <T>(): Promise<T> => new Promise<T>(() => undefined);
 export function createPendingServices(): Services {
   return {
     health: { check: never },
-    catalog: { stationery: never, stats: never },
+    catalog: { stationery: never, stats: never, fonts: never },
     contact: { send: never },
     auth: {
       currentUser: never,
@@ -36,5 +36,8 @@ export function createPendingServices(): Services {
     },
     inbox: { list: never },
     scheduled: { list: never, cancel: never },
+    letters: { get: never, create: never, update: never, remove: never },
+    uploads: { upload: never },
+    drafts: { get: never, put: never, remove: never },
   };
 }

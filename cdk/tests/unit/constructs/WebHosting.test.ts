@@ -126,6 +126,10 @@ describe("contentSecurityPolicy", () => {
     expect(csp).toContain("connect-src 'self' https://api.test.writenow.social");
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("object-src 'none'");
+    expect(csp).toContain("img-src 'self' data: blob:;");
+    expect(contentSecurityPolicy([], ["https://b.s3.us-east-1.amazonaws.com"])).toContain(
+      "img-src 'self' data: blob: https://b.s3.us-east-1.amazonaws.com",
+    );
   });
 });
 

@@ -1,3 +1,4 @@
+import { MEMORY_FONTS } from "../../../test-data/fonts";
 import { memoryStationery, memoryStats } from "../../../test-data/marketing";
 import type { ContactRequest, Stationery } from "../../models/marketing";
 import type { CatalogService, ContactService } from "../types";
@@ -18,6 +19,7 @@ export function createMemoryCatalogService(): CatalogService {
   return {
     stationery: () => Promise.resolve({ categories: groupByCategory(memoryStationery) }),
     stats: () => Promise.resolve({ ...memoryStats }),
+    fonts: () => Promise.resolve({ fonts: structuredClone(MEMORY_FONTS) }),
   };
 }
 

@@ -1,11 +1,19 @@
 import type { MeResponse, UpdateMeRequest } from "../models/account";
 import type { AuthUser, DevUser, SignInResult, SignUpInput } from "../models/auth";
+import type {
+  CreateLetterRequest,
+  FontCatalogResponse,
+  LetterRevisionResponse,
+  StoredDraft,
+  UpdateLetterRequest,
+} from "../models/editor";
 import type { HealthResponse } from "../models/health";
 import type {
   Folder,
   FolderListResponse,
   InboxResponse,
   LetterListResponse,
+  LetterResponse,
   ScheduledShareListResponse,
 } from "../models/library";
 import type {
@@ -24,6 +32,7 @@ export interface HealthService {
 export interface CatalogService {
   stationery(): Promise<StationeryCatalogResponse>;
   stats(): Promise<PublicStatsResponse>;
+  fonts(): Promise<FontCatalogResponse>;
 }
 
 export interface ContactService {
@@ -77,6 +86,28 @@ export interface ScheduledService {
   cancel(letterId: string): Promise<void>;
 }
 
+/** One letter in full, for the editor (docs/specs/03-backend.md section 2.2). */
+export interface LetterService {
+  get(id: string): Promise<LetterResponse>;
+  create(request: CreateLetterRequest): Promise<LetterResponse>;
+  /** Throws an error with code `REVISION_CONFLICT` when the letter moved on. */
+  update(id: string, request: UpdateLetterRequest): Promise<LetterRevisionResponse>;
+  remove(id: string): Promise<void>;
+}
+
+/** Photo uploads for letters (docs/specs/03-backend.md section 2.11). */
+export interface UploadService {
+  /** Uploads a JPEG or PNG, reporting progress from 0 to 1, and returns its upload id. */
+  upload(file: Blob, onProgress: (fraction: number) => void): Promise<string>;
+}
+
+/** Unsent drafts kept on this device (docs/specs/04-web-app.md section 3). */
+export interface DraftStore {
+  get(letterId: string): Promise<StoredDraft | undefined>;
+  put(draft: StoredDraft): Promise<void>;
+  remove(letterId: string): Promise<void>;
+}
+
 export interface Services {
   health: HealthService;
   catalog: CatalogService;
@@ -86,4 +117,7 @@ export interface Services {
   library: LibraryService;
   inbox: InboxService;
   scheduled: ScheduledService;
+  letters: LetterService;
+  uploads: UploadService;
+  drafts: DraftStore;
 }

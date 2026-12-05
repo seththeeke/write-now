@@ -73,6 +73,7 @@ describe("StatsBand", () => {
       catalog: {
         stationery: () => Promise.reject(new Error("x")),
         stats: () => Promise.reject(new Error("x")),
+        fonts: () => Promise.reject(new Error("x")),
       },
     });
     const { container } = renderWithServices(<StatsBand />, failing);
@@ -166,6 +167,7 @@ describe("StationeryGallery", () => {
         return Promise.reject(new Error("down"));
       },
       stats: () => Promise.reject(new Error("down")),
+      fonts: () => Promise.reject(new Error("down")),
     };
     renderWithServices(<StationeryGallery />, fakeServices({ catalog }));
     await userEvent.click(await screen.findByRole("button", { name: "Try again" }));

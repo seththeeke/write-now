@@ -22,3 +22,60 @@ body {
   color: var(--color-ink);
   font-family: var(--font-serif);
 }
+
+/* The letter editor's content, matching the letter renderer's blocks (docs/specs/04-web-app.md section 2.5). */
+.letter-editor .ProseMirror {
+  outline: none;
+  min-height: 1.5em;
+}
+.letter-editor .ProseMirror p {
+  margin: 0;
+  min-height: 1.5em;
+}
+.letter-editor .ProseMirror h1 {
+  margin: 0.5rem 0;
+  font-size: 1.6em;
+}
+.letter-editor .ProseMirror h2 {
+  margin: 0.5rem 0;
+  font-size: 1.3em;
+}
+.letter-editor .ProseMirror ul,
+.letter-editor .ProseMirror ol {
+  margin: 0.5rem 0;
+  padding-left: 2.5rem;
+}
+.letter-editor .ProseMirror ul {
+  list-style: disc;
+}
+.letter-editor .ProseMirror ol {
+  list-style: decimal;
+}
+.letter-editor .ProseMirror .letter-closing {
+  margin-top: 2rem;
+  text-align: right;
+}
+.letter-editor .ProseMirror .letter-image {
+  display: block;
+  margin: 1rem auto;
+  border-radius: 0.25rem;
+  min-height: 3rem;
+  background: rgb(0 0 0 / 0.08);
+}
+.letter-editor .ProseMirror .letter-image-small {
+  width: 33%;
+}
+.letter-editor .ProseMirror .letter-image-medium {
+  width: 66%;
+}
+.letter-editor .ProseMirror .letter-image-full {
+  width: 100%;
+}
+.letter-editor .ProseMirror .ProseMirror-selectednode {
+  outline: 3px solid var(--color-primary);
+}
+
+/* Distraction-free writing hides the site's own header, footer and tabs (section 2.5 rule 6). */
+.focus-mode [data-app-chrome] {
+  display: none;
+}

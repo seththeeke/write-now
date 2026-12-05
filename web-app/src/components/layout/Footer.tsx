@@ -16,7 +16,7 @@ const LINKS = [
 /** The site footer with every marketing and legal page (docs/specs/04-web-app.md section 2.1 rule 5). */
 export function Footer(): ReactNode {
   return (
-    <footer className="border-t border-ink/10 bg-paper pb-20 md:pb-0">
+    <footer data-app-chrome className="border-t border-ink/10 bg-paper pb-20 md:pb-0">
       <nav aria-label="Footer" className="mx-auto max-w-6xl px-4 py-8">
         <ul className="flex flex-wrap gap-x-2 gap-y-1">
           {LINKS.map((link) => (

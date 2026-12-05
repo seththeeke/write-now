@@ -37,6 +37,8 @@ export interface WebHostingProps {
   stageConfig: Record<string, unknown>;
   /** Origins the page may call besides itself, for the Content Security Policy. */
   connectSources: string[];
+  /** Hosts images load from besides the site, such as presigned photo URLs. */
+  imageSources?: string[];
   /** Custom domain names and their us-east-1 certificate, when the stage has a domain. */
   domain?: { names: string[]; certificate: ICertificate };
   /** Paths the web build prerendered into `<path>/index.html`. */
@@ -99,12 +101,15 @@ export function spaRewriteCode(pages: readonly string[]): string {
 export const DOCUMENT_EXCLUDES = ["*.*", "!index.html", "!app.html"];
 export const ASSET_EXCLUDES = ["index.html", "**/index.html", "app.html", "config.json"];
 
-export function contentSecurityPolicy(connectSources: string[]): string {
+export function contentSecurityPolicy(
+  connectSources: string[],
+  imageSources: string[] = [],
+): string {
   return [
     "default-src 'self'",
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
+    `img-src ${["'self'", "data:", "blob:", ...imageSources].join(" ")}`,
     "font-src 'self'",
     `connect-src ${["'self'", ...connectSources].join(" ")}`,
     "frame-ancestors 'none'",
@@ -175,7 +180,7 @@ export class WebHosting extends Construct {
       responseHeadersPolicyName: resourceName("WebHeaders", props.stage),
       securityHeadersBehavior: {
         contentSecurityPolicy: {
-          contentSecurityPolicy: contentSecurityPolicy(props.connectSources),
+          contentSecurityPolicy: contentSecurityPolicy(props.connectSources, props.imageSources),
           override: true,
         },
         strictTransportSecurity: {

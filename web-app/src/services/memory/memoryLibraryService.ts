@@ -5,7 +5,15 @@ import {
   RECIPIENT_INBOX,
 } from "../../../test-data/library";
 import type { Folder, InboxItem, LetterSummary, ScheduledShare } from "../../models/library";
-import type { AuthService, InboxService, LibraryService, ScheduledService } from "../types";
+import type {
+  AuthService,
+  InboxService,
+  LetterService,
+  LibraryService,
+  ScheduledService,
+  UploadService,
+} from "../types";
+import { createMemoryLetterService, createMemoryUploads } from "./memoryLetterService";
 
 interface UserLibrary {
   letters: LetterSummary[];
@@ -28,6 +36,8 @@ export interface MemoryLibrary {
   library: LibraryService;
   inbox: InboxService;
   scheduled: ScheduledService;
+  letters: LetterService;
+  uploads: UploadService;
 }
 
 /** The library, inbox and scheduled shares in memory; state lives on the instance. */
@@ -44,12 +54,22 @@ export function createMemoryLibrary(auth: Pick<AuthService, "currentUser">): Mem
     }
     return library;
   };
+  const uploads = createMemoryUploads();
+  const letters = createMemoryLetterService(
+    {
+      summaries: async () => (await mine()).letters,
+      owner: async () => `account-${(await auth.currentUser())?.id ?? ""}`,
+    },
+    uploads.urls,
+  );
   const folderOf = (library: UserLibrary, id: string): Folder => {
     const folder = library.folders.find((candidate) => candidate.id === id);
     if (folder === undefined) throw new Error("That folder no longer exists.");
     return folder;
   };
   return {
+    letters,
+    uploads,
     library: {
       async letters({ folderId }) {
         const { letters } = await mine();

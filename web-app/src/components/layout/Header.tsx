@@ -36,7 +36,7 @@ export function Header({ session, onSignOut }: HeaderProps): ReactNode {
           { label: "Sign out", onSelect: onSignOut, tone: "danger" as const },
         ];
   return (
-    <header className="border-b border-ink/10 bg-paper">
+    <header data-app-chrome className="border-b border-ink/10 bg-paper">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2">
         <Link
           to={session === null ? "/" : "/library"}

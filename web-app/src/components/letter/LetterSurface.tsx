@@ -24,6 +24,8 @@ export interface LetterSurfaceProps {
   /** Names the letter for assistive technology, such as "Letter from Grace". */
   label: string;
   fontLoader?: FontLoader;
+  /** Drawn on the page in place of the content, as the editor does. */
+  children?: ReactNode;
 }
 
 /**
@@ -40,6 +42,7 @@ export function LetterSurface({
   imageUrls = {},
   label,
   fontLoader,
+  children,
 }: LetterSurfaceProps): ReactNode {
   const [frame, setFrame] = useState<HTMLDivElement | null>(null);
   const page = useRef<HTMLDivElement>(null);
@@ -57,6 +60,8 @@ export function LetterSurface({
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(frame);
+    /* The page grows as an editor's content does. */
+    if (page.current !== null) observer.observe(page.current);
     return () => {
       observer.disconnect();
     };
@@ -90,7 +95,9 @@ export function LetterSurface({
                 }),
           }}
         >
-          {content === undefined ? (
+          {children !== undefined ? (
+            children
+          ) : content === undefined ? (
             <p className="my-0 whitespace-pre-wrap">{legacyBody ?? ""}</p>
           ) : (
             <LetterBlocks blocks={content.blocks} imageUrls={imageUrls} />

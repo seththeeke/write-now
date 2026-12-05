@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useNavigate, type RouteObject } from "react-router";
 import { AppShell } from "../components/layout/AppShell";
 import { useAuthActions, useSession } from "../hooks/useSession";
+import { EditorPage } from "../pages/app/EditorPage";
 import { InboxPage } from "../pages/app/InboxPage";
 import { LibraryPage } from "../pages/app/LibraryPage";
 import { ScheduledPage } from "../pages/app/ScheduledPage";
@@ -81,6 +82,8 @@ export const routes: RouteObject[] = [
           { path: "/library", element: <LibraryPage /> },
           { path: "/inbox", element: <InboxPage /> },
           { path: "/scheduled", element: <ScheduledPage /> },
+          { path: "/write", element: <EditorPage /> },
+          { path: "/write/:id", element: <EditorPage /> },
         ],
       },
       { path: "/health", element: <HealthPage /> },

@@ -99,6 +99,12 @@ export class AppStack extends Stack {
           }).url;
 
     const stationery = props.stateful.stationery;
+    /* Photos upload to and load from the attachments bucket through presigned URLs. */
+    const bucket = props.stateful.attachments.bucketName;
+    const uploadHosts = [
+      `https://${bucket}.s3.${this.region}.amazonaws.com`,
+      `https://${bucket}.s3.amazonaws.com`,
+    ];
     const web = new WebHosting(this, "Web", {
       stage: props.stage,
       webDistDir: props.webDistDir,
@@ -115,7 +121,9 @@ export class AppStack extends Stack {
       connectSources: [
         `https://cognito-idp.${this.region}.amazonaws.com`,
         names === null ? `https://*.execute-api.${this.region}.amazonaws.com` : this.apiUrl,
+        ...uploadHosts,
       ],
+      imageSources: uploadHosts,
       prerenderedPaths: PRERENDERED_PATHS,
       extraOrigins: [
         ...(stationery === undefined

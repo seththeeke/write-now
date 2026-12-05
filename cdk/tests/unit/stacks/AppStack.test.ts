@@ -163,6 +163,9 @@ describe("AppStack", () => {
     expect(JSON.stringify(t.findResources("AWS::CloudFront::ResponseHeadersPolicy"))).toContain(
       "https://cognito-idp.us-east-1.amazonaws.com",
     );
+    expect(JSON.stringify(t.findResources("AWS::CloudFront::ResponseHeadersPolicy"))).toContain(
+      ".s3.us-east-1.amazonaws.com",
+    );
     const markers = JSON.stringify(t.findResources("Custom::CDKBucketDeployment"));
     expect(markers).toContain("UserPoolClientweb");
   });

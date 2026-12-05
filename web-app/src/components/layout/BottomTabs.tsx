@@ -15,6 +15,7 @@ const TABS = [
 export function BottomTabs({ unreadCount }: { unreadCount: number }): ReactNode {
   return (
     <nav
+      data-app-chrome
       aria-label="Tabs"
       className="fixed inset-x-0 bottom-0 z-20 border-t border-ink/10 bg-paper md:hidden"
     >

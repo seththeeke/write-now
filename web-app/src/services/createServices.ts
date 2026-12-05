@@ -3,6 +3,8 @@ import { createAmplifyAuthService } from "./live/amplifyAuthService";
 import { createLiveAccountService } from "./live/liveAccountService";
 import { createLiveCatalogService, createLiveContactService } from "./live/liveCatalogService";
 import { createLiveHealthService } from "./live/liveHealthService";
+import { createIndexedDbDrafts } from "./live/indexedDbDrafts";
+import { createLiveLetterService, createLiveUploadService } from "./live/liveLetterService";
 import {
   createLiveInboxService,
   createLiveLibraryService,
@@ -41,5 +43,8 @@ export async function createServices(config: StageConfig): Promise<Services> {
     library: createLiveLibraryService(config.apiUrl, headers),
     inbox: createLiveInboxService(config.apiUrl, headers),
     scheduled: createLiveScheduledService(config.apiUrl, headers),
+    letters: createLiveLetterService(config.apiUrl, headers),
+    uploads: createLiveUploadService(config.apiUrl, headers),
+    drafts: createIndexedDbDrafts(),
   };
 }

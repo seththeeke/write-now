@@ -7,6 +7,7 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    readonly details: Record<string, unknown> = {},
   ) {
     super(message);
   }
@@ -20,11 +21,17 @@ export type AuthHeaders = () => Promise<Record<string, string>>;
 const noAuth: AuthHeaders = () => Promise.resolve({});
 
 function errorFrom(status: number, body: unknown): ApiError {
-  const error = (body as { error?: { code?: unknown; message?: unknown } } | null)?.error;
+  const error = (
+    body as { error?: { code?: unknown; message?: unknown; details?: unknown } } | null
+  )?.error;
   const code = typeof error?.code === "string" ? error.code : "HTTP_ERROR";
   const message =
     typeof error?.message === "string" ? error.message : `Request failed with ${String(status)}.`;
-  return new ApiError(status, code, message);
+  const details =
+    typeof error?.details === "object" && error.details !== null
+      ? (error.details as Record<string, unknown>)
+      : {};
+  return new ApiError(status, code, message, details);
 }
 
 export interface RequestOptions<T> {
