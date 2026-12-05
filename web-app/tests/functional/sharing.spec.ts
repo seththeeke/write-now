@@ -92,7 +92,10 @@ test("a public link reads without signing in, and a QR share shows its code imag
   await expectAccessible(visitor);
   await author.page.getByRole("button", { name: "Done" }).click();
   await expect(author.page.getByRole("heading", { name: "Your letters" })).toBeVisible();
-  await author.page.getByRole("heading", { name: "Open to all" }).click();
+  await author.page
+    .getByRole("list", { name: "Letters" })
+    .getByRole("link", { name: "Open to all" })
+    .dblclick();
   await share(author.page, null, /QR code/);
   const qr = author.page.getByRole("img", { name: "QR code that opens the letter" });
   await expect(qr).toBeVisible();

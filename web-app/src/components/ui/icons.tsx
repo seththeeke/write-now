@@ -42,3 +42,13 @@ export const FolderIcon = (): ReactNode => (
 );
 export const PlusIcon = (): ReactNode => <Icon path="M12 5v14M5 12h14" />;
 export const SidebarIcon = (): ReactNode => <Icon path="M4 5h16v14H4zM9 5v14" />;
+export const GridIcon = (): ReactNode => (
+  <Icon path="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />
+);
+export const ListIcon = (): ReactNode => (
+  <Icon path="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />
+);
+export const SearchIcon = (): ReactNode => (
+  <Icon path="M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4" />
+);
+export const MoreIcon = (): ReactNode => <Icon path="M5 12h.01M12 12h.01M19 12h.01" />;

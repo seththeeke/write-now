@@ -14,6 +14,7 @@ import { cx, FOCUS_RING, TARGET } from "../ui/classes";
 import { Dialog } from "../ui/Dialog";
 import { FolderIcon, PlusIcon } from "../ui/icons";
 import { Menu } from "../ui/Menu";
+import { useFolderDrop } from "./useFolderDrop";
 
 type Editing =
   { kind: "create" } | { kind: "rename"; folder: Folder } | { kind: "delete"; folder: Folder };
@@ -51,6 +52,7 @@ export function FolderTree({ collapsed = false }: { collapsed?: boolean }): Reac
   const create = useCreateFolder();
   const rename = useRenameFolder();
   const remove = useDeleteFolder();
+  const drop = useFolderDrop();
   const current = location.pathname === "/library" ? params.get("folder") : null;
   const close = (): void => {
     setEditing(null);
@@ -92,11 +94,14 @@ export function FolderTree({ collapsed = false }: { collapsed?: boolean }): Reac
             <Link
               to={`/library?folder=${encodeURIComponent(row.id)}`}
               aria-current={current === row.id ? "page" : undefined}
+              {...drop.targetProps(row.id, row.name)}
               className={cx(
                 ROW,
-                current === row.id
-                  ? "bg-white text-primary-strong shadow-soft"
-                  : "text-ink hover:bg-white/70",
+                drop.over === row.id
+                  ? "bg-rose text-ink ring-2 ring-primary"
+                  : current === row.id
+                    ? "bg-white text-primary-strong shadow-soft"
+                    : "text-ink hover:bg-white/70",
               )}
             >
               <FolderIcon />

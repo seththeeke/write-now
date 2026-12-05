@@ -1,4 +1,5 @@
 import { useId, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { cx } from "./classes";
 import { CloseIcon } from "./icons";
 import { IconButton } from "./IconButton";
@@ -33,8 +34,9 @@ export function Dialog({
   const panel = useRef<HTMLDivElement>(null);
   useFocusTrap(panel, open, onClose);
   if (!open) return null;
-  return (
-    <div className="backdrop-in fixed inset-0 z-40 flex bg-ink/40 p-0 backdrop-blur-sm sm:p-4">
+  /* The dialog renders at the end of the page, above every stacking context of the panel that opened it. */
+  return createPortal(
+    <div className="backdrop-in fixed inset-0 z-[60] flex bg-ink/40 p-0 backdrop-blur-sm sm:p-4">
       <button
         type="button"
         aria-label="Close"
@@ -64,6 +66,7 @@ export function Dialog({
           <div className="mt-6 flex flex-wrap justify-end gap-3">{footer}</div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

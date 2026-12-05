@@ -30,9 +30,9 @@ test("the library lists letters from the local server, newest first, with their 
   await page.getByLabel("Password", { exact: true }).fill("Strong123");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Your letters" })).toBeVisible();
-  const titles = page.getByRole("heading", { level: 2 });
-  await expect(titles).toHaveText(["Second draft", "First draft"]);
-  await expect(page.getByText("Draft", { exact: true }).first()).toBeVisible();
+  const grid = page.getByRole("list", { name: "Letters" });
+  await expect(grid.getByRole("heading", { level: 3 })).toHaveText(["Second draft", "First draft"]);
+  await expect(grid.getByText("Draft", { exact: true }).first()).toBeVisible();
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
 });

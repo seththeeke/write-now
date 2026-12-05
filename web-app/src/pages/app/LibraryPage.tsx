@@ -1,23 +1,20 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
-import { isDraft, shareBadge } from "../../components/library/badges";
-import { LetterCard } from "../../components/library/LetterCard";
+import { BrowserContext } from "../../components/library/browserContext";
+import { LetterBrowser, RecentRow } from "../../components/library/LetterBrowser";
+import { ActionBar } from "../../components/library/LetterDialogs";
+import { LibraryToolbar, ViewToggle } from "../../components/library/LibraryToolbar";
 import { ListSkeleton } from "../../components/library/ListSkeleton";
+import { useBrowserActions } from "../../components/library/useBrowserActions";
 import { Button } from "../../components/ui/Button";
-import { cx, FOCUS_RING, TARGET } from "../../components/ui/classes";
+import { cx, FOCUS_RING } from "../../components/ui/classes";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
-import { Select } from "../../components/ui/Select";
 import { PageTop } from "../../components/workspace/PageTop";
-import { useFolders, useLetters, useMoveLetter, useScheduledShares } from "../../hooks/useLibrary";
+import { useFolders, useScheduledShares } from "../../hooks/useLibrary";
+import { useLibraryBrowse } from "../../hooks/useLibraryBrowse";
+import { useSelection } from "../../hooks/useSelection";
 import { usePageMeta } from "../../hooks/usePageMeta";
-
-type Filter = "all" | "drafts" | "shared";
-const FILTERS: { id: Filter; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "drafts", label: "Drafts" },
-  { id: "shared", label: "Shared" },
-];
 
 const WRITE = (
   <Link
@@ -31,45 +28,46 @@ const WRITE = (
   </Link>
 );
 
-/** `/library` (docs/specs/04-web-app.md section 2.7): the user's letters, filtered, sorted and filed in folders. */
+/**
+ * `/library` (docs/specs/10-web-experience.md section 2.5): the user's letters as a
+ * file browser, in the folder the sidebar chose, with search, selection and actions.
+ */
 export function LibraryPage(): ReactNode {
   usePageMeta({ title: "Your letters", description: "Your WriteNow library." });
   const [params] = useSearchParams();
   /* `all`, `none` (unfiled) or a folder id, chosen in the sidebar's folder tree. */
   const folder = params.get("folder") ?? "all";
-  const [filter, setFilter] = useState<Filter>("all");
-  const [sortBy, setSortBy] = useState<"edited" | "created">("edited");
-  const letters = useLetters(folder === "all" ? undefined : folder);
-  const folders = useFolders();
+  const folders = useFolders().data?.folders ?? [];
   const scheduled = useScheduledShares();
-  const move = useMoveLetter();
   const pending = new Map((scheduled.data?.shares ?? []).map((share) => [share.letterId, share]));
-  const shown = (letters.data?.pages ?? [])
-    .flatMap((page) => page.letters)
-    .filter((letter) => {
-      if (filter === "all") return true;
-      const draft = isDraft(letter.share) && !pending.has(letter.id);
-      return filter === "drafts" ? draft : !draft;
-    })
-    .sort((a, b) =>
-      sortBy === "edited"
-        ? b.lastModifiedTimestamp - a.lastModifiedTimestamp
-        : b.createdTimestamp - a.createdTimestamp,
-    );
+  const browse = useLibraryBrowse(folder, pending);
+  const { letters, shown } = browse;
+  const selection = useSelection(shown.map((letter) => letter.id));
+  /* A selection belongs to the folder it was made in. */
+  const { clear } = selection;
+  useEffect(clear, [folder, clear]);
+  const { browser, moveTo, dialogs } = useBrowserActions({
+    selection,
+    terms: browse.terms,
+    folders,
+    pending,
+    sortKey: browse.sort.key,
+    shown,
+  });
   const folderName =
-    folder === "none"
-      ? "Unfiled"
-      : folders.data?.folders.find((candidate) => candidate.id === folder)?.name;
+    folder === "none" ? "Unfiled" : folders.find((candidate) => candidate.id === folder)?.name;
+  const untouched = folder === "all" && browse.filter === "all" && browse.terms.length === 0;
   return (
-    <div>
+    <BrowserContext.Provider value={browser}>
       <PageTop
         title={folder === "all" ? "Your letters" : (folderName ?? "Folder")}
         crumbs={folder === "all" ? [] : [{ label: "Library", to: "/library" }]}
       >
+        <ViewToggle view={browse.view} onView={browse.setView} />
         <Link
           to="/import"
           className={cx(
-            "rounded-full px-4 py-2.5 font-medium text-primary-strong hover:bg-blush",
+            "hidden rounded-full px-4 py-2.5 font-medium text-primary-strong hover:bg-blush sm:inline-block",
             FOCUS_RING,
           )}
         >
@@ -77,95 +75,79 @@ export function LibraryPage(): ReactNode {
         </Link>
         {WRITE}
       </PageTop>
-      <div className="px-4 py-6 sm:px-6">
-        <div className="flex min-w-0 flex-col gap-4">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div role="group" aria-label="Show" className="flex gap-1 rounded-full bg-white p-1">
-              {FILTERS.map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
-                  aria-pressed={filter === option.id}
-                  className={cx(
-                    "rounded-full px-4",
-                    TARGET,
-                    FOCUS_RING,
-                    filter === option.id ? "bg-primary text-white" : "hover:bg-ink/5",
-                  )}
-                  onClick={() => {
-                    setFilter(option.id);
-                  }}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-            <Select
-              label="Sort by"
-              value={sortBy}
-              options={[
-                { value: "edited", label: "Last edited" },
-                { value: "created", label: "Date created" },
-              ]}
-              onChange={(event) => {
-                setSortBy(event.target.value === "created" ? "created" : "edited");
-              }}
-            />
-          </div>
-          {move.error === null ? null : (
-            <p role="alert" className="text-danger">
-              {move.error.message}
-            </p>
-          )}
-          {letters.isPending ? (
-            <ListSkeleton label="Loading your letters" />
-          ) : letters.isError ? (
-            <ErrorState
-              message="We could not load your letters."
-              onRetry={() => {
-                void letters.refetch();
-              }}
-            />
-          ) : shown.length === 0 ? (
-            <EmptyState
-              title={folder === "all" && filter === "all" ? "No letters yet" : "Nothing here"}
-              message={
-                folder === "all" && filter === "all"
-                  ? "Letters you write appear here. Start your first one."
-                  : "No letters match. Try another folder or filter."
-              }
-              action={WRITE}
-            />
-          ) : (
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {shown.map((letter) => (
-                <li key={letter.id}>
-                  <LetterCard
-                    letter={letter}
-                    badge={shareBadge(letter.share, pending.get(letter.id))}
-                    folders={folders.data?.folders ?? []}
-                    sortBy={sortBy}
-                    onMove={(folderId) => {
-                      move.mutate({ id: letter.id, folderId });
-                    }}
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-          {letters.hasNextPage ? (
-            <Button
-              variant="secondary"
-              busy={letters.isFetchingNextPage}
-              onClick={() => {
-                void letters.fetchNextPage();
-              }}
+      <div className="flex min-w-0 flex-col gap-6 px-4 py-6 pb-40 sm:px-6">
+        <LibraryToolbar
+          query={browse.query}
+          onQuery={browse.setQuery}
+          filter={browse.filter}
+          onFilter={browse.setFilter}
+          sort={browse.sort}
+          onSort={browse.setSort}
+        />
+        <RecentRow letters={browse.recent} />
+        {letters.isPending ? (
+          <ListSkeleton label="Loading your letters" />
+        ) : letters.isError ? (
+          <ErrorState
+            message="We could not load your letters."
+            onRetry={() => {
+              void letters.refetch();
+            }}
+          />
+        ) : shown.length === 0 ? (
+          <EmptyState
+            title={untouched ? "No letters yet" : "Nothing here"}
+            message={
+              untouched
+                ? "Letters you write appear here. Start your first one."
+                : "No letters match. Try another folder, filter or search."
+            }
+            action={WRITE}
+          />
+        ) : (
+          <section aria-labelledby="all-heading" className="flex flex-col gap-3">
+            <h2
+              id="all-heading"
+              className="text-sm font-semibold tracking-wide text-muted uppercase"
             >
-              Load more letters
-            </Button>
-          ) : null}
-        </div>
+              {browse.terms.length > 0
+                ? "Search results"
+                : folder === "all"
+                  ? "All letters"
+                  : "Letters"}
+            </h2>
+            <LetterBrowser
+              letters={shown}
+              view={browse.view}
+              sort={browse.sort}
+              onSort={browse.setSort}
+            />
+          </section>
+        )}
+        {letters.hasNextPage ? (
+          <Button
+            variant="secondary"
+            busy={letters.isFetchingNextPage}
+            onClick={() => {
+              void letters.fetchNextPage();
+            }}
+          >
+            Load more letters
+          </Button>
+        ) : null}
       </div>
-    </div>
+      <ActionBar
+        ids={[...selection.ids]}
+        folders={folders}
+        onMove={(folderId) => {
+          moveTo([...selection.ids], folderId);
+        }}
+        onDelete={() => {
+          browser.requestDelete([...selection.ids]);
+        }}
+        onClear={selection.clear}
+      />
+      {dialogs}
+    </BrowserContext.Provider>
   );
 }

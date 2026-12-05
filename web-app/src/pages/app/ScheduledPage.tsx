@@ -5,6 +5,7 @@ import { ListSkeleton } from "../../components/library/ListSkeleton";
 import { Button } from "../../components/ui/Button";
 import { cx, FOCUS_RING } from "../../components/ui/classes";
 import { Dialog } from "../../components/ui/Dialog";
+import { ScheduleIcon } from "../../components/ui/icons";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { useCancelScheduledShare, useScheduledShares } from "../../hooks/useLibrary";
@@ -28,8 +29,8 @@ export function ScheduledPage(): ReactNode {
   return (
     <div>
       <PageTop title="Scheduled" />
-      <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
-        <div className="mt-6">
+      <div className="px-4 py-6 pb-32 sm:px-6">
+        <div>
           {shares.isPending ? (
             <ListSkeleton label="Loading your scheduled letters" />
           ) : shares.isError ? (
@@ -56,23 +57,33 @@ export function ScheduledPage(): ReactNode {
               }
             />
           ) : (
-            <ul className="flex flex-col gap-3">
+            <ul
+              aria-label="Scheduled letters"
+              className="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-5"
+            >
               {list.map((share) => (
                 <li
                   key={share.letterId}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4"
+                  className="relative flex flex-col gap-3 overflow-hidden rounded-card bg-white p-5 shadow-soft"
                 >
-                  <div>
-                    <h2 className="text-lg font-bold">
+                  <span aria-hidden="true" className="text-primary">
+                    <ScheduleIcon />
+                  </span>
+                  <h2 className="font-display text-lg font-semibold break-words">
+                    <Link
+                      to={`/write/${encodeURIComponent(share.letterId)}`}
+                      className={cx("rounded-control", FOCUS_RING)}
+                    >
                       {share.title.length > 0 ? share.title : "Untitled letter"}
-                    </h2>
-                    <p className="text-ink/80">
-                      Sends {formatSendAt(share)} {MODES[share.mode]}
-                      {share.receiverEmail === undefined ? "" : ` to ${share.receiverEmail}`}
-                    </p>
-                  </div>
+                    </Link>
+                  </h2>
+                  <p className="text-muted">
+                    Sends {formatSendAt(share)} {MODES[share.mode]}
+                    {share.receiverEmail === undefined ? "" : ` to ${share.receiverEmail}`}
+                  </p>
                   <Button
                     variant="secondary"
+                    className="mt-auto self-start"
                     onClick={() => {
                       setConfirming(share);
                     }}

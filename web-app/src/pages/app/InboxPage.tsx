@@ -3,7 +3,9 @@ import { Link } from "react-router";
 import { relativeTime } from "../../components/library/badges";
 import { ListSkeleton } from "../../components/library/ListSkeleton";
 import { Button } from "../../components/ui/Button";
-import { cx, FOCUS_RING } from "../../components/ui/classes";
+import { EnvelopeArt } from "../../components/art/EnvelopeArt";
+import { Thumbnail } from "../../components/library/Thumbnail";
+import { cx, EASE, FOCUS_RING } from "../../components/ui/classes";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { useInbox } from "../../hooks/useLibrary";
@@ -11,29 +13,40 @@ import { usePageMeta } from "../../hooks/usePageMeta";
 import { PageTop } from "../../components/workspace/PageTop";
 import type { InboxItem } from "../../models/library";
 
-/** A received letter: sealed ones show as an envelope with the author and the code prompt. */
+/** A received letter as a thumbnail; a sealed one is an envelope with its author and the code prompt. */
 function InboxEntry({ letter }: { letter: InboxItem }): ReactNode {
   const title = letter.title.length > 0 ? letter.title : "Untitled letter";
   return (
-    <Link
-      to={`/letters/${encodeURIComponent(letter.id)}`}
-      className={cx("flex h-full flex-col gap-2 rounded-2xl bg-white p-4 shadow-sm", FOCUS_RING)}
-    >
-      <p className="text-sm text-ink/70">
-        From {letter.authorName}, {relativeTime(letter.sentTimestamp)}
-      </p>
-      <h2 className="text-lg font-bold break-words">{title}</h2>
-      {letter.locked ? (
-        <p className="flex items-center gap-2 font-semibold text-amber-900">
-          <span aria-hidden="true" className="text-2xl">
-            &#9993;
-          </span>
-          Enter the code to open
-        </p>
-      ) : (
-        <p className="line-clamp-3 text-ink/80">{letter.preview}</p>
+    <article
+      className={cx(
+        "group relative flex h-full flex-col overflow-hidden rounded-card bg-white shadow-soft hover:-translate-y-0.5 hover:shadow-lift",
+        EASE,
       )}
-    </Link>
+    >
+      {letter.locked ? (
+        <div aria-hidden="true" className="flex h-36 items-center justify-center bg-blush">
+          <EnvelopeArt className="w-28" />
+        </div>
+      ) : (
+        <Thumbnail letter={letter} />
+      )}
+      <div className="flex flex-1 flex-col gap-1 p-4">
+        <h2 className="font-display text-lg font-semibold break-words">
+          <Link
+            to={`/letters/${encodeURIComponent(letter.id)}`}
+            className={cx("after:absolute after:inset-0 after:content-['']", FOCUS_RING)}
+          >
+            {title}
+          </Link>
+        </h2>
+        <p className="text-sm text-muted">
+          From {letter.authorName}, {relativeTime(letter.sentTimestamp)}
+        </p>
+        {letter.locked ? (
+          <p className="mt-auto pt-2 font-semibold text-warning">Enter the code to open</p>
+        ) : null}
+      </div>
+    </article>
   );
 }
 
@@ -45,8 +58,8 @@ export function InboxPage(): ReactNode {
   return (
     <div>
       <PageTop title="Inbox" />
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-        <div className="mt-6 flex flex-col gap-4">
+      <div className="px-4 py-6 pb-32 sm:px-6">
+        <div className="flex flex-col gap-4">
           {inbox.isPending ? (
             <ListSkeleton label="Loading your inbox" />
           ) : inbox.isError ? (
@@ -73,7 +86,10 @@ export function InboxPage(): ReactNode {
               }
             />
           ) : (
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul
+              aria-label="Letters"
+              className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-5"
+            >
               {letters.map((letter) => (
                 <li key={letter.id}>
                   <InboxEntry letter={letter} />

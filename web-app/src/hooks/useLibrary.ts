@@ -50,19 +50,6 @@ function useLibraryRefresh(): () => Promise<void> {
   };
 }
 
-export function useMoveLetter(): UseMutationResult<
-  void,
-  Error,
-  { id: string; folderId: string | null }
-> {
-  const { library } = useServices();
-  const refresh = useLibraryRefresh();
-  return useMutation({
-    mutationFn: ({ id, folderId }) => library.moveLetter(id, folderId),
-    onSuccess: refresh,
-  });
-}
-
 export function useCreateFolder(): UseMutationResult<Folder, Error, string> {
   const { library } = useServices();
   const refresh = useLibraryRefresh();
