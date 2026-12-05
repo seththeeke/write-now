@@ -41,8 +41,13 @@ export async function createItestUser(): Promise<ItestUser> {
       ],
     }),
   );
+  /* A test that deletes its account has deleted the user already. */
   const remove = async (): Promise<void> => {
-    await cognito.send(new AdminDeleteUserCommand({ UserPoolId: POOL_ID, Username: email }));
+    try {
+      await cognito.send(new AdminDeleteUserCommand({ UserPoolId: POOL_ID, Username: email }));
+    } catch (error: unknown) {
+      if (!(error instanceof Error && error.name === "UserNotFoundException")) throw error;
+    }
   };
   try {
     await cognito.send(

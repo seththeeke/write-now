@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from "react";
+import { useEffect, useEffectEvent, type RefObject } from "react";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -12,6 +12,8 @@ export function useFocusTrap(
   active: boolean,
   onEscape: () => void,
 ): void {
+  /* A new onEscape each render must not re-run the trap, which would pull focus out of a field being typed in. */
+  const escape = useEffectEvent(onEscape);
   useEffect(() => {
     const element = container.current;
     if (!active || element === null) return undefined;
@@ -21,7 +23,7 @@ export function useFocusTrap(
     const onKey = (event: KeyboardEvent): void => {
       if (event.key === "Escape") {
         event.preventDefault();
-        onEscape();
+        escape();
         return;
       }
       if (event.key !== "Tab") return;
@@ -45,5 +47,5 @@ export function useFocusTrap(
       element.removeEventListener("keydown", onKey);
       previous?.focus();
     };
-  }, [container, active, onEscape]);
+  }, [container, active]);
 }

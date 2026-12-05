@@ -33,7 +33,31 @@ function Harness({ side = false, empty = false }: { side?: boolean; empty?: bool
   );
 }
 
+function TypingHarness(): ReactNode {
+  const [value, setValue] = useState("");
+  return (
+    <Dialog open title="Type here" onClose={() => undefined}>
+      <button type="button">First</button>
+      <label>
+        Word
+        <input
+          value={value}
+          onChange={(event) => {
+            setValue(event.target.value);
+          }}
+        />
+      </label>
+    </Dialog>
+  );
+}
+
 describe("Dialog and Sheet", () => {
+  it("keep focus in a field while each keystroke re-renders with a new onClose", async () => {
+    render(<TypingHarness />);
+    await userEvent.type(screen.getByLabelText("Word"), "DELETE");
+    expect(screen.getByLabelText("Word")).toHaveValue("DELETE");
+  });
+
   it("open titled, keep focus inside, and return focus on Escape", async () => {
     render(<Harness />);
     const opener = screen.getByRole("button", { name: "Open" });

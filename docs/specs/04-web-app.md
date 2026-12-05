@@ -213,3 +213,10 @@ The web app calls the routes of `docs/specs/03-backend.md` section 4 and adds no
 4. Not here yet: the recipient's Block sender and Report menu joins with the safety routes (leg `BE-9`), and the library's Opened badge needs read state on the list (a later leg). In memory mode letters are not shared across users, so the sealed-letter and public-letter pages answer as for a missing letter there.
 5. The local web server proxies `/media/` to the local API server, so QR images load as they do through CloudFront.
 6. Gates: `web-app` build clean with 9 prerendered pages, lint 0 warnings, every unit test passing with every file at 90% or more, 72 functional tests at both widths with axe; `backend` build clean, lint 0 warnings, every file at 90% or more. Integration in Test: an `itest-` user opens a sealed letter another sent them, through the site, with the code.
+
+### `WEB-8`, 2026-12-05
+
+1. `/account` shows the email and plan, saves first and last name, saves each email preference as its switch changes, lists blocked senders with Unblock (the user menu's Blocked senders links to `#blocked`), and deletes the account after the word `DELETE` is typed. Deletion signs out and loads the home page afresh, so nothing of the account stays in memory. Premium details arrive with leg `PRM-1` and push settings with `docs/specs/08-push-notifications.md`.
+2. The account service gains `blocks`, `unblock` and `deleteAccount`. In memory mode each account starts with one blocked sender, so the list has something to unblock without letters from other people.
+3. The dialog focus trap re-ran whenever its `onEscape` callback changed, which pulled focus out of a field after each keystroke in any dialog whose parent re-renders; it now reads the callback through `useEffectEvent` and re-runs only on open and close.
+4. Gates: `web-app` build clean, lint 0 warnings, every file at 90% or more, 74 functional tests on desktop and mobile with axe on the account page, including preferences, unblock and deletion against the local server. Integration in Test: an `itest-` user turns a preference off through the page, the API returns it, and the user deletes their account.

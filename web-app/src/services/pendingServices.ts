@@ -25,7 +25,7 @@ export function createPendingServices(): Services {
       signInAs: never,
       authHeaders: never,
     },
-    account: { me: never, update: never },
+    account: { me: never, update: never, blocks: never, unblock: never, deleteAccount: never },
     library: {
       letters: never,
       moveLetter: never,

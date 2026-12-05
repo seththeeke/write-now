@@ -5,6 +5,7 @@ import { useAuthActions, useSession } from "../hooks/useSession";
 import { EditorPage } from "../pages/app/EditorPage";
 import { InboxPage } from "../pages/app/InboxPage";
 import { LibraryPage } from "../pages/app/LibraryPage";
+import { AccountPage } from "../pages/app/AccountPage";
 import { ScheduledPage } from "../pages/app/ScheduledPage";
 import {
   ForgotPasswordPage,
@@ -87,6 +88,7 @@ export const routes: RouteObject[] = [
           { path: "/library", element: <LibraryPage /> },
           { path: "/inbox", element: <InboxPage /> },
           { path: "/scheduled", element: <ScheduledPage /> },
+          { path: "/account", element: <AccountPage /> },
           { path: "/write", element: <EditorPage /> },
           { path: "/write/:id", element: <EditorPage /> },
           { path: "/letters/:id", element: <LetterPage /> },

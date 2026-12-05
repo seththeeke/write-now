@@ -1,4 +1,4 @@
-import type { MeResponse, UpdateMeRequest } from "../models/account";
+import type { BlockListResponse, MeResponse, UpdateMeRequest } from "../models/account";
 import type { AuthUser, DevUser, SignInResult, SignUpInput } from "../models/auth";
 import type {
   CreateLetterRequest,
@@ -68,6 +68,11 @@ export interface AuthService {
 export interface AccountService {
   me(): Promise<MeResponse>;
   update(changes: UpdateMeRequest): Promise<MeResponse>;
+  /** Senders the user blocked, with their names (docs/specs/03-backend.md section 2.8). */
+  blocks(): Promise<BlockListResponse>;
+  unblock(accountId: string): Promise<void>;
+  /** Deletes the account and everything it owns; the caller signs out afterwards. */
+  deleteAccount(): Promise<void>;
 }
 
 /** The signed-in user's letters and folders (docs/specs/04-web-app.md section 2.7). */

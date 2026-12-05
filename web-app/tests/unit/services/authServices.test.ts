@@ -194,6 +194,49 @@ describe("account services", () => {
     vi.restoreAllMocks();
   });
 
+  it("live: blocks, unblock and account deletion", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        jsonResponse(200, { blocks: [{ accountId: "x y", name: "X", createdAt: 1 }] }),
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const service = createLiveAccountService("https://api.x", () => Promise.resolve({}));
+    await expect(service.blocks()).resolves.toEqual({
+      blocks: [{ accountId: "x y", name: "X", createdAt: 1 }],
+    });
+    await service.unblock("x y");
+    await service.deleteAccount();
+    expect(fetchSpy.mock.calls[1]?.[0]).toBe("https://api.x/v1/blocks/x%20y");
+    expect(fetchSpy.mock.calls[1]?.[1]).toMatchObject({ method: "DELETE" });
+    expect(fetchSpy.mock.calls[2]?.[1]).toMatchObject({
+      method: "DELETE",
+      body: '{"confirm":"DELETE"}',
+    });
+    vi.restoreAllMocks();
+  });
+
+  it("memory: blocks start with one sender, unblock removes it, deletion forgets the account", async () => {
+    const auth = createDevAuthService(memoryStore());
+    const service = createMemoryAccountService(auth);
+    await service.deleteAccount();
+    await auth.signInAs({
+      id: "dev-author",
+      email: "dev-author@writenow.test",
+      label: "Author",
+      tier: "USER",
+    });
+    const { blocks } = await service.blocks();
+    expect(blocks).toHaveLength(1);
+    await service.unblock(blocks[0]?.accountId ?? "");
+    expect((await service.blocks()).blocks).toEqual([]);
+    await service.update({ firstName: "Ada" });
+    await service.deleteAccount();
+    expect((await service.me()).firstName).toBeUndefined();
+    expect((await service.blocks()).blocks).toHaveLength(1);
+  });
+
   it("memory: one account per dev user, updatable", async () => {
     const auth = createDevAuthService(memoryStore());
     const service = createMemoryAccountService(auth);
