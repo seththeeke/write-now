@@ -245,3 +245,12 @@ Steps 9 and 11 combine when the certificate validates within the pipeline run. B
 
 1. The owner chose to tell migrated users about the move only after launch. Step 12 creates and links every verified legacy user silently: no pool message and no email. Step 14, `notify-users`, sends "WriteNow has a new home" once per migrated user when the owner runs it. The pool no longer sends a reset code at migration; a user who arrives first chooses a password with "Forgot password", which the sign-in page points to after a failed attempt.
 2. Gates: `backend`, `cdk` and `web-app` build clean, lint 0 warnings, every file at 90% or more; functional tests pass in every package, including the local migration running silently and then emailing once.
+
+### `INF-7`, 2026-12-05
+
+1. The owner ran the cutover with steps 1 to 13; `writenow.social` and `api.writenow.social` serve the new Prod stacks, and step 14 waits for the owner. Preflight counted 6 accounts, 78 letters, 105 stationery items and no scheduled shares. Step 2 took `cutover-<table>-2026-12-05` backups and listed 109, 1413 and 19 objects in the three buckets. Step 12 linked five legacy users silently and skipped two.
+2. Step 6 sends the legacy template through the Prod attachments bucket, because it is past the 51,200 byte inline limit, and restates the stack's asset parameters with their previous values. Step 8 names the stack by its path under the pipeline's `Delivery` stage.
+3. The Prod deploy of step 9 found the three retained legacy bucket policies still attached, and a bucket holds one policy. They were saved and removed before the retry, and the stateful stack now owns the buckets' policies. The same deploy found `writenow.social` still held by the legacy distribution, so step 10 ran before Prod's domain attached, and step 11's deploy attached it. The step treats a name without a record as not answering.
+4. Steps 9 and 11 follow the pipeline run they start by its id, through the watcher's `--execution` option. Prod verification lists every bucket in the stateful stack, the imported legacy ones included.
+5. The maintenance page stood from step 4 until step 11, about 80 minutes, longer than the planned 30. Between steps 10 and 11, about 30 minutes, `writenow.social` answered nothing, because the legacy distribution and record were gone before the new ones attached.
+6. Checks: the read-only integration suites pass against Prod, a legacy public letter renders on its stationery in its font at `/view/<id>`, and legacy public letters answer from `GET /v1/public/letters/{id}`.
