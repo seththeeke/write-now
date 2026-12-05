@@ -173,7 +173,7 @@ describe("handleRequest", () => {
         JSON.stringify({ users: [{ email: "a@x.co", emailVerified: true }] }),
       ),
     );
-    expect(JSON.parse(String(run.body))).toEqual({ linked: [], skipped: 1 });
+    expect(JSON.parse(String(run.body))).toEqual({ linked: [], notified: [], skipped: 1 });
     expect((await handleRequest(d, request("POST", "/local/run/weekly-stats"))).status).toBe(204);
     expect((await handleRequest(d, request("POST", "/local/reset"))).status).toBeLessThan(300);
   });

@@ -71,6 +71,16 @@ export function SignInPage(): ReactNode {
           }}
         />
         <FormError message={authErrorMessage(actions.signIn.error)} />
+        {actions.signIn.error === null ? null : (
+          <p className="rounded-control bg-blush p-3 text-sm">
+            Had an account before WriteNow moved to its new home? Your letters are here. Choose a
+            new password with{" "}
+            <Link to="/forgot-password" className="font-semibold text-primary underline">
+              Forgot your password
+            </Link>
+            .
+          </p>
+        )}
         <Button type="submit" busy={actions.signIn.isPending}>
           Sign in
         </Button>

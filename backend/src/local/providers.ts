@@ -63,7 +63,7 @@ export interface Providers {
   /** Sends the weekly statistics email now, as Monday's schedule would. */
   runWeeklyStats(): Promise<void>;
   /** Runs the migration job over these legacy users, as the cutover would. */
-  runMigrateUsers(users: LegacyUser[]): Promise<MigrationReport>;
+  runMigrateUsers(users: LegacyUser[], notify: boolean): Promise<MigrationReport>;
   /** Set once the server listens, so blob URLs point at it. */
   setBaseUrl(url: string): void;
   status(): CapabilityStatus[];
@@ -206,8 +206,8 @@ export function createProviders(settings: Settings, log: Logger): Providers {
     eventsSettled: events.settled,
     runScheduledShare: (letterId) => schedules.run(letterId),
     runWeeklyStats: () => counted.weekly.send(),
-    runMigrateUsers: async (users) => {
-      const report = await owned.migrate(users);
+    runMigrateUsers: async (users, notify) => {
+      const report = await owned.migrate(users, notify);
       await events.settled();
       return report;
     },

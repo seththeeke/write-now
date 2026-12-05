@@ -23,6 +23,8 @@ export const AccountSchema = z.object({
   preferences: z.record(z.string(), z.boolean()).optional(),
   linkedAt: z.number().optional(),
   migratedAt: z.number().optional(),
+  /** When the "new home" email went to a migrated account (docs/specs/03-backend.md section 2.1 rule 4). */
+  migrationNotifiedAt: z.number().optional(),
   termsAcceptedVersion: z.string().optional(),
   /** Set when a report's resolution suspends the account (docs/specs/09-admin-features.md section 3). */
   suspendedAt: z.number().optional(),
@@ -41,6 +43,7 @@ export type AccountChanges = Partial<
     | "emailPreferences"
     | "linkedAt"
     | "migratedAt"
+    | "migrationNotifiedAt"
     | "termsAcceptedVersion"
     | "membershipType"
     | "suspendedAt"

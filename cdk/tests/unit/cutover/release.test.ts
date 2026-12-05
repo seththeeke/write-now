@@ -10,6 +10,7 @@ import {
   domain,
   importLegacy,
   migrateUsers,
+  notifyUsers,
   verify,
 } from "../../../cutover/steps/release";
 import { fakeContext, mocks, resetMocks } from "./support";
@@ -96,15 +97,24 @@ describe("release steps", () => {
       .on(ListUserPoolsCommand)
       .resolvesOnce({ UserPools: [{ Name: "Other", Id: "p0" }], NextToken: "n" })
       .resolves({ UserPools: [{ Name: "WriteNowPrototypeUserPool", Id: "p1" }] });
-    mocks.lambda.on(InvokeCommand).resolves({ Payload: encode({ linked: ["a1"], skipped: 2 }) });
+    mocks.lambda
+      .on(InvokeCommand)
+      .resolves({ Payload: encode({ linked: ["a1"], notified: [], skipped: 2 }) });
     const context = fakeContext();
-    expect(await migrateUsers(context)).toEqual({ linked: ["a1"], skipped: 2 });
+    expect(await migrateUsers(context)).toEqual({ linked: ["a1"], notified: [], skipped: 2 });
     expect(
       JSON.parse(mocks.lambda.commandCalls(InvokeCommand)[0]?.args[0].input.Payload as string),
-    ).toEqual({
-      legacyUserPoolId: "p1",
-    });
-    expect(context.lines).toEqual(["linked a1", "1 linked, 2 skipped"]);
+    ).toEqual({ legacyUserPoolId: "p1", notify: false });
+    expect(context.lines).toEqual(["linked a1", "1 linked, 0 notified, 2 skipped"]);
+    mocks.lambda
+      .on(InvokeCommand)
+      .resolves({ Payload: encode({ linked: [], notified: ["a1"], skipped: 3 }) });
+    const later = fakeContext();
+    await notifyUsers(later);
+    expect(
+      JSON.parse(mocks.lambda.commandCalls(InvokeCommand)[1]?.args[0].input.Payload as string),
+    ).toEqual({ legacyUserPoolId: "p1", notify: true });
+    expect(later.lines).toEqual(["notified a1", "0 linked, 1 notified, 3 skipped"]);
     mocks.lambda
       .on(InvokeCommand)
       .resolves({ FunctionError: "Unhandled", Payload: encode({ errorMessage: "boom" }) });

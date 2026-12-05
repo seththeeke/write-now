@@ -109,9 +109,9 @@ export function accountMigrated(siteUrl: string): Rendered {
       subject: "WriteNow has a new home",
       paragraphs: [
         "WriteNow has moved to a new home, and your letters came with it.",
-        "Sign in with your email. We will ask you to choose a new password the first time.",
+        "To sign in, choose a new password: select Forgot password on the sign-in page and enter your email.",
       ],
-      action: { label: "Sign in to WriteNow", url: `${siteUrl}/signin` },
+      action: { label: "Choose a new password", url: `${siteUrl}/forgot-password` },
     },
     siteUrl,
   );

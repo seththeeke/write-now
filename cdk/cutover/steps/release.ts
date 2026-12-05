@@ -90,8 +90,12 @@ export async function domain(context: CutoverContext): Promise<StepResult> {
   return { site: SITE, api: API };
 }
 
-/** Step 12: runs the user migration job with the legacy pool's id, printing account ids only. */
-export async function migrateUsers(context: CutoverContext): Promise<StepResult> {
+/** Invokes the migration job for the legacy pool, with or without the "new home" email. */
+async function invokeMigration(
+  context: CutoverContext,
+  step: string,
+  notify: boolean,
+): Promise<StepResult> {
   let poolId: string | undefined;
   let token: string | undefined;
   do {
@@ -105,22 +109,38 @@ export async function migrateUsers(context: CutoverContext): Promise<StepResult>
     token = page.NextToken;
   } while (token !== undefined && poolId === undefined);
   if (poolId === undefined) throw new Error(`${LEGACY_USER_POOL} was not found.`);
-  await confirmOrStop(context, "migrate-users", [
-    `Invoke ${MIGRATE_USERS_FUNCTION} for the legacy pool`,
+  await confirmOrStop(context, step, [
+    notify
+      ? `Invoke ${MIGRATE_USERS_FUNCTION} to email "WriteNow has a new home" to every migrated user not yet told`
+      : `Invoke ${MIGRATE_USERS_FUNCTION} for the legacy pool, sending no email`,
   ]);
   const result = await context.clients.lambda.send(
     new InvokeCommand({
       FunctionName: MIGRATE_USERS_FUNCTION,
-      Payload: JSON.stringify({ legacyUserPoolId: poolId }),
+      Payload: JSON.stringify({ legacyUserPoolId: poolId, notify }),
     }),
   );
   const payload = new TextDecoder().decode(result.Payload ?? new Uint8Array());
   if (result.FunctionError !== undefined) throw new Error(`The migration failed: ${payload}`);
-  const report = JSON.parse(payload) as { linked: string[]; skipped: number };
+  const report = JSON.parse(payload) as { linked: string[]; notified: string[]; skipped: number };
   for (const accountId of report.linked) context.log(`linked ${accountId}`);
-  context.log(`${String(report.linked.length)} linked, ${String(report.skipped)} skipped`);
+  for (const accountId of report.notified) context.log(`notified ${accountId}`);
+  context.log(
+    `${String(report.linked.length)} linked, ${String(report.notified.length)} notified, ${String(report.skipped)} skipped`,
+  );
   return report;
 }
+
+/**
+ * Step 12: creates every verified legacy user in the stage pool and links their
+ * account, silently; users who arrive early choose a password with "Forgot password".
+ */
+export const migrateUsers = (context: CutoverContext): Promise<StepResult> =>
+  invokeMigration(context, "migrate-users", false);
+
+/** Step 14, when the owner chooses: the "new home" email to every migrated user, once each. */
+export const notifyUsers = (context: CutoverContext): Promise<StepResult> =>
+  invokeMigration(context, "notify-users", true);
 
 /** Step 13: the read-only integration suite against Prod, five legacy letter URLs and two legacy QR images. */
 export async function verify(context: CutoverContext): Promise<StepResult> {

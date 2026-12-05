@@ -3,7 +3,6 @@ import {
   AdminDeleteUserCommand,
   AdminDisableUserCommand,
   AdminGetUserCommand,
-  AdminResetUserPasswordCommand,
   AdminSetUserPasswordCommand,
   CognitoIdentityProviderClient,
   ListUsersCommand,
@@ -49,12 +48,11 @@ describe("Cognito identity provider", () => {
     await expect(provider().hasUser("error@example.test")).rejects.toThrow("throttled");
   });
 
-  it("creates a migrated user without an invitation, with a random password and a required reset", async () => {
+  it("creates a migrated user silently: no invitation, no reset message, a random password", async () => {
     cognito
       .on(AdminCreateUserCommand)
       .resolves({ User: { Attributes: [{ Name: "sub", Value: "s1" }] } });
     cognito.on(AdminSetUserPasswordCommand).resolves({});
-    cognito.on(AdminResetUserPasswordCommand).resolves({});
     expect(await provider().createMigratedUser("ada@example.test")).toBe("s1");
     expect(cognito.commandCalls(AdminCreateUserCommand)[0]?.args[0].input).toMatchObject({
       MessageAction: "SUPPRESS",
@@ -66,7 +64,6 @@ describe("Cognito identity provider", () => {
     expect(cognito.commandCalls(AdminSetUserPasswordCommand)[0]?.args[0].input.Permanent).toBe(
       true,
     );
-    expect(cognito.commandCalls(AdminResetUserPasswordCommand)).toHaveLength(1);
     cognito.on(AdminCreateUserCommand).resolves({});
     await expect(provider().createMigratedUser("bea@example.test")).rejects.toThrow("no sub");
   });

@@ -49,7 +49,7 @@ describe("account deletion and migration on the local server", () => {
     ).toBe(200);
   });
 
-  it("migrates a verified legacy user once and emails them", async () => {
+  it("migrates a verified legacy user silently, then emails them once when asked", async () => {
     const user = newUser();
     const me = await client().request("GET", "/v1/me", { headers: user.headers });
     const accountId = (me.body as { id: string }).id;
@@ -57,17 +57,22 @@ describe("account deletion and migration on the local server", () => {
       { email: user.email, emailVerified: true },
       { email: `unverified-${randomUUID()}@writenow.test`, emailVerified: false },
     ];
-    const first = await client().request("POST", "/local/run/migrate-users", { body: { users } });
-    expect(first.body).toEqual({ linked: [accountId], skipped: 1 });
-    const again = await client().request("POST", "/local/run/migrate-users", { body: { users } });
-    expect(again.body).toEqual({ linked: [], skipped: 2 });
-    const emails = (
-      (await client().request("GET", `/local/recorded/email?to=${encodeURIComponent(user.email)}`))
-        .body as {
-        emails: { subject: string }[];
-      }
-    ).emails;
-    expect(emails.map((email) => email.subject)).toEqual(["WriteNow has a new home"]);
+    const subjects = async (): Promise<string[]> =>
+      (
+        (
+          await client().request(
+            "GET",
+            `/local/recorded/email?to=${encodeURIComponent(user.email)}`,
+          )
+        ).body as { emails: { subject: string }[] }
+      ).emails.map((email) => email.subject);
+    const run = (notify: boolean) =>
+      client().request("POST", "/local/run/migrate-users", { body: { users, notify } });
+    expect((await run(false)).body).toEqual({ linked: [accountId], notified: [], skipped: 1 });
+    expect(await subjects()).toEqual([]);
+    expect((await run(true)).body).toEqual({ linked: [], notified: [accountId], skipped: 2 });
+    expect((await run(true)).body).toEqual({ linked: [], notified: [], skipped: 2 });
+    expect(await subjects()).toEqual(["WriteNow has a new home"]);
     expect(
       (await client().request("POST", "/local/run/migrate-users", { body: { users: "none" } }))
         .status,

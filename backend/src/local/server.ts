@@ -11,6 +11,7 @@ import { seed, SeedSetSchema } from "./seeds";
 /** `POST /local/run/migrate-users`: the legacy pool's users the job reads. */
 const MigrateUsersBodySchema = z.object({
   users: z.array(z.object({ email: z.email(), emailVerified: z.boolean() })),
+  notify: z.boolean().default(false),
 });
 import { stationery } from "./staticFiles";
 
@@ -196,7 +197,10 @@ export async function handleRequest(
         },
       });
     }
-    return jsonReply(200, await deps.providers.runMigrateUsers(parsed.data.users));
+    return jsonReply(
+      200,
+      await deps.providers.runMigrateUsers(parsed.data.users, parsed.data.notify),
+    );
   }
   if (request.method === "POST" && path === "/local/run/weekly-stats") {
     await deps.providers.runWeeklyStats();

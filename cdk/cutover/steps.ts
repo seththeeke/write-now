@@ -7,7 +7,14 @@ import {
   maintenance,
   retainPolicies,
 } from "./steps/legacyStacks";
-import { cutoverFlag, domain, importLegacy, migrateUsers, verify } from "./steps/release";
+import {
+  cutoverFlag,
+  domain,
+  importLegacy,
+  migrateUsers,
+  notifyUsers,
+  verify,
+} from "./steps/release";
 
 type Step = (context: CutoverContext) => Promise<StepResult>;
 
@@ -26,6 +33,7 @@ export const STEPS: readonly (readonly [string, Step])[] = [
   ["domain", domain],
   ["migrate-users", migrateUsers],
   ["verify", verify],
+  ["notify-users", notifyUsers],
 ];
 
 /** Steps that read only, which run again every time. */

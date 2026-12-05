@@ -113,6 +113,7 @@ describe("signing in", () => {
     await screen.findByRole("heading", { name: "Sign in" });
     await submit();
     expect(await screen.findByRole("alert")).toHaveTextContent("Incorrect username or password.");
+    expect(screen.getByText(/Had an account before WriteNow moved/)).toBeInTheDocument();
   });
 
   it("shows the Terms screen to a user on older terms", async () => {

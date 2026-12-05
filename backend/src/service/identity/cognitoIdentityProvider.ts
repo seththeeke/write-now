@@ -4,7 +4,6 @@ import {
   AdminDeleteUserCommand,
   AdminDisableUserCommand,
   AdminGetUserCommand,
-  AdminResetUserPasswordCommand,
   AdminSetUserPasswordCommand,
   CognitoIdentityProviderClient,
   ListUsersCommand,
@@ -73,7 +72,6 @@ export function createCognitoIdentityProvider(options: {
           Permanent: true,
         }),
       );
-      await client().send(new AdminResetUserPasswordCommand({ UserPoolId, Username: email }));
       const sub = created.User?.Attributes?.find((attribute) => attribute.Name === "sub")?.Value;
       if (sub === undefined) throw new Error("The created user has no sub.");
       return sub;

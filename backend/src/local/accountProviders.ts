@@ -20,7 +20,7 @@ export function createAccountProviders(deps: {
   log: Logger;
 }): {
   deletion: AccountDeletion;
-  migrate(users: LegacyUser[]): Promise<MigrationReport>;
+  migrate(users: LegacyUser[], notify: boolean): Promise<MigrationReport>;
   reset(): void;
 } {
   const identity = createInMemoryIdentityProvider();
@@ -41,9 +41,9 @@ export function createAccountProviders(deps: {
   return {
     deletion,
     /** Seeds the legacy pool with these users, then runs the job as the cutover would. */
-    migrate(users) {
+    migrate(users, notify) {
       identity.legacy.splice(0, identity.legacy.length, ...users);
-      return migration.migrate(LOCAL_LEGACY_POOL);
+      return migration.migrate(LOCAL_LEGACY_POOL, { notify });
     },
     reset() {
       identity.users.clear();

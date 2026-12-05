@@ -27,6 +27,7 @@ describe("the cutover runner", () => {
       "domain",
       "migrate-users",
       "verify",
+      "notify-users",
     ]);
   });
 
