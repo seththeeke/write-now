@@ -32,3 +32,6 @@ DerivedData/
 # Deploy outputs
 cdk-outputs.json
 web-app/.prerender/
+
+# Cutover progress (docs/specs/02-infrastructure.md section 7.1)
+cdk/cutover/state.json

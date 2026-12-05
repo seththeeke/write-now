@@ -19,5 +19,5 @@
     "verbatimModuleSyntax": true,
     "isolatedModules": true
   },
-  "include": ["bin", "lib", "tests", "*.ts", "*.js"]
+  "include": ["bin", "lib", "cutover", "tests", "*.ts", "*.js"]
 }

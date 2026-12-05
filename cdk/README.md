@@ -19,6 +19,7 @@ cdk/
     stacks/                PipelineStack.ts, StatefulStack.ts, AppStack.ts
     constructs/            one construct per resource type (docs/standards/aws.md section 6)
     nag.ts                 cdk-nag wiring and the acknowledgment helper
+  cutover/                 the Prod cutover: `npm run cutover -- <step>` (cutover.ts, steps/), import-mapping.json, maintenance.html; state.json is git-ignored
   tests/
     unit/                  mirrors lib/; fine-grained assertions
     functional/            synth.test.ts: the whole app with cdk-nag
