@@ -6,8 +6,13 @@ export type ApiResult = APIGatewayProxyStructuredResultV2 & { statusCode: number
 
 const JSON_HEADERS = { "content-type": "application/json", "cache-control": "no-store" };
 
-export function json(statusCode: number, body: unknown): ApiResult {
-  return { statusCode, headers: JSON_HEADERS, body: JSON.stringify(body) };
+/** A JSON response; `cacheSeconds` lets browsers and CloudFront keep public data that long. */
+export function json(statusCode: number, body: unknown, cacheSeconds?: number): ApiResult {
+  const headers =
+    cacheSeconds === undefined
+      ? JSON_HEADERS
+      : { ...JSON_HEADERS, "cache-control": `public, max-age=${String(cacheSeconds)}` };
+  return { statusCode, headers, body: JSON.stringify(body) };
 }
 
 export function noContent(): ApiResult {

@@ -154,6 +154,17 @@ describe("AppStack", () => {
     expect(markers).toContain("UserPoolClientweb");
   });
 
+  it("serves the public catalogs in both stages, and writes the catalog where the stationery table exists", () => {
+    for (const stage of ["Test", "Prod"] as const) {
+      template(appStack(stage).stack).hasResourceProperties("AWS::ApiGatewayV2::Route", {
+        RouteKey: "GET /v1/stationery",
+        AuthorizationType: "NONE",
+      });
+    }
+    template(appStack("Test").stack).resourceCountIs("AWS::CloudFormation::CustomResource", 1);
+    template(appStack("Prod").stack).resourceCountIs("AWS::CloudFormation::CustomResource", 0);
+  });
+
   it("depends on the stateful stack and never the reverse", () => {
     const { stack, stateful } = appStack("Test", TEST_DOMAIN);
     expect(stack.dependencies).toContain(stateful);

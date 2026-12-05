@@ -217,4 +217,5 @@ export const FAKE_TABLES: Record<string, FakeTable> = {
     },
   },
   library: { keys: ["PK", "SK"], indexes: { GSI1: { partition: "GSI1PK", sort: "GSI1SK" } } },
+  stationery: { keys: ["id"] },
 };

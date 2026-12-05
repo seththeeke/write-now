@@ -15,7 +15,8 @@
     "test:coverage": "vitest run --coverage",
     "test:functional": "vitest run --config vitest.functional.config.ts",
     "test:integration": "vitest run --config vitest.integration.config.ts",
-    "dev:server": "tsx watch src/local/start.ts"
+    "dev:server": "tsx watch src/local/start.ts",
+    "catalog:index": "node scripts/catalog-index.mjs && prettier --write src/service/catalog/catalogFiles.ts"
   },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "3.1183.0",

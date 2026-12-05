@@ -3,6 +3,8 @@ import { createDynamoAccountDao } from "../dao/account/dynamoAccountDao";
 import type { LetterDao } from "../dao/letter/letterDao";
 import { createDynamoLetterDao } from "../dao/letter/dynamoLetterDao";
 import { documentClient } from "../dao/shared/dynamo";
+import { createDynamoStationeryDao } from "../dao/stationery/dynamoStationeryDao";
+import type { StationeryDao } from "../dao/stationery/stationeryDao";
 
 export interface TableNames {
   account: string;
@@ -44,3 +46,7 @@ export function tableNamesFrom(env: NodeJS.ProcessEnv): TableNames {
     library: read("LIBRARY_TABLE"),
   };
 }
+
+/** The stationery table's DAO, for the catalog writer. */
+export const createStationeryStorage = (stationeryTable: string): StationeryDao =>
+  createDynamoStationeryDao({ client: documentClient, stationeryTable });

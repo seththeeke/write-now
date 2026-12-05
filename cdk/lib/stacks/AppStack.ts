@@ -2,12 +2,14 @@ import { CfnOutput, Stack, type StackProps } from "aws-cdk-lib";
 import type { Construct } from "constructs";
 import { accountsRoutes } from "../../../backend/src/controller/web-api/accounts/accountsRoutes";
 import { healthRoutes } from "../../../backend/src/controller/web-api/health/healthRoutes";
+import { publicRoutes } from "../../../backend/src/controller/web-api/public/publicRoutes";
 import { domainNames, isProd, stageValue, SYSTEM_ACCOUNT_IDS, type StageName } from "../config";
-import { STATIONERY_ASSETS_DIR } from "../paths";
+import { catalogVersion, STATIONERY_ASSETS_DIR } from "../paths";
 import { ApiBundle } from "../constructs/ApiBundle";
 import { PRERENDERED_PATHS, QR_PATH, STATIONERY_PATH, STATIONERY_PREFIX } from "../content";
 import { SesBounceAlarm, TableThrottleAlarm } from "../constructs/Alarm";
 import { ApiDomain } from "../constructs/ApiDomain";
+import { CatalogWriter } from "../constructs/CatalogWriter";
 import { ContentUpload } from "../constructs/ContentUpload";
 import { HttpApi } from "../constructs/HttpApi";
 import { SiteDomain } from "../constructs/SiteDomain";
@@ -62,6 +64,22 @@ export class AppStack extends Stack {
       description: "GET /v1/health",
       routes: healthRoutes,
     });
+    new ApiBundle(this, "Public", {
+      stage: props.stage,
+      api: http.api,
+      bundle: "public",
+      name: "Public",
+      description: "Public catalogs",
+      routes: publicRoutes,
+    });
+    const stationeryTable = props.stateful.legacy.Stationery;
+    if (stationeryTable !== undefined) {
+      new CatalogWriter(this, "StationeryCatalog", {
+        stage: props.stage,
+        table: stationeryTable,
+        version: catalogVersion(),
+      });
+    }
     this.addAccounts(props, http);
     this.apiUrl =
       names === null
