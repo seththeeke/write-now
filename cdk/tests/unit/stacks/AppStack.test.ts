@@ -104,6 +104,20 @@ describe("AppStack", () => {
     );
   });
 
+  it("forwards support mail in Prod only, to the config's alert address", () => {
+    const functions = (stage: "Test" | "Prod") =>
+      JSON.stringify(template(appStack(stage).stack).findResources("AWS::Lambda::Function"));
+    expect(functions("Prod")).toContain("WriteNow-SupportMail-Prod");
+    expect(functions("Prod")).toContain('"SUPPORT_FORWARD_TO":"seththeeke@gmail.com"');
+    expect(functions("Test")).not.toContain("SupportMail");
+    template(appStack("Prod").stack).hasResourceProperties("AWS::SNS::Subscription", {
+      Protocol: "lambda",
+      TopicArn: Match.objectLike({
+        "Fn::Join": Match.arrayWith([Match.arrayWith([":SupportEmailForwardingTopic"])]),
+      }),
+    });
+  });
+
   it("alarms on every table's throttles, and on SES bounces in Prod only", () => {
     const names = (stage: "Test" | "Prod"): string[] =>
       Object.values(template(appStack(stage).stack).findResources("AWS::CloudWatch::Alarm")).map(
@@ -250,7 +264,11 @@ describe("AppStack", () => {
       FunctionName: "WriteNow-Notifications-Test",
       Environment: { Variables: Match.objectLike({ SITE_URL: Match.anyValue() }) },
     });
-    template(appStack("Prod").stack).resourceCountIs("AWS::SQS::Queue", 0);
+    expect(
+      Object.values(template(appStack("Prod").stack).findResources("AWS::SQS::Queue")).map(
+        (queue) => (queue as { Properties: { QueueName: string } }).Properties.QueueName,
+      ),
+    ).toEqual(["WriteNow-SupportMailDLQ-Prod"]);
   });
 
   it("lets the web app reach Cognito and tells it the pool and web client", () => {

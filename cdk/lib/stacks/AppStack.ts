@@ -38,6 +38,7 @@ import { CatalogWriter } from "../constructs/CatalogWriter";
 import { ContentUpload } from "../constructs/ContentUpload";
 import { HttpApi } from "../constructs/HttpApi";
 import { SiteDomain } from "../constructs/SiteDomain";
+import { SupportMailForwarder } from "../constructs/SupportMailForwarder";
 import { WebHosting } from "../constructs/WebHosting";
 import type { StatefulStack } from "./StatefulStack";
 
@@ -198,6 +199,7 @@ export class AppStack extends Stack {
     for (const fn of sitePages) fn.function.addEnvironment("SITE_URL", this.webUrl);
 
     this.addAlarms(props);
+    this.addSupportMail(props);
 
     this.apiUrlOutput = new CfnOutput(this, "ApiUrl", {
       value: this.apiUrl,
@@ -366,6 +368,20 @@ export class AppStack extends Stack {
     bundle.handler.function.addEnvironment("UPLOADS_BUCKET", props.stateful.attachments.bucketName);
     props.stateful.attachments.grantPrefix(bundle.handler.role, UPLOADS_PREFIX, ["s3:GetObject"]);
     return [bundle.handler];
+  }
+
+  /**
+   * Readable support mail forwarding (docs/specs/11-support-mail-forwarding.md):
+   * Prod only, because the account's one receipt rule set belongs to Prod, and only
+   * when the config names the owner's address.
+   */
+  private addSupportMail(props: AppStackProps): void {
+    if (!isProd(props.stage) || CONFIG.alertEmail === null) return;
+    new SupportMailForwarder(this, "SupportMail", {
+      stage: props.stage,
+      emailDomain: EMAIL_DOMAIN,
+      forwardTo: CONFIG.alertEmail,
+    });
   }
 
   /**

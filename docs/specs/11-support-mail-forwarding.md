@@ -48,7 +48,7 @@ SES message id: 0example1message2id3
 ### 2.3 Failures
 
 1. A message the parser cannot read is still forwarded: subject `[Support] Unreadable message <message id>`, a body naming the bucket and key of the original, and no attachments.
-2. Any other error fails the invocation. SNS retries the Lambda asynchronously (two retries); after the last retry the event goes to the dead-letter queue `WriteNow-SupportMail-DLQ-Prod`, and the alarm in section 5 fires. The original stays in the bucket in every case.
+2. Any other error fails the invocation. SNS retries the Lambda asynchronously (two retries); after the last retry the event goes to the dead-letter queue `WriteNow-SupportMailDLQ-Prod`, and the alarm in section 5 fires. The original stays in the bucket in every case.
 3. The controller logs the message id, the sender's domain and the outcome, never the subject, body or full sender address.
 
 ## 3. Data Model
@@ -65,8 +65,8 @@ No public routes. The Lambda is invoked only by SNS.
 |---|---|---|---|
 | Function `WriteNow-SupportMail-Prod`, entry `controller/sns/supportMail/handler.ts`, 512 MB, 60 second timeout, environment `SUPPORT_FORWARD_TO` (from `alertEmail`) and `SUPPORT_MAIL_BUCKET` | `SupportMailForwarder` (new) using `Function` | App, Prod only | `ses:SendEmail` on identity `writenow.social`; `s3:GetObject` on `arn:aws:s3:::write-now-support-email-bucket/*` |
 | Lambda subscription on `arn:aws:sns:us-east-1:<account>:SupportEmailForwardingTopic`, the topic referenced by ARN and not owned by any stack | `SupportMailForwarder` | App, Prod only | SNS invoke permission on the function |
-| Queue `WriteNow-SupportMail-DLQ-Prod`, the function's asynchronous failure destination | `Queue` | App, Prod only | Send from the function |
-| Alarms: function errors at 1 or more in 5 minutes; dead-letter queue depth at 1 or more | `Alarm` | App, Prod only | Alert topic |
+| Queue `WriteNow-SupportMailDLQ-Prod`, the function's asynchronous failure destination, SQS managed encryption, TLS only, 14 day retention | `SupportMailForwarder` | App, Prod only | Send from the function |
+| Alarms: the `Function` construct's errors and duration alarms; `WriteNow-SupportMailDeadLetters-Prod` on dead-letter queue depth at 1 or more | `Alarm` | App, Prod only | Alert topic |
 
 1. Test has no forwarder, because the account has one active receipt rule set and it belongs to Prod.
 2. The topic, the receipt rule set and the bucket remain outside every stack; `docs/specs/02-infrastructure.md` section 2.1 rule 4 names the subscription as the one addition.
@@ -111,3 +111,11 @@ Local-only routes: `POST /local/support-mail` takes a raw RFC 822 message as the
 2. Built `service/supportMail/supportMailForwarder.ts`, `controller/sns/supportMail/handler.ts` and `POST /local/support-mail`. Pinned `mailparser` 3.15.4 and `html-to-text` 10.0.1, the version `mailparser` uses; `mailparser` alone leaves the text empty for an HTML-only message.
 3. `mailparser` reads any byte sequence without throwing, so the malformed fixture is forwarded as a message with no subject rather than through the unreadable notice; the unit tests cover the unreadable notice with a failing parser.
 4. Gates in `backend`: build, lint with zero warnings, 361 unit tests with the lowest file at 90% functions (`safetyService.ts`, unchanged), and 42 functional tests, 5 of them for support mail.
+
+### 2026-12-12, `SUP-2`
+
+1. Built `cdk/lib/constructs/SupportMailForwarder.ts` and `AppStack.addSupportMail`, which adds it in Prod when `alertEmail` is set. The topic is referenced by ARN, so `WriteNowApp-Prod` owns only the subscription, the function, its invoke permission, its role, the dead-letter queue and the alarm.
+2. The dead-letter queue is a plain SQS queue rather than the `Queue` construct, which would add a second queue in front of it, and is named `WriteNow-SupportMailDLQ-Prod` after the project's `<base>DLQ` convention. A failed message alarms through the dead-letter queue alarm; the function's error alarm is the `Function` construct's standard one.
+3. cdk-nag findings acknowledged with reasons: `AwsSolutions-SQS3` on the dead-letter queue, and `AwsSolutions-IAM5` on `s3:GetObject` over `write-now-support-email-bucket/*`, whose keys are SES message ids.
+4. The handler bundles with the `Function` construct's esbuild settings (ESM, minified, `require` banner) into 1.6 MB without the AWS SDK, loads, and rejects a malformed event with a `ZodError`.
+5. Gates in the CDK package: build, lint with zero warnings, 144 unit tests with every file at 90% or more, 2 functional tests.
