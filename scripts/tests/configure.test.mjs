@@ -28,6 +28,7 @@ describe("applyFlags", () => {
       slug: "widget",
       profile: "widget",
       region: "us-west-2",
+      "agent-profile": "widget-read-only",
       domain: "widget.com",
       "hosted-zone-id": "Z0123456789ABC",
       "alert-email": "ops@widget.com",
@@ -40,7 +41,8 @@ describe("applyFlags", () => {
     });
     assert.equal(next.projectName, "Widget");
     assert.equal(next.projectSlug, "widget");
-    assert.deepEqual(next.aws, { profile: "widget", region: "us-west-2" });
+    assert.deepEqual(next.aws, { profile: "widget", region: "us-west-2", agentProfile: "widget-read-only" });
+    assert.equal(applyFlags(next, { "agent-profile": "none" }).aws.agentProfile, null);
     assert.deepEqual(next.domain, { name: "widget.com", hostedZoneId: "Z0123456789ABC" });
     assert.equal(next.alertEmail, "ops@widget.com");
     assert.deepEqual(next.github, { repository: "me/widget", branch: "trunk" });

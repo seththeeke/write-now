@@ -11,7 +11,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/guards/aws-profile-guard.py\""
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/guards/aws-profile-guard.py\" --agent"
           }
         ]
       }

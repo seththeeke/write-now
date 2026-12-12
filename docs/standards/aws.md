@@ -19,6 +19,7 @@ Projects built from this blueprint run on AWS, with all infrastructure in TypeSc
 | `projectName` | Stack names, physical resource names, the pipeline name |
 | `projectSlug` | Package names, SSM parameter paths, bucket name prefixes |
 | `aws.profile`, `aws.region` | Every CLI and CDK command; the stack environment |
+| `aws.agentProfile` | Every `aws` CLI command an agent runs in a Claude Code session (section 3) |
 | `domain.name`, `domain.hostedZoneId` | Custom domains, certificates and DNS records, when set (section 12) |
 | `alertEmail` | The email subscription on the alert topic |
 | `github.repository`, `github.branch` | The pipeline source |
@@ -29,9 +30,10 @@ Projects built from this blueprint run on AWS, with all infrastructure in TypeSc
 
 1. Every `aws`, `cdk` and `sam` command passes `--profile <aws.profile>` explicitly. Package scripts carry it (`"synth": "cdk synth --profile <profile>"`), so the target account is visible in the command itself.
 2. `scripts/guards/aws-profile-guard.py` runs before every agent shell command (Claude Code and Cursor hooks) and blocks any other profile, an unset `AWS_PROFILE`, inline credentials, redirected credential files and any AWS command without the project profile. `scripts/check-aws-profile.mjs` runs the same guard over every npm script, shell script, git hook and Makefile in `npm run check`.
-3. Commands aimed at a local endpoint (`--endpoint-url http://localhost:...`) are the one exception.
-4. Credentials stay in the developer's `~/.aws`, from IAM Identity Center (`aws configure sso`). They are never written into the repository, an environment file or a command line.
-5. Always use the package's own CDK CLI (`npx cdk` inside `cdk/`), never a global install, so the CLI matches the library's schema version.
+3. Claude Code runs the guard with `--agent`. When `aws.agentProfile` is set, every `aws` command in that session passes `--profile <aws.agentProfile>` (a read-only key), and every other profile is blocked for `aws`. `cdk` and `sam` keep `--profile <aws.profile>`. Cursor, `npm run check` and the pipeline are unaffected.
+4. Commands aimed at a local endpoint (`--endpoint-url http://localhost:...`) are the one exception.
+5. Credentials stay in the developer's `~/.aws`, from IAM Identity Center (`aws configure sso`). They are never written into the repository, an environment file or a command line.
+6. Always use the package's own CDK CLI (`npx cdk` inside `cdk/`), never a global install, so the CLI matches the library's schema version.
 
 ## 4. Deploy Safety Gate
 

@@ -17,6 +17,7 @@ export const USAGE = `Usage: npm run configure -- [flags]
   --name <PascalCase>         Project name used in resource and stack names
   --slug <kebab-case>         Project slug used in package names and URLs
   --profile <name>            AWS CLI profile every command uses
+  --agent-profile <name|none> AWS CLI profile for aws commands in agent sessions
   --region <region>           AWS region, default us-east-1
   --domain <name|none>        Registered domain (docs/runbooks/register-domain.md)
   --hosted-zone-id <id|none>  Route 53 hosted zone id for the domain
@@ -58,6 +59,7 @@ const SETTERS = {
   name: (config, value) => ({ ...config, projectName: value }),
   slug: (config, value) => ({ ...config, projectSlug: value }),
   profile: (config, value) => ({ ...config, aws: { ...config.aws, profile: value } }),
+  "agent-profile": (config, value) => ({ ...config, aws: { ...config.aws, agentProfile: orNull(value) } }),
   region: (config, value) => ({ ...config, aws: { ...config.aws, region: value } }),
   domain: (config, value) => {
     const name = orNull(value);

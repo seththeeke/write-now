@@ -39,6 +39,10 @@ export function validateConfig(config) {
   const aws = isObject(config.aws) ? config.aws : {};
   check(PATTERNS.profile.test(String(aws.profile)), "aws.profile must be a named AWS CLI profile.");
   check(PATTERNS.region.test(String(aws.region)), "aws.region must be an AWS region such as us-east-1.");
+  check(
+    aws.agentProfile === undefined || aws.agentProfile === null || PATTERNS.profile.test(String(aws.agentProfile)),
+    "aws.agentProfile must be null or a named AWS CLI profile.",
+  );
   const domain = isObject(config.domain) ? config.domain : null;
   check(domain !== null, "domain must be an object with name and hostedZoneId (both may be null).");
   if (domain !== null) {

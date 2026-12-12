@@ -41,6 +41,14 @@ describe("validateConfig", () => {
     assert.deepEqual(errors, ["domain.hostedZoneId requires domain.name."]);
   });
 
+  it("accepts a missing or named agent profile and rejects a bad one", () => {
+    assert.deepEqual(validateConfig({ ...VALID_CONFIG, aws: { ...VALID_CONFIG.aws, agentProfile: null } }), []);
+    assert.deepEqual(validateConfig({ ...VALID_CONFIG, aws: { ...VALID_CONFIG.aws, agentProfile: "acme-read-only" } }), []);
+    assert.deepEqual(validateConfig({ ...VALID_CONFIG, aws: { ...VALID_CONFIG.aws, agentProfile: "bad profile" } }), [
+      "aws.agentProfile must be null or a named AWS CLI profile.",
+    ]);
+  });
+
   it("accepts a full domain", () => {
     assert.deepEqual(validateConfig({ ...VALID_CONFIG, domain: { name: "acme.com", hostedZoneId: "Z0123456789ABC" } }), []);
   });

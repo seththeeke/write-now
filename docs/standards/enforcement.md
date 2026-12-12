@@ -20,7 +20,7 @@ The codebase sets the rules and AI works inside them. A rule a tool can check is
 | Every package exposes `build`, `lint`, `test:coverage`, `test:functional` | `scripts/check-layout.mjs` | `npm run check` |
 | No emojis in any text file | `scripts/check-docs.mjs` | `npm run check` |
 | Declarative writing: banned phrases, no em or en dash | `scripts/check-docs.mjs` with `scripts/doc-style.json` | `npm run check` |
-| Every `aws`, `cdk`, `sam` command uses the project profile | `scripts/guards/aws-profile-guard.py` as an agent hook; `scripts/check-aws-profile.mjs` over every npm script, shell script, git hook and Makefile | Every agent shell command; `npm run check` |
+| Every `aws`, `cdk`, `sam` command uses the project profile, and every agent `aws` command uses `aws.agentProfile` | `scripts/guards/aws-profile-guard.py` as an agent hook; `scripts/check-aws-profile.mjs` over every npm script, shell script, git hook and Makefile | Every agent shell command; `npm run check` |
 | TypeScript strict, no `any` | `tsconfig.json` flags; `@typescript-eslint/no-explicit-any` | `npm run lint` |
 | Block comments only, prose at most 500 characters | `local/comment-format` in `scripts/eslint/local-rules.cjs` | `npm run lint` |
 | Controller to service to DAO layering | `no-restricted-imports` by folder | `npm run lint` |

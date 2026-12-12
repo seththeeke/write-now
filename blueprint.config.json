@@ -3,7 +3,8 @@
   "projectSlug": "write-now",
   "aws": {
     "profile": "writenow",
-    "region": "us-east-1"
+    "region": "us-east-1",
+    "agentProfile": "write-now-read-only-key"
   },
   "domain": {
     "name": "writenow.social",

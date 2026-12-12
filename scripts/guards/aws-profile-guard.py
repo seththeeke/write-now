@@ -12,6 +12,10 @@ scripts/check-aws-profile.mjs over every npm script, shell script and Makefile.
 Claude Code mode: reads {"tool_input": {"command": ...}} on stdin; exit 2
 blocks with the reason on stderr, exit 0 allows.
 Cursor mode: reads {"command": ...} on stdin; prints {"permission": ...}.
+Agent mode (--agent, the Claude Code hook): when aws.agentProfile is set,
+every `aws` invocation carries `--profile <agent profile>` instead, so an
+agent reads the account through that profile only; `cdk` and `sam` keep the
+project profile.
 
 Rules:
 1. Any `--profile <name>` must be the project profile.
@@ -54,30 +58,35 @@ class Denied(Exception):
     pass
 
 
-def project_profile() -> str:
+def load_aws_config() -> dict:
     with open(os.path.join(ROOT, "blueprint.config.json"), encoding="utf-8") as handle:
-        return json.load(handle)["aws"]["profile"]
+        return json.load(handle)["aws"]
+
+
+def required_profile(tool: str, profile: str, agent_profile: str | None) -> str:
+    """The profile a tool invocation must pass."""
+    return agent_profile if tool == "aws" and agent_profile else profile
 
 
 def strip_quotes(value: str) -> str:
     return value.strip().strip("'\"")
 
 
-def check_profile_flags(cmd: str, profile: str) -> None:
+def check_profile_flags(cmd: str, allowed: set[str]) -> None:
     for segment in SEGMENT_SPLIT.split(cmd):
         # `npm run configure -- --profile <new>` is how the project profile changes; it calls no AWS tool.
         if CONFIGURE.search(segment) and invoked_tool(segment) is None:
             continue
         for match in re.finditer(r"--profile(?:=|\s+)['\"]?(" + VALUE_CHAR + "+)", segment):
             value = match.group(1)
-            if value != profile:
+            if value not in allowed:
                 raise Denied(f"'--profile {value}' is not allowed.")
 
 
-def check_profile_env(cmd: str, profile: str, local: bool) -> None:
+def check_profile_env(cmd: str, allowed: set[str], local: bool) -> None:
     for match in re.finditer(WORD_START + r"(AWS_PROFILE|AWS_DEFAULT_PROFILE)=['\"]?(" + VALUE_CHAR + "*)", cmd):
         value = match.group(2)
-        if value != profile:
+        if value not in allowed:
             raise Denied(f"'{match.group(1)}={value}' is not allowed.")
     unsets = re.search(
         r"\bunset\b[^;&|\n]*\bAWS_(DEFAULT_)?PROFILE\b|\benv\b[^;&|\n]*-u\s*AWS_(DEFAULT_)?PROFILE\b", cmd
@@ -115,7 +124,7 @@ def invoked_tool(segment: str) -> str | None:
     return None
 
 
-def check_invocations(cmd: str, profile: str, local: bool) -> None:
+def check_invocations(cmd: str, profile: str, agent_profile: str | None, local: bool) -> None:
     for segment in SEGMENT_SPLIT.split(cmd):
         tool = invoked_tool(segment)
         if tool is None or local:
@@ -123,37 +132,44 @@ def check_invocations(cmd: str, profile: str, local: bool) -> None:
         words = segment.split()
         if any(word in {"--version", "--help", "-h", "help"} for word in words):
             continue
-        if re.search(rf"--profile(?:=|\s+)['\"]?{re.escape(profile)}(?![A-Za-z0-9_.-])", segment):
+        required = required_profile(tool, profile, agent_profile)
+        if re.search(rf"--profile(?:=|\s+)['\"]?{re.escape(required)}(?![A-Za-z0-9_.-])", segment):
             continue
-        raise Denied(f"'{segment.strip()}' does not pass '--profile {profile}'.")
+        raise Denied(f"'{segment.strip()}' does not pass '--profile {required}'.")
 
 
-def check(cmd: str, profile: str) -> None:
+def check(cmd: str, profile: str, agent_profile: str | None = None) -> None:
     """Raises Denied when the command breaks a rule."""
     local = bool(LOCAL_ENDPOINT.search(cmd))
-    check_profile_flags(cmd, profile)
-    check_profile_env(cmd, profile, local)
+    allowed = {profile, agent_profile} - {None}
+    check_profile_flags(cmd, allowed)
+    check_profile_env(cmd, allowed, local)
     check_credentials(cmd, local)
-    check_invocations(cmd, profile, local)
+    check_invocations(cmd, profile, agent_profile, local)
 
 
 def main() -> None:
     cursor = "--cursor" in sys.argv[1:]
+    agent = "--agent" in sys.argv[1:]
     try:
         payload = json.load(sys.stdin)
     except (json.JSONDecodeError, ValueError):
         payload = {}
     cmd = payload.get("command") if cursor else (payload.get("tool_input") or {}).get("command")
-    profile = project_profile()
+    aws = load_aws_config()
+    profile = aws["profile"]
+    agent_profile = aws.get("agentProfile") if agent else None
     reason = None
     if isinstance(cmd, str) and cmd.strip():
         try:
-            check(cmd, profile)
+            check(cmd, profile, agent_profile)
         except Denied as denied:
-            reason = (
-                f"aws-profile-guard: {denied} This project uses only the '{profile}' AWS profile "
-                f"(docs/standards/aws.md section 3). Add '--profile {profile}'."
+            usage = (
+                f"aws commands use '--profile {agent_profile}'; cdk and sam use '--profile {profile}'"
+                if agent_profile
+                else f"This project uses only the '{profile}' AWS profile. Add '--profile {profile}'"
             )
+            reason = f"aws-profile-guard: {denied} {usage} (docs/standards/aws.md section 3)."
     if cursor:
         if reason is None:
             print(json.dumps({"permission": "allow"}))

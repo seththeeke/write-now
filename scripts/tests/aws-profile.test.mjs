@@ -62,6 +62,39 @@ describe("aws-profile-guard (Claude Code mode)", () => {
   });
 });
 
+describe("aws-profile-guard (agent mode)", () => {
+  const AGENT_PROFILE = loadConfig().aws.agentProfile;
+  const agent = (command) => {
+    const result = spawnSync("python3", [GUARD, "--agent"], { input: JSON.stringify({ tool_input: { command } }), encoding: "utf8" });
+    return result.status === 0 ? null : result.stderr;
+  };
+
+  it("has an agent profile configured", () => {
+    assert.ok(AGENT_PROFILE);
+  });
+
+  it("allows aws with the agent profile and cdk with the project profile", () => {
+    assert.equal(agent(`aws s3 ls --profile ${AGENT_PROFILE}`), null);
+    assert.equal(agent(`aws logs tail /x --profile=${AGENT_PROFILE} | head`), null);
+    assert.equal(agent(`npx cdk diff --profile ${PROFILE}`), null);
+    assert.equal(agent("aws --version"), null);
+  });
+
+  it("blocks aws without the agent profile", () => {
+    assert.match(agent("aws s3 ls"), new RegExp(`does not pass '--profile ${AGENT_PROFILE}'`));
+    assert.match(agent(`aws s3 ls --profile ${PROFILE}`), new RegExp(`does not pass '--profile ${AGENT_PROFILE}'`));
+    assert.match(agent("aws s3 ls --profile other"), /'--profile other' is not allowed/);
+  });
+
+  it("keeps cdk and sam on the project profile", () => {
+    assert.match(agent(`npx cdk deploy --profile ${AGENT_PROFILE}`), new RegExp(`does not pass '--profile ${PROFILE}'`));
+  });
+
+  it("blocks the agent profile outside agent mode", () => {
+    assert.match(checkCommand(`aws s3 ls --profile ${AGENT_PROFILE}`), /is not allowed/);
+  });
+});
+
 describe("aws-profile-guard (Cursor mode)", () => {
   const cursor = (command) => JSON.parse(spawnSync("python3", [GUARD, "--cursor"], { input: JSON.stringify({ command }), encoding: "utf8" }).stdout);
 
