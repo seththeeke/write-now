@@ -18,6 +18,7 @@ The WriteNow rewrite: every spec below replaces part of the legacy system descri
 | `docs/specs/08-push-notifications.md` | Push notifications on iOS and in browsers: the product model for owner review, devices, delivery | Draft, product model in review |
 | `docs/specs/09-admin-features.md` | The Admin role and console: pipeline runs, runtime configuration, andon cord, reports, users, Premium, statistics, audit log | Draft |
 | `docs/specs/10-web-experience.md` | The warm design system, the animated marketing site, and the signed-in workspace with a sidebar, file-browser library and in-workspace editor | Approved |
+| `docs/specs/11-support-mail-forwarding.md` | Readable forwarding of mail sent to `support@writenow.social` to the owner, replacing the raw SNS email subscriptions | Approved |
 
 ## Execution Order
 
@@ -39,6 +40,7 @@ Each leg is one commit, in this order (`docs/standards/specs-and-legs.md`). Legs
 | 11. Prod cutover | `INF-5`, `INF-6`, `INF-7` (owner), `INF-8`, `INF-9` |
 | 12. iOS app | `IOS-1`, `IOS-2`, `IOS-3`, `IOS-4`, `IOS-5`, `IOS-6`, `IOS-7`, `IOS-8`, `IOS-9`, `PUSH-4`, `PRM-4`, `IOS-10` (owner), `IOS-11` (owner) |
 | 13. Transactions, after the owner approves | `PRM-5`, `PRM-6`, `PRM-7` |
+| 14. Support mail | `SUP-1`, `SUP-2`, `SUP-3` (owner) |
 
 ## Recorded Runs
 
