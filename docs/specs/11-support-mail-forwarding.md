@@ -119,3 +119,10 @@ Local-only routes: `POST /local/support-mail` takes a raw RFC 822 message as the
 3. cdk-nag findings acknowledged with reasons: `AwsSolutions-SQS3` on the dead-letter queue, and `AwsSolutions-IAM5` on `s3:GetObject` over `write-now-support-email-bucket/*`, whose keys are SES message ids.
 4. The handler bundles with the `Function` construct's esbuild settings (ESM, minified, `require` banner) into 1.6 MB without the AWS SDK, loads, and rejects a malformed event with a `ZodError`.
 5. Gates in the CDK package: build, lint with zero warnings, 144 unit tests with every file at 90% or more, 2 functional tests.
+
+### 2026-12-12, `SUP-3`
+
+1. Pipeline execution `2e616f0d-d2cf-4015-b018-56eeca8572a5` updated the pipeline and was replaced by `362f61ad-afcb-4f97-8600-6ff2965c5733`, which succeeded in every stage through Prod.
+2. In Prod, `WriteNow-SupportMail-Prod` is active, subscribed to `SupportEmailForwardingTopic`, retries twice and fails to `WriteNow-SupportMailDLQ-Prod`.
+3. The owner sent a message to `support@writenow.social` and confirmed the readable forward. The function logged one `forwarded` outcome from a `gmail.com` sender at 19:05 UTC; the dead-letter queue held no messages.
+4. The topic's two email subscriptions remain until the owner deletes them, because the agent's read-only key has no `SNS:Unsubscribe` permission. Until then each support message arrives twice: the readable forward and the raw notification.
