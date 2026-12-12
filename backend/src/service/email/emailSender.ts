@@ -1,9 +1,27 @@
-/** One email, rendered as HTML and text (docs/specs/03-backend.md section 2.6 rule 5). */
+/** A file sent with an email; inline parts carry the content id their HTML refers to. */
+export interface EmailAttachment {
+  filename: string;
+  contentType: string;
+  content: Buffer;
+  contentId?: string;
+  inline: boolean;
+}
+
+/**
+ * One email, rendered as HTML and text (docs/specs/03-backend.md section 2.6 rule 5).
+ * The optional fields serve the support mail forward (docs/specs/11-support-mail-forwarding.md
+ * section 2.2): a sender display name, a reply-to that replaces support, extra headers and
+ * attachments.
+ */
 export interface Email {
   to: string;
   subject: string;
   html: string;
   text: string;
+  fromName?: string;
+  replyTo?: string;
+  headers?: Record<string, string>;
+  attachments?: EmailAttachment[];
 }
 
 /** The email capability: SES v2 in the stages, a recording sink locally and in tests. */

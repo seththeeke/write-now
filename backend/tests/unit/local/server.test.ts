@@ -178,6 +178,48 @@ describe("handleRequest", () => {
     expect((await handleRequest(d, request("POST", "/local/reset"))).status).toBeLessThan(300);
   });
 
+  it("delivers support mail inline or stored, and lists attachments without bytes", async () => {
+    const { deps: d } = deps();
+    const raw = [
+      "From: Jane <jane@example.com>",
+      "Subject: Help",
+      'Content-Type: multipart/mixed; boundary="b"',
+      "",
+      "--b",
+      "Content-Type: text/plain",
+      "",
+      "Hi",
+      "--b",
+      "Content-Type: text/plain",
+      'Content-Disposition: attachment; filename="note.txt"',
+      "",
+      "note",
+      "--b--",
+    ].join("\r\n");
+    const empty = await handleRequest(d, request("POST", "/local/support-mail"));
+    expect(empty.status).toBe(400);
+    const inline = await handleRequest(d, request("POST", "/local/support-mail", raw));
+    expect(JSON.parse(String(inline.body))).toHaveProperty("messageId");
+    const stored = await handleRequest(d, {
+      ...request("POST", "/local/support-mail?stored=true"),
+      rawBody: Buffer.from(raw),
+    });
+    const { messageId } = JSON.parse(String(stored.body)) as { messageId: string };
+    expect(await d.providers.blobs.bytes(`support-mail/${messageId}`)).toEqual(Buffer.from(raw));
+    const listed = await handleRequest(
+      d,
+      request("GET", "/local/recorded/email?to=owner@writenow.test"),
+    );
+    const { emails } = JSON.parse(String(listed.body)) as {
+      emails: { subject: string; replyTo: string; attachments: unknown[] }[];
+    };
+    expect(emails.map((email) => email.subject)).toEqual(["[Support] Help", "[Support] Help"]);
+    expect(emails[0]?.replyTo).toBe("jane@example.com");
+    expect(emails[0]?.attachments).toEqual([
+      { filename: "note.txt", contentType: "text/plain", inline: false, size: 4 },
+    ]);
+  });
+
   it("runs a recorded scheduled share", async () => {
     const { deps: d } = deps();
     const reply = await handleRequest(d, request("POST", "/local/run/scheduled-share/nothing"));

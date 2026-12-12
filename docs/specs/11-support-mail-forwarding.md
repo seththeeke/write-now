@@ -28,12 +28,12 @@ Related: `docs/brief.md` Clarifications "Project and Repository" 5 and 6, "Data 
 2. From: `"<sender> via WriteNow Support" <noreply@writenow.social>`, where `<sender>` is the original From display name, or its address when it has no name.
 3. Reply-To: the original Reply-To when the message has one, otherwise the original From address. Replying in the owner's mail client answers the sender directly.
 4. Subject: `[Support] <original subject>`, or `[Support] (no subject)`.
-5. Text body: a header block, a separator line, then the original text part. When the message has only HTML, the text body is that HTML converted to plain text by the parser.
+5. Text body: a header block, a separator line, then the original text part. When the message has only HTML, the text body is that HTML converted to plain text with `html-to-text`.
 
 ```
-From: Jane Doe <jane@example.com>
+From: "Jane Doe" <jane@example.com>
 To: support@writenow.social
-Date: Sat, 12 Dec 2026 10:19:15 +0000
+Date: Sat, 12 Dec 2026 10:19:15 GMT
 Subject: Cannot open my letter
 Attachments: screenshot.png (182 KB)
 SES message id: 0example1message2id3
@@ -77,9 +77,9 @@ No public routes. The Lambda is invoked only by SNS.
 |---|---|---|---|---|
 | Email | SES v2, now with display name, reply-to and attachments | Recording sink at `GET /local/recorded/email`, which records the new fields | Recording sink | `APP_EMAIL` |
 | Blobs | S3 `GetObject` on `write-now-support-email-bucket` | `backend/.local/blobs/support-mail/` | In-memory map | `APP_BLOBS` |
-| Mail parsing | `mailparser` in the Lambda | Same library | Same library | None |
+| Mail parsing | `mailparser` and `html-to-text` in the Lambda | Same libraries | Same libraries | None |
 
-Local-only routes: `POST /local/support-mail` takes a raw RFC 822 message as the request body (`message/rfc822`), wraps it in an SES notification exactly as SNS delivers it, and runs the `supportMail` controller. `?stored=true` writes the message to the local blob store and leaves `content` out, exercising the over-150 KB path. The forward appears at `GET /local/recorded/email`.
+Local-only routes: `POST /local/support-mail` takes a raw RFC 822 message as the request body (`message/rfc822`), wraps it in an SES notification exactly as SNS delivers it, and runs the `supportMail` controller, which forwards to `owner@writenow.test`. `?stored=true` writes the message to the local blob store and leaves `content` out, exercising the over-150 KB path. The forward appears at `GET /local/recorded/email`.
 
 ## 7. Testing
 
@@ -105,4 +105,9 @@ Local-only routes: `POST /local/support-mail` takes a raw RFC 822 message as the
 
 ## Appendix: Implementation Progress
 
-None yet.
+### 2026-12-12, `SUP-1`
+
+1. Built the Email capability's `fromName`, `replyTo`, `headers` and `attachments`. The SES sender maps them to a quoted or MIME-encoded display name, `ReplyToAddresses`, and SES v2 `Simple` `Headers` and `Attachments` (with `INLINE` disposition and content id for inline parts); `GET /local/recorded/email` lists attachments by name, type and size, without their bytes.
+2. Built `service/supportMail/supportMailForwarder.ts`, `controller/sns/supportMail/handler.ts` and `POST /local/support-mail`. Pinned `mailparser` 3.15.4 and `html-to-text` 10.0.1, the version `mailparser` uses; `mailparser` alone leaves the text empty for an HTML-only message.
+3. `mailparser` reads any byte sequence without throwing, so the malformed fixture is forwarded as a message with no subject rather than through the unreadable notice; the unit tests cover the unreadable notice with a failing parser.
+4. Gates in `backend`: build, lint with zero warnings, 361 unit tests with the lowest file at 90% functions (`safetyService.ts`, unchanged), and 42 functional tests, 5 of them for support mail.

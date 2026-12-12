@@ -1,0 +1,19 @@
+From: Bob <bob@example.com>
+To: support@writenow.social
+Subject: Stationery looks wrong
+Date: Sat, 12 Dec 2026 11:00:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/related; boundary="rel"
+
+--rel
+Content-Type: text/html; charset=utf-8
+
+<html><body><p>The <b>stationery</b> looks like this:</p><img src="cid:screen@example.com"></body></html>
+--rel
+Content-Type: image/png
+Content-Transfer-Encoding: base64
+Content-ID: <screen@example.com>
+Content-Disposition: inline; filename="screen.png"
+
+ZmFrZS1wbmctYnl0ZXM=
+--rel--

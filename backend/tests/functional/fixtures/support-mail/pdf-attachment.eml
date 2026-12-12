@@ -1,0 +1,19 @@
+From: Ana <ana@example.org>
+Reply-To: ana.replies@example.org
+To: support@writenow.social
+Subject: Receipt for my upgrade
+Date: Sat, 12 Dec 2026 12:00:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="mix"
+
+--mix
+Content-Type: text/plain; charset=utf-8
+
+My receipt is attached.
+--mix
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="receipt.pdf"
+
+JVBERi0xLjQgZmFrZQ==
+--mix--

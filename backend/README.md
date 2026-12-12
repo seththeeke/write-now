@@ -17,6 +17,7 @@ backend/
       web-api/shared/        response helpers, router, resolveCaller, requireTier
       scheduled/             EventBridge Scheduler controllers
       queue/                 SQS controllers
+      sns/                   SNS subscription controllers, such as supportMail for inbound support mail
       stream/                DynamoDB Streams controllers
       cognito/               Cognito trigger controllers
       direct/                controllers a script invokes directly, such as migrateUsers at the cutover

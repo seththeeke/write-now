@@ -175,9 +175,20 @@ export async function handleRequest(
     /* Notifications run after the request that raised them, so wait for them first. */
     await deps.providers.eventsSettled();
     const to = url.searchParams.get("to")?.toLowerCase();
-    const emails = deps.providers.recordedEmail.filter(
-      (email) => to === undefined || email.to === to,
-    );
+    const emails = deps.providers.recordedEmail
+      .filter((email) => to === undefined || email.to === to)
+      .map(({ attachments, ...email }) => ({
+        ...email,
+        /* Attachments are listed without their bytes, which JSON cannot carry. */
+        ...(attachments === undefined
+          ? {}
+          : {
+              attachments: attachments.map(({ content, ...file }) => ({
+                ...file,
+                size: content.length,
+              })),
+            }),
+      }));
     return jsonReply(200, { emails });
   }
   const run = /^\/local\/run\/scheduled-share\/([^/]+)$/.exec(path);
@@ -200,6 +211,22 @@ export async function handleRequest(
     return jsonReply(
       200,
       await deps.providers.runMigrateUsers(parsed.data.users, parsed.data.notify),
+    );
+  }
+  if (request.method === "POST" && path === "/local/support-mail") {
+    const raw = request.rawBody ?? Buffer.from(request.body);
+    if (raw.length === 0) {
+      return jsonReply(400, {
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "Send a raw message as the body.",
+          details: {},
+        },
+      });
+    }
+    return jsonReply(
+      200,
+      await deps.providers.receiveSupportMail(raw, url.searchParams.get("stored") === "true"),
     );
   }
   if (request.method === "POST" && path === "/local/run/weekly-stats") {

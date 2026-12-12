@@ -1,4 +1,8 @@
+import { randomUUID } from "node:crypto";
+import type { SNSEvent } from "aws-lambda";
 import type { Logger } from "../logger";
+import { createSupportMailHandler } from "../controller/sns/supportMail/handler";
+import { createSupportMailForwarder } from "../service/supportMail/supportMailForwarder";
 import { createAccountsRouter } from "../controller/web-api/accounts/handler";
 import { createHealthRouter } from "../controller/web-api/health/handler";
 import { createLettersRouter } from "../controller/web-api/letters/handler";
@@ -42,6 +46,10 @@ import { LOCAL_BLOBS_DIR } from "./staticFiles";
 /** The web app's address on a developer machine, which share links and QR codes point at. */
 export const LOCAL_SITE_URL = "http://localhost:5173";
 
+/** Where the local support mail forward goes, read back at `GET /local/recorded/email`. */
+export const LOCAL_SUPPORT_FORWARD_TO = "owner@writenow.test";
+export const LOCAL_SUPPORT_MAIL_PREFIX = "support-mail/";
+
 export interface CapabilityStatus {
   name: CapabilityName;
   implementation: string;
@@ -62,6 +70,11 @@ export interface Providers {
   runScheduledShare(letterId: string): Promise<void>;
   /** Sends the weekly statistics email now, as Monday's schedule would. */
   runWeeklyStats(): Promise<void>;
+  /**
+   * Delivers a raw message to the `supportMail` controller as SNS would. `stored` keeps it
+   * in the blob store and leaves `content` out, as SES does for messages over 150 KB.
+   */
+  receiveSupportMail(raw: Buffer, stored: boolean): Promise<{ messageId: string }>;
   /** Runs the migration job over these legacy users, as the cutover would. */
   runMigrateUsers(users: LegacyUser[], notify: boolean): Promise<MigrationReport>;
   /** Set once the server listens, so blob URLs point at it. */
@@ -137,6 +150,18 @@ export function createProviders(settings: Settings, log: Logger): Providers {
     systemAccountId: LOCAL_SYSTEM_ACCOUNT_ID,
     log: log.child({ bundle: "accounts" }),
   });
+  const supportLog = log.child({ controller: "supportMail" });
+  const supportMail = createSupportMailHandler(
+    createSupportMailForwarder({
+      email,
+      blobs,
+      keyPrefix: LOCAL_SUPPORT_MAIL_PREFIX,
+      storedIn: "local blobs",
+      to: LOCAL_SUPPORT_FORWARD_TO,
+      log: supportLog,
+    }),
+    supportLog,
+  );
   const routers: Record<string, Router> = {
     health: createHealthRouter({
       health: createHealthService({ stage: "LOCAL" }),
@@ -206,6 +231,20 @@ export function createProviders(settings: Settings, log: Logger): Providers {
     eventsSettled: events.settled,
     runScheduledShare: (letterId) => schedules.run(letterId),
     runWeeklyStats: () => counted.weekly.send(),
+    receiveSupportMail: async (raw, stored) => {
+      const messageId = randomUUID();
+      if (stored)
+        await blobs.put(`${LOCAL_SUPPORT_MAIL_PREFIX}${messageId}`, raw, "message/rfc822");
+      const notification = {
+        notificationType: "Received",
+        mail: { messageId },
+        ...(stored ? {} : { content: raw.toString("base64") }),
+      };
+      await supportMail({
+        Records: [{ Sns: { Message: JSON.stringify(notification) } }],
+      } as unknown as SNSEvent);
+      return { messageId };
+    },
     runMigrateUsers: async (users, notify) => {
       const report = await owned.migrate(users, notify);
       await events.settled();
